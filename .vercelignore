@@ -1,0 +1,5 @@
+# keep the live deploy to just the game
+.claude/
+node_modules/
+manuscript-edition.html
+README.md

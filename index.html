@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PERSIA: House of Strength</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#141B2E; --panel:#E8D9B0; --panel2:#D9C28C; --ink:#1E1410;
+  --sand:#D9B36C; --terra:#A4502E; --wood:#7A5230; --lapis:#2B4C8C;
+  --turq:#2FA7A0; --gold:#E3B93C; --blood:#9E1F1F; --green:#4D7C3A;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+[hidden]{display:none !important;}
+html,body{height:100%;}
+body{
+  background:#0B0F1C;
+  background-image:radial-gradient(1200px 500px at 50% -10%, #1B2440, #0B0F1C 70%);
+  font-family:'VT323',monospace;color:var(--ink);
+  display:flex;align-items:flex-start;justify-content:center;
+  min-height:100vh;padding:8px;
+}
+#game{width:min(1060px,100vw - 16px);position:relative;user-select:none;}
+.pix{
+  background:var(--panel);
+  border:3px solid var(--ink);
+  box-shadow:inset -3px -3px 0 #B89B5E, inset 3px 3px 0 #F6ECC9, 0 4px 0 rgba(0,0,0,.45);
+}
+.pixbtn{
+  font-family:'VT323',monospace;font-size:20px;line-height:1;
+  background:var(--panel);color:var(--ink);
+  border:3px solid var(--ink);
+  box-shadow:inset -2px -2px 0 #B89B5E, inset 2px 2px 0 #F6ECC9;
+  padding:4px 10px 6px;cursor:pointer;
+}
+.pixbtn:hover{filter:brightness(1.07);}
+.pixbtn:active{transform:translateY(1px);box-shadow:inset 2px 2px 0 #B89B5E;}
+.pixbtn:disabled{opacity:.45;cursor:not-allowed;}
+.pixbtn.gold{background:var(--gold);}
+.pixbtn.red{background:#C0563C;color:#FFF1DC;}
+.pixbtn.dark{background:#39425F;color:#E8D9B0;box-shadow:inset -2px -2px 0 #222942, inset 2px 2px 0 #4D5878;}
+.pixbtn.small{font-size:17px;padding:2px 7px 4px;}
+:focus{outline:none;}
+:focus-visible{outline:3px solid var(--turq);outline-offset:1px;}
+#topbar{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  padding:5px 10px;margin-bottom:6px;font-size:21px;
+}
+#topbar .res{display:inline-flex;align-items:center;gap:4px;cursor:default;}
+#topbar .res canvas{display:block;}
+#topbar .day{color:#F6ECC9;background:var(--ink);padding:1px 8px 3px;}
+#topbar .warn{color:#C0392B;font-weight:bold;}
+#topbar .spacer{flex:1;}
+.speedbtn{min-width:34px;text-align:center;}
+.speedbtn.on{background:var(--gold);}
+#stage{position:relative;line-height:0;}
+#cv{
+  width:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;
+  border:3px solid var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.5);
+  background:#000;cursor:default;
+}
+#cv.blur{filter:blur(3px) brightness(.55) saturate(.8);}
+#hoverlabel{
+  position:absolute;pointer-events:none;display:none;
+  background:var(--ink);color:#F6ECC9;font-size:17px;padding:1px 7px 3px;z-index:5;
+  white-space:nowrap;line-height:1.2;
+}
+#bottombar{display:flex;gap:8px;margin-top:6px;align-items:stretch;flex-wrap:wrap;padding:6px 8px;}
+#chips{display:flex;gap:6px;flex-wrap:wrap;flex:1;}
+.chip{
+  width:70px;cursor:pointer;text-align:center;background:var(--panel2);
+  border:2px solid var(--ink);padding:2px 2px 3px;position:relative;font-size:15px;line-height:1.05;
+}
+.chip:hover{filter:brightness(1.08);}
+.chip canvas{display:block;margin:0 auto;image-rendering:pixelated;}
+.chip .hpbar{height:5px;background:#5a4632;margin-top:2px;border:1px solid var(--ink);}
+.chip .hpbar i{display:block;height:100%;background:#C0392B;}
+.chip .st{color:#3E2F1C;}
+.chip.dead{opacity:.4;}
+#actions{display:flex;flex-direction:column;gap:5px;justify-content:center;}
+#actions .row{display:flex;gap:5px;}
+#panelwrap{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  z-index:10;padding:10px;line-height:1.25;
+}
+#panel{
+  max-width:720px;width:97%;max-height:97%;overflow-y:auto;
+  padding:12px 14px;font-size:20px;position:relative;
+}
+#panel h2{font-size:30px;letter-spacing:1px;margin-bottom:2px;color:var(--ink);}
+#panel h3{font-size:23px;margin:10px 0 4px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;}
+#panel .closex{position:absolute;top:6px;right:8px;font-size:22px;padding:0 8px 2px;z-index:2;}
+.statrow{display:flex;align-items:center;gap:6px;margin:2px 0;font-size:19px;}
+.statrow .lbl{width:128px;}
+.statbar{flex:1;height:12px;background:#B89B5E;border:2px solid var(--ink);position:relative;}
+.statbar i{position:absolute;inset:0;right:auto;background:var(--lapis);}
+.statbar i.hp{background:#C0392B;}
+.statbar .capmark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);}
+.tag{display:inline-block;background:#C9B27D;border:2px solid var(--ink);padding:0 6px 2px;font-size:16px;margin:1px 2px 1px 0;}
+.tag.bad{background:#C0563C;color:#FFF1DC;}
+.tag.good{background:#6FA065;color:#10240E;}
+.muted{color:#5C4A2E;font-size:17px;}
+.rowflex{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.between{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+/* paper-doll */
+.dollwrap{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;}
+#doll{image-rendering:pixelated;border:3px solid var(--ink);background:#39425F;cursor:pointer;flex:none;}
+.piecelist{flex:1;min-width:250px;font-size:18px;}
+.piecerow{display:flex;align-items:center;gap:6px;border-bottom:1px solid #B89B5E;padding:2px 0;}
+.piecerow .pn{width:128px;}
+.pips{display:inline-flex;gap:2px;}
+.pip{width:10px;height:10px;border:2px solid var(--ink);background:#B89B5E;}
+.pip.t1{background:#8a5e34;} .pip.t2{background:#C2873C;} .pip.t3{background:#A8B0BC;} .pip.t4{background:#E8C84A;}
+#modalwrap{
+  position:fixed;inset:0;background:rgba(8,10,20,.72);z-index:50;
+  display:flex;align-items:center;justify-content:center;padding:14px;line-height:1.25;
+}
+#modal{max-width:620px;width:100%;max-height:92vh;overflow-y:auto;padding:14px 16px;font-size:20px;}
+#modal h2{font-size:28px;margin-bottom:6px;border-bottom:3px solid var(--ink);padding-bottom:3px;}
+#modal .story{font-size:20px;line-height:1.25;margin-bottom:8px;}
+#modal .choices{display:flex;flex-direction:column;gap:7px;}
+#modal .choices .pixbtn{text-align:left;white-space:normal;line-height:1.15;}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:80;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;}
+.toast{background:var(--ink);color:#F6ECC9;border:2px solid #F6ECC9;padding:3px 12px 5px;font-size:19px;animation:tin .2s;max-width:90vw;line-height:1.2;}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+#title{
+  position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:transparent;line-height:1.25;
+}
+#title h1{
+  font-family:'Press Start 2P',monospace;color:var(--gold);font-size:clamp(18px,4.4vw,40px);
+  text-shadow:3px 3px 0 var(--ink), -2px -2px 0 rgba(0,0,0,.4);letter-spacing:2px;text-align:center;
+}
+#title .sub{font-size:24px;color:var(--turq);letter-spacing:6px;text-shadow:2px 2px 0 var(--ink);}
+#title .menu{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+#title .menu .pixbtn{min-width:280px;text-align:center;font-size:24px;}
+#title p{color:#cfc39d;font-size:18px;text-shadow:1px 1px 0 var(--ink);max-width:560px;text-align:center;}
+@media (max-width:700px){ #topbar{font-size:17px;} .chip{width:60px;} }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="topbar" class="pix" hidden></div>
+  <div id="stage">
+    <canvas id="cv" width="480" height="270" aria-label="The zurkhaneh yard"></canvas>
+    <div id="hoverlabel"></div>
+    <div id="title">
+      <h1>PERSIA</h1>
+      <div class="sub">HOUSE OF STRENGTH</div>
+      <p>Ray, in the years of the King of Kings. You inherit a debt-ridden zurkhaneh, two hungry pahlevans, and one drum. The Nowruz Grand Tournament is 96 days away. Make champions — or make peace with the dust.</p>
+      <div class="menu" id="titlemenu"></div>
+    </div>
+    <div id="panelwrap" hidden><div id="panel" class="pix"></div></div>
+  </div>
+  <div id="bottombar" class="pix" hidden>
+    <div id="chips"></div>
+    <div id="actions"></div>
+  </div>
+  <div id="modalwrap" hidden><div id="modal" class="pix"></div></div>
+  <div id="toasts"></div>
+</div>
+<script>
+'use strict';
+/* ============================================================
+   UTILS & RNG
+   ============================================================ */
+let S = null;
+const RT = { mode:'title', panel:null, modal:null, sprites:[], fight:null, lastTs:0, dayFlash:0,
+  drag:null, press:null, gateTab:'serai', queue:[] };
+function mulberry(a){ a=(a+0x6D2B79F5)|0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return {s:a, v:((t^(t>>>14))>>>0)/4294967296}; }
+function R(){ if(!S) return Math.random(); const r=mulberry(S.rng); S.rng=r.s; return r.v; }
+function RI(a,b){ return a+Math.floor(R()*(b-a+1)); }
+function RP(arr){ return arr[Math.floor(R()*arr.length)]; }
+function RC(p){ return R()<p; }
+function rnd(){ return Math.random(); }
+function rndi(a,b){ return a+Math.floor(rnd()*(b-a+1)); }
+function rndp(arr){ return arr[Math.floor(rnd()*arr.length)]; }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function uid(){ return 'f'+Math.floor(rnd()*1e9).toString(36); }
+const $=id=>document.getElementById(id);
+
+/* ============================================================
+   BALANCE
+   ============================================================ */
+const B = {
+  DAY_MS: 15000,
+  YEAR_DAYS: 96,
+  startDarics: 240, startFood: 30, startWater: 30,
+  foodPrice: 2, waterPrice: 1,
+  rosterCap: 8,
+  wage: { morshed: 3, hakim: 3, kaveh: 3, ashpaz: 2 },
+  hireCost: { morshed: 0, hakim: 60, kaveh: 70, ashpaz: 45 },
+  upCost: { 2: 90, 3: 180 },
+  trainPerDay: 0.24,
+  taxEvery: 24, taxBase: 80,
+  gamesGapMin: 5, gamesGapMax: 7,
+  pitFee: 10,
+  candidatesRefresh: 3,
+  finaleFameNeed: 60,
+  gearCost: [7,14,26,45],          // cost to reach tier 1..4 (per right-click)
+  treatCost: 6, repairCost: 5,
+  blessPrice: 65,
+  // classes: the three schools of the pit
+  classes: {
+    pahlevan:  { n:'Pahlevan',  d:'Shamshir & separ — the classic school. Steady blade, strong guard.', wdmg:8,  cd:640, reach:14, shield:true },
+    dotigh:    { n:'Do-Tigh',   d:'Two blades, no shield. Fast, twice the steel, thin defense.',        wdmg:5,  cd:430, reach:12, shield:false },
+    kamandgir: { n:'Kamandgir', d:'Kamand lasso & neyzeh spear. Ropes the foe helpless, strikes at reach.', wdmg:7, cd:720, reach:19, shield:false }
+  },
+  pieceNames: { helmet:'Kolah-khud (helm)', shoulderR:'Right shanetab', shoulderL:'Left shanetab', chest:'Jowshan (chest)', shinR:'Right saq-band', shinL:'Left saq-band', weapon:'Weapon', shield:'Separ (shield)' },
+  tierNames: ['none','leather','bronze','iron','gilded']
+};
+
+/* ============================================================
+   AUDIO — synthesized
+   ============================================================ */
+const AU = {
+  ctx:null, master:null, mg:null, sg:null, noise:null,
+  vols:{ master:.8, music:.6, sfx:.85, mute:false },
+  state:'off', step:0, nextT:0, tempo:96, ney:null,
+  init(){
+    if(this.ctx){ if(this.ctx.state==='suspended') this.ctx.resume(); return; }
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+      this.ctx=new AC();
+      this.master=this.ctx.createGain(); this.master.connect(this.ctx.destination);
+      this.mg=this.ctx.createGain(); this.mg.connect(this.master);
+      this.sg=this.ctx.createGain(); this.sg.connect(this.master);
+      const n=this.ctx.sampleRate*1.2, b=this.ctx.createBuffer(1,n,this.ctx.sampleRate), d=b.getChannelData(0);
+      for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+      this.noise=b; this.apply();
+      setInterval(()=>this.tick(),30);
+    }catch(e){ this.ctx=null; }
+  },
+  apply(){ if(!this.ctx)return; this.master.gain.value=this.vols.mute?0:this.vols.master; this.mg.gain.value=this.vols.music; this.sg.gain.value=this.vols.sfx; },
+  env(g,t,a,p,d){ g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(p,t+a); g.gain.exponentialRampToValueAtTime(.0001,t+a+d); },
+  tom(t,v=.8,dest){ if(!this.ctx)return; dest=dest||this.mg;
+    const o=this.ctx.createOscillator(),g=this.ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(165,t); o.frequency.exponentialRampToValueAtTime(60,t+.09);
+    this.env(g,t,.004,v,.26); o.connect(g); g.connect(dest); o.start(t); o.stop(t+.33); },
+  bak(t,v=.6,dest){ if(!this.ctx)return; dest=dest||this.mg;
+    const n=this.ctx.createBufferSource(); n.buffer=this.noise;
+    const f=this.ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2700; f.Q.value=1.3;
+    const g=this.ctx.createGain(); this.env(g,t,.001,v*.6,.05);
+    n.connect(f); f.connect(g); g.connect(dest); n.start(t); n.stop(t+.09); },
+  daf(t,v=.35){ if(!this.ctx)return;
+    const n=this.ctx.createBufferSource(); n.buffer=this.noise;
+    const f=this.ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=6000;
+    const g=this.ctx.createGain(); this.env(g,t,.001,v*.5,.045);
+    n.connect(f); f.connect(g); g.connect(this.mg); n.start(t); n.stop(t+.07); },
+  zang(t,v=.7,dest){ if(!this.ctx)return; dest=dest||this.sg;
+    const c=this.ctx.createOscillator(),m=this.ctx.createOscillator(),mg=this.ctx.createGain(),g=this.ctx.createGain();
+    c.frequency.value=1240; m.frequency.value=1240*1.41; mg.gain.value=600; m.connect(mg); mg.connect(c.frequency);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v*.6,t+.005); g.gain.exponentialRampToValueAtTime(.0001,t+2.6);
+    c.connect(g); g.connect(dest); c.start(t); m.start(t); c.stop(t+2.7); m.stop(t+2.7); },
+  neyStart(){ if(!this.ctx||this.ney)return;
+    const o=this.ctx.createOscillator(); o.type='sawtooth'; o.frequency.value=146;
+    const f=this.ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=680; f.Q.value=2.6;
+    const g=this.ctx.createGain(); g.gain.setValueAtTime(.0001,this.ctx.currentTime); g.gain.linearRampToValueAtTime(.1,this.ctx.currentTime+1.4);
+    const l=this.ctx.createOscillator(); l.frequency.value=4.4; const lg=this.ctx.createGain(); lg.gain.value=3.4;
+    l.connect(lg); lg.connect(o.frequency);
+    o.connect(f); f.connect(g); g.connect(this.mg); o.start(); l.start();
+    this.ney={stop:()=>{const t=this.ctx.currentTime; g.gain.linearRampToValueAtTime(.0001,t+.7); setTimeout(()=>{try{o.stop();l.stop();}catch(e){}},800);}}; },
+  neyStop(){ if(this.ney){this.ney.stop(); this.ney=null;} },
+  PATS:{
+    title:{tempo:60, ney:true, tom:[], bak:[]},
+    ludus:{tempo:88, ney:false, tom:[0,6], bak:[3,10]},
+    fight:{tempo:128, ney:false, tom:[0,3,6], bak:[2,5,8,10], daf:[0,2,4,6,8,10]},
+    doom:{tempo:54, ney:true, tom:[0], bak:[]}
+  },
+  music(name){
+    if(!this.ctx){ this.pend=name; return; }
+    if(this.state===name) return;
+    this.state=name; this.step=0;
+    const p=this.PATS[name]; if(!p){ this.neyStop(); return; }
+    this.tempo=p.tempo + (S&&S.staff.morshed.hired ? (S.staff.morshed.lvl-1)*4 : 0) + (S&&S.flags.humbleName?1:0);
+    this.nextT=this.ctx.currentTime+.06;
+    if(p.ney) this.neyStart(); else this.neyStop();
+  },
+  tick(){
+    if(!this.ctx||this.vols.mute) return;
+    if(this.pend){ const p=this.pend; this.pend=null; this.music(p); }
+    const p=this.PATS[this.state]; if(!p) return;
+    const sd=(60/this.tempo)/2;
+    while(this.nextT<this.ctx.currentTime+.12){
+      const st=this.step%12;
+      if(p.tom.includes(st)) this.tom(this.nextT,.75);
+      if(p.bak.includes(st)) this.bak(this.nextT,.5);
+      if(p.daf&&p.daf.includes(st)) this.daf(this.nextT,.3);
+      this.step++; this.nextT+=sd;
+    }
+  },
+  sfx(n){
+    if(!this.ctx||this.vols.mute) return;
+    const t=this.ctx.currentTime+.005;
+    if(n==='click'){ this.bak(t,.35,this.sg); }
+    if(n==='coin'){ const o=this.ctx.createOscillator(),g=this.ctx.createGain(); o.type='triangle'; o.frequency.value=1180; this.env(g,t,.002,.4,.18); o.connect(g);g.connect(this.sg); o.start(t);o.stop(t+.2);
+      const o2=this.ctx.createOscillator(),g2=this.ctx.createGain(); o2.type='triangle'; o2.frequency.value=1560; this.env(g2,t+.06,.002,.3,.2); o2.connect(g2);g2.connect(this.sg); o2.start(t+.06);o2.stop(t+.3); }
+    if(n==='clang'){ const o=this.ctx.createOscillator(),g=this.ctx.createGain(); o.type='square'; o.frequency.setValueAtTime(2200+rnd()*900,t); o.frequency.exponentialRampToValueAtTime(900,t+.08);
+      this.env(g,t,.001,.22,.12); const f=this.ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=900;
+      o.connect(f);f.connect(g);g.connect(this.sg); o.start(t);o.stop(t+.16);
+      const nz=this.ctx.createBufferSource(); nz.buffer=this.noise; const nf=this.ctx.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=4200;
+      const ng=this.ctx.createGain(); this.env(ng,t,.001,.3,.07); nz.connect(nf);nf.connect(ng);ng.connect(this.sg); nz.start(t);nz.stop(t+.1); }
+    if(n==='thud'){ this.tom(t,.9,this.sg); }
+    if(n==='hit'){ this.tom(t,.7,this.sg); const nz=this.ctx.createBufferSource(); nz.buffer=this.noise; const f=this.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=700;
+      const g=this.ctx.createGain(); this.env(g,t,.002,.4,.1); nz.connect(f);f.connect(g);g.connect(this.sg); nz.start(t);nz.stop(t+.13); }
+    if(n==='scream'){ const o=this.ctx.createOscillator(),g=this.ctx.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(640+rnd()*200,t); o.frequency.exponentialRampToValueAtTime(160,t+.28);
+      const f=this.ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=900; this.env(g,t,.01,.16,.3); o.connect(f);f.connect(g);g.connect(this.sg); o.start(t);o.stop(t+.34); }
+    if(n==='roarup'){ const nz=this.ctx.createBufferSource(); nz.buffer=this.noise; nz.loop=true; const f=this.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900;
+      const g=this.ctx.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.35,t+.25); g.gain.exponentialRampToValueAtTime(.0001,t+1.8);
+      nz.connect(f);f.connect(g);g.connect(this.sg); nz.start(t); nz.stop(t+2); }
+    if(n==='bell'){ this.zang(t,.6); }
+    if(n==='sting'){ this.tom(t,.95,this.sg); this.tom(t+.17,.85,this.sg); this.bak(t+.34,.6,this.sg); this.tom(t+.5,1,this.sg); this.zang(t+.68,.35); }
+    if(n==='whoosh'){ const nz=this.ctx.createBufferSource(); nz.buffer=this.noise; const f=this.ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.setValueAtTime(600,t); f.frequency.exponentialRampToValueAtTime(2400,t+.12);
+      const g=this.ctx.createGain(); this.env(g,t,.01,.18,.12); nz.connect(f);f.connect(g);g.connect(this.sg); nz.start(t);nz.stop(t+.16); }
+    if(n==='hammer'){ this.bak(t,.7,this.sg); const o=this.ctx.createOscillator(),g=this.ctx.createGain(); o.type='square'; o.frequency.value=1600; this.env(g,t,.001,.18,.08); o.connect(g);g.connect(this.sg); o.start(t);o.stop(t+.1); }
+  }
+};
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>AU.init(),{passive:true}));
+const Crowd = {
+  node:null, gain:null, level:0,
+  ensure(){ if(!AU.ctx||this.node) return;
+    const nz=AU.ctx.createBufferSource(); nz.buffer=AU.noise; nz.loop=true;
+    const f=AU.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=620;
+    const g=AU.ctx.createGain(); g.gain.value=0;
+    nz.connect(f); f.connect(g); g.connect(AU.sg); nz.start();
+    this.node=nz; this.gain=g; },
+  set(v){ this.level=v; if(this.gain&&AU.ctx) this.gain.gain.linearRampToValueAtTime(clamp(v,0,.5)*.36, AU.ctx.currentTime+.3); },
+  burst(){ if(this.gain&&AU.ctx){ this.gain.gain.cancelScheduledValues(AU.ctx.currentTime); this.gain.gain.setValueAtTime(clamp(this.level+0.35,0,.85)*.36,AU.ctx.currentTime); this.gain.gain.linearRampToValueAtTime(clamp(this.level,0,.5)*.36, AU.ctx.currentTime+1.2);} }
+};
+/* ============================================================
+   CONTENT — names, traits, rivals, events (all original copy)
+   ============================================================ */
+const C = {};
+C.names=['Rostam','Sohrab','Bahram','Bizhan','Giv','Arash','Farhad','Babak','Shapur','Borzu','Garshasp','Sina','Dara','Hormoz','Faramarz','Tus','Zal','Sam','Qobad','Piruz','Khosrow','Manuchehr','Goudarz','Kaveh','Ardavan','Mehrab'];
+C.epithets=['the Lion of Ray','Hammer of Susa','the Charkh-Dancer','Mountain of Mazandaran','Oak of Hagmatana','the Quiet Storm','the Unbent Bow','Wolf of the Passes'];
+C.traits={
+  proud:{n:'Proud',d:'+damage while the crowd roars; sulks if benched.'},
+  gentle:{n:'Gentle Giant',d:'+2 Zur ceiling. Will not finish a downed foe.'},
+  hotblood:{n:'Hot-Blooded',d:'Hits harder early; tires faster.'},
+  cunning:{n:'Cunning',d:'Better at disarming; rarely disarmed.'},
+  ironjaw:{n:'Iron Jaw',d:'Shrugs off stuns and knockdowns.'},
+  glassbones:{n:'Glass Bones',d:'Wounds come easier and linger.'},
+  darling:{n:"Crowd's Darling",d:'The crowd loves him: bigger purses.'},
+  lionheart:{n:'Lion-Heart',d:'Never flees, never panics, fights to the last.'},
+  coward:{n:'Faint-Heart',d:'Kneels early when hurt. Lives long, earns little.'},
+  oldwound:{n:'Old Wound',d:'Some days the old pain slows him.'},
+  poet:{n:'Poet-Soul',d:'Keeps the house’s heart up: +Del for all.'},
+  greedy:{n:'Greedy',d:'Claims a bigger purse share.'}
+};
+C.blessings={
+  bahram:{n:'Blessing of Bahram',d:'Yazata of Victory: all your fighters strike +15% harder.'},
+  anahita:{n:"Anahita's Waters",d:'All healing in the house works twice as well.'},
+  mithra:{n:"Mithra's Eye",d:'The crowd trusts your house: crowd love builds faster, purses +20%.'},
+  rakhsh:{n:"Rakhsh's Heart",d:'Your fighters tire half as fast in the ring.'},
+  zal:{n:"Zal's Counsel",d:'Training gains +35%.'},
+  atar:{n:'Flame of Atar',d:'First blood each fight burns: bonus damage on the opening hit.'}
+};
+C.shouts={
+  hit:['BEZAN!','KHOON!','HA!','AAAH!','BISHTAR!'],
+  throwin:['Take this!','A blade for the brave!','Fight on!','Catch!'],
+  mercy:['AMAN!','Mercy! Mercy!','Spare the brave!'],
+  kill:['TAMOOM KON!','Finish it!','No mercy!']
+};
+C.rivalHouses=[
+  {id:'blacklion', n:'Black Lion Zurkhaneh', boss:'Garsivaz', col:'#3A2B22', fighters:['Puladvand','Shervin','Kohzad','Tahmtan']},
+  {id:'susa', n:'House of the River Gate (Susa)', boss:'Kadkhoda Mehrdad', col:'#2B4C8C', fighters:['Arvand','Shapur of Susa','Mehrab']},
+  {id:'hagmatana', n:'Oak Hall of Hagmatana', boss:'Kadkhoda Arman', col:'#3F7044', fighters:['Vandad','Bahman of the Oak','Roshan']},
+  {id:'parsa', n:'The Lion Stairs (Parsa)', boss:'Lord Artapan', col:'#7A3060', fighters:['Ardeshir','Farrokh','Vahuman']}
+];
+C.recruitKinds=[
+  {k:'village', n:'Village strongman', cls:'pahlevan', price:[40,70], base:4, capB:3, story:['Carried a millstone uphill on a bet, then back down out of politeness.','Broke the plow, the yoke, and the village record in one afternoon.','The blacksmith of a town too small for such shoulders.']},
+  {k:'hero', n:'Wandering fighter', cls:'pahlevan', price:[90,150], base:7, capB:1, story:['Walks like a story looking for its next chapter.','Left a champion face-down in Hagmatana and left before the prize.','Has a song already, in two provinces. One is even flattering.']},
+  {k:'captive', n:'War captive (ransom)', cls:'pahlevan', price:[60,95], base:6, capB:2, story:['Taken at the border war. Eyes that count the days.','A soldier of the losing side, still standing straight.','Sold twice already. A third sale should be a homecoming.']},
+  {k:'duelist', n:'Do-Tigh duelist', cls:'dotigh', price:[100,160], base:7, capB:2, story:['Dances with two shamshirs like they argue and he settles it.','They say he shaves with both hands at once.']},
+  {k:'herdsman', n:'Kamandgir herdsman', cls:'kamandgir', price:[85,140], base:6, capB:2, story:['Ropes festival bulls for sport. Bulls have stopped attending.','His lasso has caught everything but a wife, he says.']},
+  {k:'gada', n:'Wrestler of the spice road', cls:'pahlevan', price:[120,170], base:7, capB:2, story:['Came up the spice road swinging a mace like a temple bell.']}
+];
+C.events=[
+ {id:'beggar', w:3, t:'An old man in a soldier’s ruined coat waits at the gate at dawn. He asks nothing; he only watches the training with wet eyes.',
+  ch:[{l:'Feed him, let him watch from the sardam (-1 food)', eff:{food:-1, farr:2}, r:'He grips your wrist at the door: "This house still remembers." Word of it travels.'},
+      {l:'The gate is for athletes', eff:{farr:-1}, r:'He leaves without a word. The meels feel heavier that day.'}]},
+ {id:'salt', w:2, when:s=>!s.flags.saltFriend, t:'A dusty traveler asks to share bread and salt. To share salt, the old law says, binds loyalty between strangers.',
+  ch:[{l:'Break bread, share salt (-1 food)', eff:{food:-1}, run:()=>{S.flags.saltFriend=true;}, r:'"Salt remembers," he says at the door. "So do I." You feel you will see him again.'},
+      {l:'The table is full tonight', eff:{}, r:'He nods and walks into the dusk. The bread tastes ordinary.'}]},
+ {id:'steel', w:2, t:'A merchant with a fast smile offers fine steel at a third the bazaar price. The Satrap’s brand has been filed off. Mostly.',
+  ch:[{l:'Buy it cheap (-15 darics)', eff:{darics:-15, satrap:-6}, run:()=>{S.flags.cheapSteel=true;}, r:'Kaveh works it without comment, angrily. Stolen steel rings wrong, he says. (Gear upgrades are half price for 10 days.)'},
+      {l:'Warn him off', eff:{satrap:3}, r:'A week later the Satrap’s men take him at the gate — with someone else’s name in his mouth, thank the fires.'}]},
+ {id:'plague', w:1, t:'A fever is walking the caravan roads, and now two of your men wake with burning brows. The quarter watches your door.',
+  ch:[{l:'Quarantine and pay full rate (-25 darics)', eff:{darics:-25, farr:2}, r:'A hard week of broth and boiled linen, and the fever passes without taking anyone.'},
+      {l:'Work through it', run:()=>{S.roster.forEach(f=>{ if(!f.dead) f.hp=Math.max(8,f.hp-18); });}, r:'The house grinds through grey days. Everyone is weaker for it.'}]},
+ {id:'quarrel', w:2, need:2, t:c=>`${c.a.name} and ${c.b.name} have stopped speaking and started circling. Something about a borrowed belt, or an unborrowed insult.`,
+  ch:[{l:'Let them wrestle it out, with rules', run:c=>{c.a.stats.fan=Math.min(c.a.caps.fan,c.a.stats.fan+0.5); c.b.stats.fan=Math.min(c.b.caps.fan,c.b.stats.fan+0.5);}, r:'An hour of honest koshti and the grudge sweats out of them. They leave the pit arm in arm, filthy and friends.'},
+      {l:'Kitchen duty for both', run:c=>{c.a.stats.del=Math.max(1,c.a.stats.del-1); c.b.stats.del=Math.max(1,c.b.stats.del-1);}, r:'They scrub pots in furious silence. The quarrel goes underground, where quarrels grow.'}]},
+ {id:'love', w:2, need:1, t:c=>`${c.a.name} has been seen buying pomegranates, combing his beard, and losing count of shena. The signs are unmistakable.`,
+  ch:[{l:'Bless it. Strong hearts train harder', run:c=>{c.a.stats.del=Math.min(20,c.a.stats.del+3);}, r:'He floats through training like a feather with shoulders.'},
+      {l:'Forbid distractions', run:c=>{c.a.stats.del=Math.max(1,c.a.stats.del-2);}, r:'Discipline holds. Something else doesn’t.'}]},
+ {id:'vizier', w:2, when:s=>s.day>10, t:'A letter arrives by a servant who was never here. The Grand Vizier observes that your next pit opponent could be persuaded to fall early. The house would merely owe a small future kindness.',
+  ch:[{l:'Accept the arrangement (+40 darics)', eff:{darics:40, farr:-4}, run:()=>{S.flags.vizierDebt=(S.flags.vizierDebt||0)+1; S.flags.fixedPit=true;}, r:'The coin is heavy and the paper burns blue. Somewhere, a ledger gains a line with your name on it.'},
+      {l:'Burn the letter', eff:{farr:2}, r:'The brazier takes it. You sleep well, and poorer.'}]},
+ {id:'vizcollect', w:2, when:s=>(s.flags.vizierDebt||0)>0, t:'The Vizier’s servant returns, all silk and patience. The kindness is due: your best fighter sits out the next games, "resting."',
+  ch:[{l:'Comply. A debt is a debt', run:()=>{S.flags.vizierDebt--; const f=S.roster.filter(x=>!x.dead).sort((a,b)=>fpow(b)-fpow(a))[0]; if(f){f.benched=S.day+6;} }, r:'Your champion "rests." The Vizier’s ledger closes one line. The Morshed drums a little flatter.'},
+      {l:'Refuse him', eff:{farr:-6, satrap:-8}, run:()=>{S.flags.vizierDebt--;}, r:'The promised scandal duly arrives, wearing borrowed facts. It costs — and it ends.'}]},
+ {id:'blpoach', w:2, need:1, t:c=>`Garsivaz of the Black Lion has made ${c.a.name} a quiet offer: double share, a private room, a new belt of red leather.`,
+  ch:[{l:'Swear public brotherhood before the house', eff:{farr:2}, run:c=>{c.a.stats.del=Math.min(20,c.a.stats.del+3);}, r:'Salt, bread, drum. Garsivaz’s gold suddenly looks very small and very yellow.'},
+      {l:'Raise his share (-20 darics)', eff:{darics:-20}, run:c=>{c.a.stats.del=Math.min(20,c.a.stats.del+1);}, r:'Coin answers coin. It works — until it doesn’t.'},
+      {l:'Let him choose', run:c=>{ if(c.a.stats.del<8){ c.a.poached=true; } }, r:c=>c.a.poached?`${c.a.name} looks at the floor, and is gone by morning.`:`${c.a.name} laughs and throws the red belt in the fire.`}]},
+ {id:'blpoison', w:1, when:s=>s.day>20, t:'The Ashpaz catches a kitchen boy — not yours — over the stew pot with a paper twist of grey powder. He bolts. The smell of Black Lion coin hangs in the air.',
+  ch:[{l:'Throw out the stew (-4 food)', eff:{food:-4}, r:'Hungry but unpoisoned. The kitchen is now guarded like a fortress with one tower.'},
+      {l:'Serve it to the pigeons of their message-loft', eff:{farr:-2}, r:'Petty? Yes. Satisfying? The Ashpaz whistles for a week.'}]},
+ {id:'satrapdem', w:2, when:s=>s.day>6, t:'A palace runner, out of breath: the Satrap entertains cousins tonight and requires an exhibition of koshti at the palace. Tonight. For his glory.',
+  ch:[{l:'Send your fittest (+25 darics, fighter tired)', eff:{darics:25, satrap:8}, run:()=>{const f=S.roster.filter(x=>!x.dead&&x.hp>30).sort((a,b)=>fpow(b)-fpow(a))[0]; if(f) f.hp=Math.max(20,f.hp-15);}, r:'Your fighter sweats for an hour while fat men point with skewers. The Satrap remembers obedience.'},
+      {l:'Decline with apologies', eff:{satrap:-8}, r:'The apology is accepted the way a cat accepts a bath.'}]},
+ {id:'huma', w:1, need:1, t:c=>`A great bird crosses the sun, and for one breath its shadow rests on ${c.a.name}. Everyone has heard what the Huma’s shadow means.`,
+  ch:[{l:'A blessing! Let the house feast on it', eff:{farr:4}, run:c=>{c.a.stats.del=Math.min(20,c.a.stats.del+2); c.a.fame+=3;}, r:'Fortune, the old wives say, has chosen its perch.'}]},
+ {id:'wedding', w:1, t:'The baker’s daughter marries the coppersmith’s son, and the whole quarter is invited — including, pointedly, the famous house of strength.',
+  ch:[{l:'Attend and let the fighters dance', eff:{farr:2, food:1}, run:()=>{S.roster.forEach(f=>{if(!f.dead)f.stats.del=Math.min(20,f.stats.del+2);});}, r:'Your fighters dance like falling boulders and are adored for it. You come home with cake.'},
+      {l:'Send a gift (-5 darics)', eff:{darics:-5}, r:'The gift is admired. The dancing, you hear, suffered for your absence.'}]},
+ {id:'dice', w:2, need:1, t:c=>`${c.a.name} owes the dice-house eleven darics, and the dice-house employs men whose knuckles have knuckles.`,
+  ch:[{l:'Pay it (-11 darics)', eff:{darics:-11}, r:'Settled quietly. The lecture from the Morshed costs extra, in dignity.'},
+      {l:'Let him face it', run:c=>{ if(RC(.5)){ wound(c.a, 10+RI(0,10)); } else { c.a.stats.del=Math.min(20,c.a.stats.del+1);} }, r:c=>c.a.wound>0?'The knuckle-men collect in bruises.':'He talks his way out and comes home grinning, having won back the debt at dice. You decide not to ask.'}]},
+ {id:'oldchamp', w:1, t:'A grey-bearded mountain of a man stops at the gate: a champion of the founder’s generation, passing through with caravan guards half his age and half his size.',
+  ch:[{l:'A feast for the old lion (-10 darics, -2 food)', eff:{darics:-10, food:-2, farr:2}, run:()=>{S.roster.forEach(f=>{if(!f.dead)f.stats.fan=Math.min(f.caps.fan,f.stats.fan+0.6);});}, r:'He weeps once at the founder’s name and teaches your fighters three throws that are in no book.'},
+      {l:'A respectful salute', eff:{farr:1}, r:'He bangs a fist to his chest and walks on toward Susa, or legend.'}]},
+ {id:'roman', w:1, when:s=>!s.flags.romanWink, t:'A traveling trainer of fighters from the far western empire tours your yard with a critical eye and an unimpressed mustache.',
+  ch:[{l:'Show him the gowd', eff:{farr:1}, run:()=>{S.flags.romanWink=true;}, r:'He watches the meels and the koshti and grudgingly nods. "Not bad. Though back home, the finest school of fighters is run by a woman, you know." He says it like a challenge. You take it as one.'},
+      {l:'Let him wander', run:()=>{S.flags.romanWink=true;}, r:'He leaves muttering comparative observations about sand quality.'}]},
+ {id:'taxman', w:1, when:s=>s.day>12, t:'A tax assessor arrives unannounced with an abacus and the expression of a man who enjoys it.',
+  ch:[{l:'Open the books honestly (-10 darics)', eff:{darics:-10, satrap:5}, r:'He finds a small arrear, collects it, and leaves almost disappointed. The Satrap hears of clean books.'},
+      {l:'A gift might shorten the visit (-20 darics)', eff:{darics:-20}, r:'The abacus clicks twice and closes. Some sums are rounder than others.'}]},
+ {id:'ringdove', w:1, when:s=>!s.flags.ringdove, t:'The bazaar pet-seller stands at your gate with a basket. "Utterly useless," he admits. "Sings nicely. Calms... things." Five darics.',
+  ch:[{l:'Buy the ringdove (-5 darics)', eff:{darics:-5}, run:()=>{S.flags.ringdove=true;}, r:'It settles into a basket by the gowd and sings at odd hours. The fighters pretend not to like it. (+1 Del to everyone, somehow.)'},
+      {l:'Wave him off', eff:{}, r:'He shrugs and carries his useless wonder elsewhere.'}]},
+ {id:'sandstorm', w:1, t:'A sandstorm sits down on Ray like a tired god. Three days of grit in the teeth and lamps at noon.',
+  ch:[{l:'Seal the house and mend gear', run:()=>{S.flags.gearMended=true; S.roster.forEach(f=>f.wcond=100);}, r:'Needles, oil, and whetstones by lamplight. Every blade sharp, every strap tight.'},
+      {l:'Train in the storm', run:()=>{S.roster.forEach(f=>{if(!f.dead){f.stats.tab=Math.min(f.caps.tab,f.stats.tab+0.5); if(RC(.2)) wound(f,8);}});}, r:'Madness, says the Hakim. Endurance, says the Morshed. They are both right.'}]}
+];
+
+/* ============================================================
+   STATE — fighters with gear pieces & classes
+   ============================================================ */
+const SKINS=['#F0C8A0','#E2B488','#C99868','#B07F4F','#8F6238','#6F4A28'];
+const TUNICS=['#2B4C8C','#A4502E','#2FA7A0','#7A3060','#3F7044','#B7842B','#5A4632'];
+const HAIRS=['#1A120B','#3A2415','#101418','#4A3320'];
+const TIERC=[null,'#8a5e34','#C2873C','#A8B0BC','#E8C84A'];          // leather bronze iron gilded
+const TIERD=[null,'#5e3f22','#8f6128','#6e7682','#b8961f'];          // dark edges
+const PIECES=['helmet','shoulderR','shoulderL','chest','shinR','shinL','weapon','shield'];
+
+function newGear(){ return {helmet:0,shoulderR:0,shoulderL:0,chest:0,shinR:0,shinL:0,weapon:0,shield:0}; }
+function newFighter(o){
+  o=o||{};
+  const base=o.base||5;
+  const v=()=>clamp(base+RI(-2,3),2,16);
+  const f={
+    id:uid(), name:o.name||RP(C.names),
+    skin:RI(0,SKINS.length-1), tunic:RI(0,TUNICS.length-1), hair:RI(0,HAIRS.length-1), beard:RI(0,2),
+    cls:o.cls||'pahlevan',
+    stats:{zur:v(),tab:v(),charkh:v(),fan:v(),del:clamp(8+RI(-2,4),3,16)},
+    caps:{}, fame:0, kills:0, wins:0, losses:0,
+    traits:[], epithet:'',
+    hp:0, wound:0, wcond:100,
+    gear:newGear(),
+    training:'idle', post:-1, benched:0, dead:false, fledHouse:false,
+    treatedDay:0,
+    origin:o.origin||'village', freedman:o.freed||false, indentured:false
+  };
+  for(const k of ['zur','tab','charkh','fan']) f.caps[k]=clamp(Math.max(f.stats[k]+RI(1,5),9+RI(0,8))+(o.capB||0),9,20);
+  const pool=Object.keys(C.traits);
+  f.traits.push(RP(pool));
+  if(RC(.35)){ const t=RP(pool); if(!f.traits.includes(t)) f.traits.push(t); }
+  if(f.traits.includes('gentle')) f.caps.zur=Math.min(20,f.caps.zur+2);
+  f.hp=maxHp(f);
+  return f;
+}
+function maxHp(f){ return Math.round(70+(f.stats.zur+f.stats.tab)*3.4); }
+function gearSum(f){ const g=f.gear; return g.helmet+g.shoulderR+g.shoulderL+g.chest+g.shinR+g.shinL; }
+function armorRed(f){ const g=f.gear; return clamp(g.chest*1.4 + (g.shoulderR+g.shoulderL)*0.45 + (g.shinR+g.shinL)*0.4, 0, 10); }
+function fpow(f){ return f.stats.zur+f.stats.tab+f.stats.charkh+f.stats.fan + f.gear.weapon*2 + gearSum(f)*0.6 + (B.classes[f.cls].shield?f.gear.shield:0); }
+function fit(f){ return !f.dead && f.wound<=0 && f.hp>maxHp(f)*0.35 && (!f.benched||f.benched<S.day); }
+function wound(f, hpLoss){
+  f.hp=Math.max(5,f.hp-(hpLoss||15));
+  f.wound=Math.max(f.wound, RI(2,4)+(f.traits.includes('glassbones')?2:0));
+  log(`${f.name} is wounded (${f.wound} days to heal).`);
+}
+function genCandidate(){
+  const kind=RP(C.recruitKinds);
+  const f=newFighter({base:kind.base, capB:kind.capB, origin:kind.k, cls:kind.cls});
+  if(kind.k==='gada') f.name='Vikrama';
+  return { f, kind:kind.k, kindName:kind.n, price:RI(kind.price[0],kind.price[1]), story:RP(kind.story), hidden: kind.k!=='hero' };
+}
+function genOppFighter(tier, name, houseCol){
+  const f=newFighter({base:3+tier*1.6, name, cls: RC(.55)?'pahlevan':(RC(.5)?'dotigh':'kamandgir')});
+  f.houseCol=houseCol||'#3A2B22';
+  const t=g=>clamp(Math.floor(tier/2)+g,0,4);
+  f.gear.weapon=t(RI(-1,1)); f.gear.chest=t(RI(-1,1)); f.gear.helmet=t(RI(-2,1));
+  f.gear.shoulderR=f.gear.shoulderL=t(RI(-2,0)); f.gear.shinR=f.gear.shinL=t(RI(-2,0));
+  if(B.classes[f.cls].shield) f.gear.shield=t(RI(-1,1));
+  return f;
+}
+/* ---- save / load ---- */
+const Store=(function(){ let mem={},ok=false; try{ localStorage.setItem('p3t','1'); localStorage.removeItem('p3t'); ok=true; }catch(e){}
+  return { get:k=>{ if(ok){try{return localStorage.getItem(k);}catch(e){}} return mem[k]||null; },
+           set:(k,v)=>{ if(ok){try{localStorage.setItem(k,v);return;}catch(e){}} mem[k]=v; },
+           del:k=>{ if(ok){try{localStorage.removeItem(k);return;}catch(e){}} delete mem[k]; }, ok };
+})();
+function save(){ if(S) Store.set('persia_rt3', JSON.stringify(S)); }
+function load(){ const r=Store.get('persia_rt3'); if(!r) return false;
+  try{ const d=JSON.parse(r); if(d&&d.v===3){ S=d; return true; } }catch(e){} return false; }
+
+function newGame(houseName, diff){
+  const seed=Math.floor(rnd()*1e9);
+  S={
+    v:3, rng:seed>>>0, seed,
+    house: houseName||'House of Piruz', diff: diff||'pahlevan',
+    day:1, t:0, speed:1,
+    darics:B.startDarics, food:B.startFood, water:B.startWater,
+    farr:8, favor:{satrap:0},
+    roster:[], candidates:[], candDay:0,
+    staff:{ morshed:{hired:true,lvl:1}, hakim:{hired:false,lvl:1}, kaveh:{hired:false,lvl:1}, ashpaz:{hired:false,lvl:1} },
+    blessings:[], nextGamesDay:0, gamesInfo:null,
+    pitDay:0, taxDue:B.taxEvery, defaults:0,
+    mercies:0, killsOrdered:0,
+    log:[], flags:{}, ending:null, finaleStage:0, finaleChampion:null, finaleWon:false,
+    stats:{wins:0,losses:0,fights:0}
+  };
+  if((houseName||'').trim()==='House of Strength'){ S.flags.humbleName=true; }
+  if(diff==='story'){ S.darics+=80; }
+  if(diff==='legend'){ S.darics-=60; }
+  const a=newFighter({base:6,cls:'pahlevan'}); a.gear.weapon=1;
+  const b=newFighter({base:5,cls:'pahlevan'});
+  S.roster.push(a,b);
+  assignPosts();
+  refreshCandidates();
+  scheduleNextGames();
+  log(`Day 1. The deed of the late Pahlevan Piruz is yours — and so is his debt. The Satrap's tax falls every ${B.taxEvery} days. The Grand Tournament of Nowruz: day ${B.YEAR_DAYS}.`);
+  save();
+}
+function log(t){ if(!S)return; S.log.push({d:S.day,t}); if(S.log.length>200)S.log.splice(0,S.log.length-200); }
+function toast(t){ const w=$('toasts'); const d=document.createElement('div'); d.className='toast'; d.textContent=t; w.appendChild(d);
+  setTimeout(()=>{d.style.opacity='0'; d.style.transition='opacity .4s'; setTimeout(()=>d.remove(),420);},2600); }
+function refreshCandidates(){
+  S.candidates=[]; const n=RI(2,3);
+  for(let i=0;i<n;i++) S.candidates.push(genCandidate());
+  S.candDay=S.day;
+}
+function scheduleNextGames(){
+  const day=S.day + RI(B.gamesGapMin,B.gamesGapMax);
+  if(day>=B.YEAR_DAYS-2){ S.nextGamesDay=0; return; }
+  const house=RP(C.rivalHouses);
+  const tier=clamp(1+S.day/16+(S.diff==='legend'?1:0)-(S.diff==='story'?.7:0), 1, 7);
+  const n = S.day>30&&RC(.4) ? 2 : 1;
+  const opps=[];
+  for(let i=0;i<n;i++) opps.push(genOppFighter(tier+(rnd()*.6-.3), RP(house.fighters)+(i?' the Younger':''), house.col));
+  S.nextGamesDay=day;
+  S.gamesInfo={ day, houseId:house.id, houseName:house.n, boss:house.boss, col:house.col,
+    opps, n, purse:Math.round((30+tier*22)*(S.diff==='story'?1.25:1)), type: RC(.35)&&S.day>15 ? 'blood':'honor' };
+}
+/* ---- gear upgrades (the right-click ritual) ---- */
+function upgradePiece(f, piece){
+  if(!f||f.dead) return;
+  if(piece==='shield' && !B.classes[f.cls].shield){ toast('The '+B.classes[f.cls].n+' school carries no shield.'); return; }
+  const cur=f.gear[piece];
+  if(cur>=4){ toast('Gilded already — Kaveh himself could do no more.'); return; }
+  if(cur>=3 && !S.staff.kaveh.hired){ toast('Only Ahangar Kaveh can work the gilded tier. Hire him at the forge.'); return; }
+  let cost=B.gearCost[cur];
+  if(S.flags.cheapSteel) cost=Math.ceil(cost/2);
+  if(S.darics<cost){ toast(`Not enough darics (${cost} needed).`); return; }
+  S.darics-=cost;
+  f.gear[piece]=cur+1;
+  AU.sfx('hammer'); if(cur+1===4) AU.sfx('bell');
+  syncBars();
+}
+/* ============================================================
+   THE TICKING DAY
+   ============================================================ */
+function gameTick(dtMs){
+  if(RT.mode!=='ludus' || !S || S.ending) return;
+  if(RT.modal || S.speed===0) return;
+  S.t += dtMs*S.speed;
+  if(S.t>=B.DAY_MS){ S.t-=B.DAY_MS; endOfDay(); }
+}
+function endOfDay(){
+  S.day++;
+  RT.dayFlash=1;
+  const alive=S.roster.filter(f=>!f.dead);
+  let foodNeed=Math.max(0, alive.length - (S.staff.ashpaz.hired?S.staff.ashpaz.lvl:0));
+  const waterNeed=alive.length;
+  let starved=false;
+  if(S.food>=foodNeed) S.food-=foodNeed; else { S.food=0; starved=true; }
+  if(S.water>=waterNeed) S.water-=waterNeed; else { S.water=0; starved=true; }
+  if(starved){ alive.forEach(f=>{ f.hp=Math.max(5,f.hp-8); f.stats.del=Math.max(1,f.stats.del-1); }); if(S.day%3===0) log('Empty jars, empty pans. The fighters weaken.'); }
+  let wages=0; for(const k in S.staff) if(S.staff[k].hired) wages+=B.wage[k]+(S.staff[k].lvl-1);
+  S.darics-=wages;
+  // training (on the spot)
+  const tmul=(S.staff.morshed.hired?1+(S.staff.morshed.lvl-1)*.3:0.6)*(S.blessings.includes('zal')?1.35:1)*(S.diff==='story'?1.2:1);
+  alive.forEach(f=>{
+    if(f.wound>0){ f.wound=Math.max(0,f.wound-1); if(f.wound===0) log(`${f.name} is healed and back on his feet.`); }
+    else if(!starved){
+      const g=B.trainPerDay*tmul;
+      const gain=(k,m)=>{ const cap=f.caps[k]; if(f.stats[k]<cap) f.stats[k]=Math.min(cap, +(f.stats[k]+g*(m||1)).toFixed(2)); };
+      if(f.training==='zur') gain('zur');
+      else if(f.training==='tab'){ gain('tab'); f.hp=Math.min(maxHp(f),f.hp+3); }
+      else if(f.training==='charkh') gain('charkh');
+      else if(f.training==='fan'){ gain('fan'); if(RC(.04*(f.traits.includes('glassbones')?1.8:1))) wound(f,8); }
+      else if(f.training==='rest'){ f.hp=Math.min(maxHp(f),f.hp+8); }
+    }
+    f.hp=Math.min(maxHp(f), f.hp+2);   // thin natural mending — the Hakim is the real cure
+    if(f.poached){ f.fledHouse=true; }
+  });
+  // the Hakim's rounds: one patient at a time — unless he is a master
+  if(S.staff.hakim.hired){
+    const hurt=alive.filter(f=>f.hp<maxHp(f)||f.wound>0).sort((a,b)=>(a.hp/maxHp(a))-(b.hp/maxHp(b)));
+    const healAmt=(12+S.staff.hakim.lvl*6)*(S.blessings.includes('anahita')?2:1);
+    const patients = S.staff.hakim.lvl>=3 ? hurt : hurt.slice(0, S.staff.hakim.lvl); // lvl3 = parallel healing
+    patients.forEach(f=>{ f.hp=Math.min(maxHp(f),f.hp+healAmt); if(f.wound>0) f.wound=Math.max(0,f.wound-1); });
+  }
+  // Kaveh's bench: automatic weapon repair at level 2+
+  if(S.staff.kaveh.hired && S.staff.kaveh.lvl>=2){ alive.forEach(f=>{ if(f.wcond<100){ f.wcond=100; } }); }
+  S.roster=S.roster.filter(f=>{ if(f.fledHouse){ log(`${f.name} left for the Black Lion. The drum notes it, flatly.`); return false; } return true; });
+  assignPosts();
+  if(S.flags.ringdove && S.day%4===0) alive.forEach(f=>f.stats.del=Math.min(20,f.stats.del+1));
+  if(S.roster.some(f=>f.traits.includes('poet')&&!f.dead) && S.day%5===0) alive.forEach(f=>f.stats.del=Math.min(20,f.stats.del+1));
+  if(S.flags.cheapSteel){ S.flags.cheapSteelDays=(S.flags.cheapSteelDays||0)+1; if(S.flags.cheapSteelDays>10){ delete S.flags.cheapSteel; delete S.flags.cheapSteelDays; } }
+  if(S.day-S.candDay>=B.candidatesRefresh) refreshCandidates();
+  if(S.day>=S.taxDue && S.day<B.YEAR_DAYS-1){ taxDay(); }
+  if(S.nextGamesDay && S.day>=S.nextGamesDay){ openGamesModal(); }
+  else if(!S.nextGamesDay && S.day<B.YEAR_DAYS-8) scheduleNextGames();
+  if(S.day>=B.YEAR_DAYS && !S.ending && !RT.modal){ openFinale(); }
+  else if(RC(0.18) && !RT.modal && S.day>2){ fireEvent(); }
+  if(S.darics<0){ S.flags.brokeDays=(S.flags.brokeDays||0)+1;
+    if(S.flags.brokeDays===1) toast('The purse is empty. Three days of debt and the deed is forfeit.');
+    if(S.flags.brokeDays>=3) return doEnding('fallen','Creditors took the deed for debts no purse could answer.');
+  } else S.flags.brokeDays=0;
+  if(!S.roster.some(f=>!f.dead) && S.darics<40) return doEnding('fallen','No fighters, no coin, no road back.');
+  syncBars();
+  save();
+}
+function taxDay(){
+  S.taxDue+=B.taxEvery;
+  const tax=Math.round(B.taxBase*(S.diff==='legend'?1.25:S.diff==='story'?.8:1));
+  openModal(`<h2>The Satrap's tax</h2>
+  <div class="story">The clerk arrives with the ledger before the dew dries. Due today: <b>${tax} darics</b>.${S.defaults?'<br><b style="color:#9E1F1F">You have defaulted once. A second default forfeits the deed.</b>':''}</div>
+  <div class="choices">
+    ${S.darics>=tax?`<button class="pixbtn gold" data-a="paytax" data-v="${tax}">Pay the clerk (${tax}d)</button>`:
+    `<button class="pixbtn" disabled>Pay the clerk (${tax}d) — you have ${Math.max(0,Math.floor(S.darics))}</button>
+     <button class="pixbtn red" data-a="defaulttax">Default. Let him write what he writes</button>`}
+  </div>`);
+}
+function doEnding(key, note){ S.ending={key,note:note||''}; save(); showEnding(); }
+/* ============================================================
+   PIXEL MEN — big sprites, every gear piece visible
+   ============================================================ */
+const cv=$('cv'); let CTX=cv.getContext('2d');
+CTX.imageSmoothingEnabled=false;
+function setCtx(c){ CTX=c; }
+function px(x,y,w,h,col){ CTX.fillStyle=col; CTX.fillRect(Math.round(x),Math.round(y),w,h); }
+const WBLADE=['#86909a','#9aa3ad','#C2873C','#cdd6e0','#E8C84A'];   // weapon tier colors
+
+/* drawBig: x,y = feet center. Pose-driven, gear layered. */
+function drawBig(x,y,o){
+  x=Math.round(x); y=Math.round(y);
+  const dir=o.dir||1, f=(o.frame||0)%2;
+  const skin=SKINS[o.skin||2], tunic=o.houseCol||TUNICS[o.tunic||0], hair=HAIRS[o.hair||0];
+  const g=o.gear||{};
+  const W=(ox,oy,w,h,c)=>{ px(x+(dir>0?ox:-(ox+w)), y+oy, w, h, c); };
+  if(o.pose==='dead'){
+    px(x-9,y-6,18,5,tunic);
+    if(g.chest) px(x-7,y-6,12,3,TIERC[g.chest]);
+    W(9,-7,7,7,skin); if(g.helmet)W(9,-9,7,3,TIERC[g.helmet]);
+    px(x-7,y-2,4,2,skin); px(x+4,y-2,4,2,skin);
+    px(x-12,y-1,24,3,'#7E141488');
+    return;
+  }
+  if(o.pose==='rest'){
+    // seated: folded legs, lowered body
+    W(-7,-5,14,5,'#5A4632');                                 // folded legs
+    W(-7,-15,14,10,tunic);                                   // body
+    if(g.chest){ W(-6,-15,12,7,TIERC[g.chest]); W(-6,-12,12,1,TIERD[g.chest]); }
+    W(-9,-14,3,7,skin); W(6,-14,3,7,skin);
+    head(-25+9);
+    return;
+  }
+  const kneel=o.pose==='kneel';
+  const yo = kneel?5:0;                                       // body drop when kneeling
+  // legs
+  const ls=o.pose==='walk'||o.pose==='flee' ? (f? 2:-2) : 0;
+  if(kneel){ W(-6,-4,5,4,skin); W(2,-4,5,4,skin); }
+  else { W(-5+ls,-10,3,10,skin); W(2-ls,-10,3,10,skin); }
+  // shin guards
+  if(!kneel){
+    if(g.shinL){ W(-6+ls,-9,4,6,TIERC[g.shinL]); W(-6+ls,-9,4,1,TIERD[g.shinL]); }
+    if(g.shinR){ W(1-ls,-9,4,6,TIERC[g.shinR]); W(1-ls,-9,4,1,TIERD[g.shinR]); }
+  }
+  // skirt + torso
+  W(-7,-17+yo,14,8,tunic);
+  W(-7,-24+yo,14,8,tunic);
+  W(-7,-13+yo,14,2,'#E3B93C');                                // belt
+  // chest armor
+  if(g.chest){
+    W(-6,-23+yo,12,9,TIERC[g.chest]);
+    W(-6,-21+yo,12,1,TIERD[g.chest]); W(-6,-18+yo,12,1,TIERD[g.chest]);
+    if(g.chest>=3) W(-2,-21+yo,4,4,g.chest===4?'#fff6c9':'#E8C84A');
+  }
+  // arms by pose
+  const armY=-23+yo;
+  if(o.pose==='attack'){
+    W(5,armY+2,9,3,skin);                                     // thrust arm
+    W(-8,armY+1,3,7,skin);
+  } else if(o.pose==='windup'){
+    W(4,armY-4,3,6,skin); W(-8,armY+1,3,7,skin);
+  } else if(o.pose==='block'){
+    W(2,armY+1,6,3,skin); W(-8,armY,3,6,skin);
+  } else if(o.pose==='trainZur'){
+    W(-8,armY-6+(f?2:0),3,8,skin); W(5,armY-6+(f?0:2),3,8,skin);
+  } else if(o.pose==='trainTab'){
+    W(-7,armY-5,3,7,skin); W(4,armY-5,3,7,skin);
+  } else if(o.pose==='trainCharkh'){
+    W(-13,armY+2,6,3,skin); W(7,armY+2,6,3,skin);
+  } else if(kneel){
+    W(4,armY-6,3,10,skin);                                    // the raised finger of aman
+    W(-7,armY+4,3,5,skin);
+  } else if(o.pose==='flee'){
+    W(-9,armY-2,3,6,skin); W(6,armY-2,3,6,skin);
+  } else {
+    W(-8,armY+1,3,8,skin); W(5,armY+1,3,8,skin);
+  }
+  // shoulder pads
+  if(g.shoulderL){ W(-11,-26+yo,6,5,TIERC[g.shoulderL]); W(-11,-22+yo,6,1,TIERD[g.shoulderL]); }
+  if(g.shoulderR){ W(5,-26+yo,6,5,TIERC[g.shoulderR]); W(5,-22+yo,6,1,TIERD[g.shoulderR]); }
+  head(yo);
+  function head(yoff){
+    const hy=-34+yoff;
+    W(-5,hy,10,10,skin);
+    px(x+(dir>0?-3:1),y+hy+4,2,2,'#1E1410'); px(x+(dir>0?1:-3),y+hy+4,2,2,'#1E1410');
+    // beard (all pahlevans are bearded men of Ray)
+    if((o.beard||0)>0){ W(-5,hy+7,10,3,hair); if(o.beard>1) W(-4,hy+10,8,2,hair); }
+    else W(-3,hy+7,6,1,hair);
+    W(-5,hy,10,3,hair);                                       // hair
+    const ht=g.helmet||0;
+    if(ht===1){ W(-5,hy-1,10,4,TIERC[1]); W(-5,hy+2,1,5,TIERC[1]); W(4,hy+2,1,5,TIERC[1]); }
+    if(ht===2){ W(-5,hy-2,10,5,TIERC[2]); W(-6,hy+1,2,6,TIERC[2]); W(4,hy+1,2,6,TIERC[2]); W(-5,hy-2,10,1,TIERD[2]); }
+    if(ht===3){ W(-5,hy-3,10,6,TIERC[3]); W(-6,hy+1,2,7,TIERC[3]); W(4,hy+1,2,7,TIERC[3]); W(-1,hy+3,2,5,TIERC[3]); W(-5,hy-3,10,1,'#d8dee6'); }
+    if(ht===4){ W(-5,hy-3,10,6,TIERC[4]); W(-6,hy+1,2,7,TIERC[4]); W(4,hy+1,2,7,TIERC[4]); W(-1,hy+3,2,5,TIERC[4]);
+      W(-2,hy-9,4,7,'#A93A3A'); W(-1,hy-11,2,3,'#C0563C'); }
+  }
+  // ---- weapons & shield by class ----
+  const cls=o.cls||'pahlevan', wt=g.weapon||0, bl=WBLADE[wt];
+  const broke = o.noWeapon;                                   // disarmed
+  if(!broke){
+    if(cls==='pahlevan'){
+      if(o.pose==='attack'){ W(13,armY,11,2,bl); W(22,armY-1,2,2,bl); W(12,armY+2,2,2,'#E3B93C'); }
+      else if(o.pose==='windup'){ W(4,armY-15,2,11,bl); W(5,armY-16,2,2,bl); W(4,armY-5,3,2,'#E3B93C'); }
+      else { W(7,armY-9,2,12,bl); W(8,armY-10,2,2,bl); W(6,armY+2,4,2,'#E3B93C'); }
+    }
+    if(cls==='dotigh'){
+      if(o.pose==='attack'){ W(13,armY,9,2,bl); W(-8,armY-8,2,9,bl); }
+      else if(o.pose==='block'){ W(6,armY-4,2,9,bl); W(-8,armY-4,2,9,bl); }
+      else { W(7,armY-7,2,10,bl); W(-9,armY-7,2,10,bl); }
+      W(6,armY+2,3,2,'#E3B93C'); W(-8,armY+2,3,2,'#E3B93C');
+    }
+    if(cls==='kamandgir'){
+      if(o.pose==='attack'){ W(11,armY+1,14,2,'#7A5230'); W(24,armY,3,3,bl); }
+      else { W(7,armY-13,2,20,'#7A5230'); W(6,armY-16,4,4,bl); }
+      // coiled kamand at the hip
+      W(-9,-16+yo,5,5,'#E3B93C'); W(-8,-15+yo,3,3,tunic);
+    }
+  }
+  if(cls==='pahlevan' && !o.hideShield){
+    const st=g.shield||0, sc=st?TIERC[st]:'#7A5230', sd=st?TIERD[st]:'#5e3f22';
+    const sx = o.pose==='block'? 1 : -13, sy = o.pose==='block'? -29+yo : -26+yo;
+    const sh = 10+st*1;
+    W(sx,sy,7,sh,sc); W(sx,sy,7,1,sd); W(sx,sy+sh-1,7,1,sd);
+    W(sx+2,sy+Math.floor(sh/2)-1,3,3,st===4?'#fff6c9':sd);
+  }
+  // wound bandage
+  if(o.bandage){ W(-5,-33+yo,10,2,'#EDE3CB'); }
+}
+/* training props drawn near the post */
+function drawTrainProps(x,y,f,frame){
+  if(f.training==='zur'){ // meel clubs in hands
+    const a=frame%2;
+    px(x-(10),y-34-(a?6:2),4,9,'#7A5230'); px(x+7,y-34-(a?2:6),4,9,'#7A5230');
+  }
+  if(f.training==='tab'){ // kabbadeh iron bow overhead
+    CTX.strokeStyle='#86909a'; CTX.lineWidth=2;
+    CTX.beginPath(); CTX.arc(x,y-36,9,Math.PI,0); CTX.stroke();
+    px(x-9,y-36,2,3,'#6e7682'); px(x+7,y-36,2,3,'#6e7682');
+  }
+  if(f.training==='charkh'){ // dust ring
+    CTX.strokeStyle='#B9885088'; CTX.beginPath(); CTX.ellipse(x,y+1,12,4,0,0,7); CTX.stroke();
+  }
+  if(f.training==='rest'){ const sm=(S.t/400|0)%3; px(x+10,y-26-sm,3,3,'rgba(240,240,230,.4)'); }
+}
+
+/* ============================================================
+   THE YARD — posts, buildings, drag & drop
+   ============================================================ */
+const POSTS=[{x:90,y:200},{x:170,y:200},{x:250,y:200},{x:330,y:200},{x:410,y:200},
+             {x:130,y:252},{x:210,y:252},{x:290,y:252}];
+const BUILDINGS=[
+  {id:'dorm',   x:8,   y:96, w:112, h:54, label:'Dormitory — the roster'},
+  {id:'sardamB',x:130, y:92, w:74, h:58, label:'Sardam — the Morshed (training master)'},
+  {id:'kitchen',x:212, y:100, w:52, h:50, label:'Kitchen — the Ashpaz'},
+  {id:'hakim',  x:272, y:100, w:50, h:50, label:'Hakim’s tent — healing'},
+  {id:'forge',  x:330, y:94, w:66, h:56, label:'Forge — Ahangar Kaveh'},
+  {id:'gate',   x:404, y:92, w:66, h:58, label:'Gate — caravanserai, market, pit'}
+];
+function assignPosts(){
+  const alive=S.roster.filter(f=>!f.dead);
+  const used=new Set();
+  alive.forEach(f=>{ if(f.post>=0&&f.post<POSTS.length&&!used.has(f.post)) used.add(f.post); else f.post=-1; });
+  alive.forEach(f=>{ if(f.post<0){ for(let i=0;i<POSTS.length;i++) if(!used.has(i)){ f.post=i; used.add(i); break; } } });
+}
+function skyColor(){
+  const t=S?S.t/B.DAY_MS:0.4;
+  const stops=[[0,'#2B2640'],[0.12,'#C97A4A'],[0.3,'#7FB4D9'],[0.6,'#8CC0E0'],[0.78,'#D98A4E'],[0.9,'#3A3458'],[1,'#221E38']];
+  for(let i=0;i<stops.length-1;i++){
+    if(t>=stops[i][0]&&t<=stops[i+1][0]){
+      const f=(t-stops[i][0])/(stops[i+1][0]-stops[i][0]);
+      return mixCol(stops[i][1],stops[i+1][1],f);
+    } }
+  return '#7FB4D9';
+}
+function mixCol(a,b,f){
+  const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16);
+  return `rgb(${Math.round(lerp(pa>>16,pb>>16,f))},${Math.round(lerp((pa>>8)&255,(pb>>8)&255,f))},${Math.round(lerp(pa&255,pb&255,f))})`;
+}
+function drawLudus(){
+  px(0,0,480,96,''); CTX.fillStyle=skyColor(); CTX.fillRect(0,0,480,96);
+  const t=S.t/B.DAY_MS;
+  if(t>0.1&&t<0.88){ const sx=40+(t-0.1)/0.78*400, sy=66-Math.sin((t-0.1)/0.78*Math.PI)*48;
+    px(sx,sy,7,7,'#F6E27A'); px(sx+1,sy+1,5,5,'#FBF0B8'); }
+  else { px(420,16,5,5,'#E8E9F0'); for(let i=0;i<12;i++) px((i*97+S.day*13)%470,(i*53)%52,1,1,'#cfd4e6'); }
+  CTX.fillStyle='#8C7A9C'; CTX.beginPath(); CTX.moveTo(0,96);
+  for(let i=0;i<=8;i++) CTX.lineTo(i*60, 74-(i%3)*8); CTX.lineTo(480,96); CTX.fill();
+  px(286,52,2,22,'#8C7A9C');
+  CTX.fillStyle='#A99CB8'; CTX.beginPath(); CTX.moveTo(272,74); CTX.lineTo(287,46); CTX.lineTo(302,74); CTX.fill();
+  px(283,46,8,4,'#EDEAF2');
+  // back wall
+  px(0,86,480,12,'#B98850'); px(0,86,480,2,'#8F6238');
+  for(let i=0;i<17;i++) px(i*30+2,80,14,6,'#B98850');
+  // buildings strip
+  drawBuildings();
+  // yard ground
+  px(0,150,480,120,'#D9B36C');
+  for(let i=0;i<60;i++) px((i*67+13)%478,(154+(i*37)%112),2,1,'#C9A055');
+  // posts
+  for(let i=0;i<POSTS.length;i++){
+    const p=POSTS[i];
+    CTX.fillStyle='#C9A055'; CTX.beginPath(); CTX.ellipse(p.x,p.y+1,14,4,0,0,7); CTX.fill();
+    px(p.x-1,p.y-3,3,5,'#8a5e34');
+    if(RT.drag && dist({x:RT.mx,y:RT.my},p)<40){ CTX.strokeStyle='#E3B93C'; CTX.lineWidth=2; CTX.beginPath(); CTX.ellipse(p.x,p.y+1,16,5,0,0,7); CTX.stroke(); }
+  }
+  if(S.nextGamesDay){ px(440,60,28,24,'#A4502E'); px(441,61,26,2,'#E3B93C');
+    CTX.fillStyle='#F6ECC9'; CTX.font='10px VT323'; CTX.fillText('GAMES',444,72); CTX.fillText('DAY '+S.nextGamesDay,443,80); }
+}
+function drawBuildings(){
+  for(const b of BUILDINGS){
+    if(b.id==='dorm'){
+      px(b.x,b.y+12,b.w,b.h-12,'#C99868'); px(b.x,b.y+10,b.w,4,'#8F6238');
+      CTX.fillStyle='#A4502E'; CTX.beginPath(); CTX.moveTo(b.x-3,b.y+14); CTX.lineTo(b.x+b.w/2,b.y-2); CTX.lineTo(b.x+b.w+3,b.y+14); CTX.fill();
+      for(let i=0;i<3;i++){ px(b.x+10+i*34,b.y+24,18,28,'#4A3320'); px(b.x+10+i*34,b.y+22,18,4,'#3A2415'); }
+    }
+    if(b.id==='sardamB'){
+      px(b.x,b.y+34,b.w,22,'#9A7B4F'); px(b.x+3,b.y+30,b.w-6,6,'#B7894C');
+      px(b.x+5,b.y+6,4,26,'#7A5230'); px(b.x+b.w-9,b.y+6,4,26,'#7A5230');
+      px(b.x+3,b.y+2,b.w-6,6,'#A4502E');
+      px(b.x+b.w-18,b.y+12,9,9,'#E3B93C'); px(b.x+b.w-16,b.y+14,5,5,'#B7842B');
+    }
+    if(b.id==='kitchen'){
+      px(b.x,b.y+8,b.w,b.h-8,'#C9A055'); CTX.fillStyle='#B7842B'; CTX.beginPath(); CTX.moveTo(b.x-2,b.y+10); CTX.lineTo(b.x+b.w/2,b.y); CTX.lineTo(b.x+b.w+2,b.y+10); CTX.fill();
+      px(b.x+7,b.y+22,14,28,'#4A3320');
+      px(b.x+28,b.y+28,16,10,'#7A1F1F'); const sm=(S.t/300|0)%4; px(b.x+33,b.y+18-sm*2,3,3,'rgba(240,240,230,.5)');
+    }
+    if(b.id==='hakim'){
+      CTX.fillStyle='#E8D9B0'; CTX.beginPath(); CTX.moveTo(b.x,b.y+b.h); CTX.lineTo(b.x+b.w/2,b.y+2); CTX.lineTo(b.x+b.w,b.y+b.h); CTX.fill();
+      px(b.x+b.w/2-1,b.y-2,2,8,'#7A5230'); px(b.x+b.w/2-7,b.y+22,14,28,'#5A4632');
+      px(b.x+b.w/2-5,b.y+8,10,3,'#2FA7A0');
+    }
+    if(b.id==='forge'){
+      px(b.x,b.y+14,b.w,b.h-14,'#8F6238'); px(b.x,b.y+10,b.w,6,'#5A4632');
+      px(b.x+7,b.y+30,18,26,'#3A2415');
+      const fl=(S.t/220|0)%3;
+      px(b.x+11,b.y+36-fl,10,8+fl,'#E3742C'); px(b.x+13,b.y+40-fl,6,5,'#F6C24A');
+      px(b.x+34,b.y+38,24,8,'#6b6f78'); px(b.x+42,b.y+28,4,10,'#4a4e58');
+    }
+    if(b.id==='gate'){
+      px(b.x,b.y+8,8,50,'#B98850'); px(b.x+b.w-8,b.y+8,8,50,'#B98850');
+      CTX.fillStyle='#A4502E'; CTX.beginPath(); CTX.moveTo(b.x-2,b.y+16); CTX.lineTo(b.x+b.w/2,b.y-2); CTX.lineTo(b.x+b.w+2,b.y+16); CTX.fill();
+      px(b.x+8,b.y+20,b.w-16,38,'#4A3320'); px(b.x+10,b.y+22,b.w-20,34,'#5C4226');
+      px(b.x+b.w/2-1,b.y-16,2,16,'#3A2415');
+      const fw=(S.t/400|0)%2;
+      px(b.x+b.w/2+1,b.y-15,12+fw,7,'#A93A3A'); px(b.x+b.w/2+3,b.y-13,4,3,'#E3B93C');
+    }
+  }
+}
+/* sprites: one per living fighter, standing at posts */
+function syncSprites(){
+  for(const f of S.roster){
+    if(f.dead) continue;
+    if(!RT.sprites.find(s=>s.fid===f.id)){
+      const p=POSTS[f.post]||POSTS[0];
+      RT.sprites.push({fid:f.id, x:p.x, y:p.y, frame:0, ft:rnd()*400});
+    }
+  }
+  RT.sprites=RT.sprites.filter(s=>S.roster.some(f=>f.id===s.fid&&!f.dead));
+}
+function updateSprites(dt){
+  syncSprites();
+  for(const sp of RT.sprites){
+    const f=S.roster.find(x=>x.id===sp.fid); if(!f||f.post<0) continue;
+    sp.ft+=dt; const spd={zur:340,tab:520,charkh:200,fan:380,rest:900,idle:700}[f.training]||600;
+    if(sp.ft>spd){ sp.ft=0; sp.frame++; }
+    const p=POSTS[f.post];
+    if(RT.drag&&RT.drag.fid===f.id){ sp.x=RT.mx; sp.y=RT.my+18; continue; }
+    sp.x+=(p.x-sp.x)*Math.min(1,dt*0.012);
+    sp.y+=(p.y-sp.y)*Math.min(1,dt*0.012);
+  }
+}
+function spritePose(f,frame){
+  if(f.wound>0) return 'rest';
+  switch(f.training){
+    case 'zur': return 'trainZur';
+    case 'tab': return 'trainTab';
+    case 'charkh': return 'trainCharkh';
+    case 'fan': return frame%4<1?'attack':(frame%4<2?'windup':'idle');
+    case 'rest': return 'rest';
+    default: return 'idle';
+  }
+}
+function drawSpritesLudus(){
+  // the Morshed on his platform, drumming
+  if(S.staff.morshed.hired){
+    const mb=BUILDINGS.find(b=>b.id==='sardamB');
+    const mf=(S.t/(30000/AU.tempo)|0)%2;
+    drawBig(mb.x+26,mb.y+34,{skin:3,tunic:6,hair:1,beard:2,cls:'none',pose:'rest',frame:mf,dir:1,gear:{}});
+    px(mb.x+34,mb.y+22,12,7,'#B7894C'); px(mb.x+34,mb.y+20,12,3,'#E8D9B0');
+    px(mb.x+30+(mf?2:0),mb.y+16,3,5,SKINS[3]); px(mb.x+44-(mf?2:0),mb.y+16,3,5,SKINS[3]);
+  }
+  if(S.staff.kaveh.hired){ const fb=BUILDINGS.find(b=>b.id==='forge'); const kf=(S.t/420|0)%2;
+    drawBig(fb.x+46,fb.y+54,{skin:4,tunic:6,hair:0,beard:2,cls:'none',pose:kf?'attack':'windup',frame:kf,dir:-1,gear:{},noWeapon:true});
+    if(kf) px(fb.x+34,fb.y+34,3,3,'#F6C24A'); }
+  if(S.staff.ashpaz.hired){ const kb=BUILDINGS.find(b=>b.id==='kitchen');
+    drawBig(kb.x+38,kb.y+50,{skin:2,tunic:4,hair:3,beard:1,cls:'none',pose:'idle',frame:0,dir:-1,gear:{}}); }
+  if(S.staff.hakim.hired){ const hb=BUILDINGS.find(b=>b.id==='hakim');
+    drawBig(hb.x+14,hb.y+50,{skin:1,tunic:2,hair:1,beard:2,cls:'none',pose:'idle',frame:0,dir:1,gear:{}}); }
+  // fighters at posts (y-sorted, dragged one last)
+  const sorted=RT.sprites.slice().sort((a,b)=>(RT.drag&&RT.drag.fid===a.fid?1e3:a.y)-(RT.drag&&RT.drag.fid===b.fid?1e3:b.y));
+  for(const sp of sorted){
+    const f=S.roster.find(x=>x.id===sp.fid); if(!f) continue;
+    const dragging=RT.drag&&RT.drag.fid===f.id;
+    if(dragging){ CTX.fillStyle='#00000044'; CTX.beginPath(); CTX.ellipse(sp.x,POSTS[f.post]?POSTS[f.post].y+1:sp.y,12,4,0,0,7); CTX.fill(); }
+    const pose=spritePose(f,sp.frame);
+    drawBig(sp.x,sp.y-(dragging?6:0),{skin:f.skin,tunic:f.tunic,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,
+      pose, frame:sp.frame, dir: sp.x<240?1:-1, bandage:f.wound>0});
+    drawTrainProps(sp.x,sp.y,f,sp.frame);
+    if(RT.hoverFid===f.id&&!dragging){ CTX.strokeStyle='#E3B93C'; CTX.lineWidth=1; CTX.strokeRect(sp.x-11,sp.y-38,22,40); }
+    if(f.wcond<50){ CTX.fillStyle='#C0392B'; CTX.font='10px VT323'; CTX.fillText('!',sp.x+10,sp.y-30); }
+  }
+}
+/* ---- pointer: hover, click vs drag ---- */
+function canvasPos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)/r.width*480, y:(e.clientY-r.top)/r.height*270 }; }
+function fighterAt(p){
+  for(const sp of RT.sprites){
+    if(Math.abs(p.x-sp.x)<12 && p.y>sp.y-40 && p.y<sp.y+4){ const f=S.roster.find(x=>x.id===sp.fid); if(f) return f; }
+  }
+  return null;
+}
+cv.addEventListener('mousemove',e=>{
+  const p=canvasPos(e); RT.mx=p.x; RT.my=p.y;
+  if(RT.mode!=='ludus'){ $('hoverlabel').style.display='none'; return; }
+  if(RT.press && !RT.drag && dist(p,RT.press)>8){ RT.drag={fid:RT.press.fid}; }
+  let label='', fid=null;
+  const f=fighterAt(p);
+  if(f){ label=`${f.name} — ${f.wound>0?'wounded ('+f.wound+'d)':({zur:'training strength',tab:'training endurance',charkh:'training speed',fan:'sparring',rest:'resting',idle:'idle'})[f.training]}`; fid=f.id; }
+  else for(const b of BUILDINGS){ if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){ label=b.label; } }
+  RT.hoverFid=fid;
+  const hl=$('hoverlabel');
+  if(label&&!RT.drag){ hl.textContent=label; hl.style.display='block';
+    const r=cv.getBoundingClientRect();
+    hl.style.left=clamp(e.clientX-r.left+14,0,r.width-170)+'px'; hl.style.top=(e.clientY-r.top+12)+'px';
+    cv.style.cursor='pointer';
+  } else { hl.style.display='none'; cv.style.cursor=RT.drag?'grabbing':'default'; }
+});
+cv.addEventListener('mousedown',e=>{
+  AU.init();
+  if(RT.mode!=='ludus'||RT.modal||RT.panel) return;
+  const p=canvasPos(e);
+  const f=fighterAt(p);
+  if(f){ RT.press={fid:f.id, x:p.x, y:p.y}; }
+});
+window.addEventListener('mouseup',e=>{
+  if(RT.mode!=='ludus'){ RT.press=null; RT.drag=null; return; }
+  const p=canvasPos(e);
+  if(RT.drag){
+    const f=S.roster.find(x=>x.id===RT.drag.fid);
+    if(f){
+      let best=-1, bd=46;
+      for(let i=0;i<POSTS.length;i++){ const d=dist(p,POSTS[i]); if(d<bd){ bd=d; best=i; } }
+      if(best>=0){
+        const other=S.roster.find(x=>!x.dead&&x.post===best&&x.id!==f.id);
+        if(other) other.post=f.post;
+        f.post=best;
+        AU.sfx('thud');
+      }
+    }
+    RT.drag=null; RT.press=null; return;
+  }
+  if(RT.press){
+    const f=S.roster.find(x=>x.id===RT.press.fid);
+    RT.press=null;
+    if(f&&!RT.panel&&!RT.modal) openFighterPanel(f.id);
+    return;
+  }
+  if(RT.modal||RT.panel) return;
+  for(const b of BUILDINGS){ if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){
+    if(b.id==='dorm') return openRosterPanel();
+    if(b.id==='kitchen') return openStaffPanel('ashpaz');
+    if(b.id==='hakim') return openStaffPanel('hakim');
+    if(b.id==='sardamB') return openStaffPanel('morshed');
+    if(b.id==='forge') return openStaffPanel('kaveh');
+    if(b.id==='gate') return openGatePanel();
+  } }
+});
+/* ============================================================
+   PANELS — fighter sheet (paper-doll, right-click upgrades)
+   ============================================================ */
+function portraitCanvas(f, h=52){
+  const c=document.createElement('canvas'); c.width=30; c.height=46;
+  c.style.width=(30*h/46)+'px'; c.style.height=h+'px'; c.style.imageRendering='pixelated';
+  const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
+  const old=CTX; setCtx(g);
+  px(0,0,30,46,'#39425F'); px(0,38,30,8,'#5C4226');
+  drawBig(15,44,{skin:f.skin,tunic:f.tunic,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,pose:'idle',frame:0,dir:1,bandage:f.wound>0});
+  if(f.dead){ px(0,0,30,46,'rgba(20,16,12,.55)'); }
+  setCtx(old);
+  return c;
+}
+function openPanel(html){
+  RT.panel=true;
+  $('panel').innerHTML='<button class="pixbtn small closex" data-a="closepanel">X</button>'+html;
+  $('panelwrap').hidden=false;
+  cv.classList.add('blur');
+}
+function closePanel(){ RT.panel=null; RT.panelFid=null; $('panelwrap').hidden=true; cv.classList.remove('blur'); syncBars(); }
+function openModal(html){ RT.modal=true; $('modal').innerHTML=html; $('modalwrap').hidden=false; }
+function closeModal(){ RT.modal=null; $('modalwrap').hidden=true;
+  if(RT.queue.length){ const fn=RT.queue.shift(); fn(); } }
+function statRowHTML(lbl,val,cap,tip){
+  const pct=clamp(val/20*100,0,100), cpct=cap?clamp(cap/20*100,0,100):null;
+  return `<div class="statrow" title="${tip||''}"><span class="lbl">${lbl}</span>
+    <span class="statbar"><i style="width:${pct}%"></i>${cpct!==null?`<span class="capmark" style="left:${cpct}%"></span>`:''}</span>
+    <b style="width:34px;text-align:right">${Math.floor(val)}</b></div>`;
+}
+/* paper-doll geometry: local coords around feet (x=0,y=0), scale 4, origin (66,168) */
+const DOLL={ scale:4, ox:56, oy:170 };
+const DOLLZONES=[
+  {p:'helmet',    r:[-7,-46,14,14]},
+  {p:'shoulderR', r:[5,-28,8,8]},
+  {p:'shoulderL', r:[-13,-28,8,8]},
+  {p:'chest',     r:[-7,-24,14,12]},
+  {p:'shinR',     r:[0,-11,8,11]},
+  {p:'shinL',     r:[-8,-11,8,11]},
+  {p:'weapon',    r:[8,-46,18,34]},
+  {p:'shield',    r:[-22,-30,9,20]}
+];
+function drawDoll(f){
+  const c=$('doll'); if(!c) return;
+  const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
+  const old=CTX; setCtx(g);
+  g.setTransform(1,0,0,1,0,0);
+  px(0,0,c.width,c.height,'#39425F'); px(0,DOLL.oy,c.width,c.height-DOLL.oy,'#5C4226');
+  g.setTransform(DOLL.scale,0,0,DOLL.scale,DOLL.ox,DOLL.oy);
+  drawBig(0,0,{skin:f.skin,tunic:f.tunic,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,pose:'idle',frame:0,dir:1,bandage:f.wound>0});
+  // zone outlines on hover
+  g.setTransform(1,0,0,1,0,0);
+  if(RT.dollHover){
+    const z=DOLLZONES.find(z=>z.p===RT.dollHover);
+    if(z){ g.strokeStyle='#E3B93C'; g.lineWidth=2;
+      g.strokeRect(DOLL.ox+z.r[0]*DOLL.scale, DOLL.oy+z.r[1]*DOLL.scale, z.r[2]*DOLL.scale, z.r[3]*DOLL.scale); }
+  }
+  setCtx(old);
+}
+function dollZoneAt(e){
+  const c=$('doll'); if(!c) return null;
+  const r=c.getBoundingClientRect();
+  const lx=((e.clientX-r.left)/r.width*c.width - DOLL.ox)/DOLL.scale;
+  const ly=((e.clientY-r.top)/r.height*c.height - DOLL.oy)/DOLL.scale;
+  for(const z of DOLLZONES){
+    if(lx>=z.r[0]&&lx<=z.r[0]+z.r[2]&&ly>=z.r[1]&&ly<=z.r[1]+z.r[3]) return z.p;
+  }
+  return null;
+}
+function pieceRowsHTML(f){
+  return PIECES.map(p=>{
+    if(p==='shield'&&!B.classes[f.cls].shield) return `<div class="piecerow"><span class="pn">${B.pieceNames[p]}</span><span class="muted">not carried by this school</span></div>`;
+    const t=f.gear[p];
+    const cost = t>=4?null:(S.flags.cheapSteel?Math.ceil(B.gearCost[t]/2):B.gearCost[t]);
+    const lock = t>=3&&!S.staff.kaveh.hired;
+    return `<div class="piecerow"><span class="pn">${B.pieceNames[p]}</span>
+      <span class="pips">${[1,2,3,4].map(i=>`<span class="pip ${t>=i?'t'+i:''}"></span>`).join('')}</span>
+      <span class="muted">${B.tierNames[t]}</span>
+      ${t>=4?'<span class="tag good">MAX</span>': lock?'<span class="tag" title="Hire Ahangar Kaveh to work the gilded tier">needs Kaveh</span>':
+        `<button class="pixbtn small" data-a="upgear" data-fid="${f.id}" data-p="${p}">+ ${cost}d</button>`}
+    </div>`;
+  }).join('');
+}
+function openFighterPanel(fid){
+  const f=S.roster.find(x=>x.id===fid); if(!f||f.dead) return;
+  RT.panelFid=fid;
+  const st=f.stats;
+  const trains=[['zur','Strength — meel clubs','Zur'],['tab','Endurance — kabbadeh','Tab'],['charkh','Speed — charkh whirl','Charkh'],['fan','Combat — sparring drills','Fan'],['rest','Rest','heal'],['idle','Stand idle','—']];
+  const treated=f.treatedDay===S.day;
+  openPanel(`<h2>${esc(f.name)}${f.epithet?` <span class="muted">"${esc(f.epithet)}"</span>`:''}
+    <span class="tag" title="${B.classes[f.cls].d}">${B.classes[f.cls].n}</span></h2>
+  <div class="dollwrap">
+    <div>
+      <canvas id="doll" width="150" height="190" title="RIGHT-CLICK a piece of gear to upgrade it"></canvas>
+      <div class="muted" style="width:150px">RIGHT-CLICK the man to upgrade each piece. Gold tier needs Kaveh.</div>
+    </div>
+    <div class="piecelist">
+      ${statRowHTML('Health',f.hp/maxHp(f)*20,null,'Jan — health: '+Math.floor(f.hp)+'/'+maxHp(f))}
+      ${f.wound>0?`<span class="tag bad">wounded — ${f.wound} day(s)</span>`:''}
+      ${f.benched>S.day?`<span class="tag bad">"resting" until day ${f.benched}</span>`:''}
+      ${f.wcond<100?`<span class="tag ${f.wcond<50?'bad':''}">weapon worn ${Math.round(f.wcond)}%</span>`:''}
+      <div style="margin:4px 0">
+        <button class="pixbtn small gold" data-a="treat" data-fid="${f.id}" ${S.darics<B.treatCost||treated||f.hp>=maxHp(f)&&f.wound<=0?'disabled':''} title="The Hakim's table: +30 health, eases wounds. Once a day per man.">Treat (${B.treatCost}d)${treated?' — done today':''}</button>
+        <button class="pixbtn small" data-a="repair" data-fid="${f.id}" ${S.darics<B.repairCost||f.wcond>=100?'disabled':''} title="Whetstone and rivets. Kaveh at level 2 does this for free each dawn.">Repair weapon (${B.repairCost}d)</button>
+      </div>
+      ${pieceRowsHTML(f)}
+    </div>
+  </div>
+  <h3>Stats <span class="muted" style="font-size:16px">marks show hidden ceilings</span></h3>
+  ${statRowHTML('Zur (power)',st.zur,f.caps.zur,'Strength: damage')}
+  ${statRowHTML('Tab (endurance)',st.tab,f.caps.tab,'Endurance: health & stamina')}
+  ${statRowHTML('Charkh (speed)',st.charkh,f.caps.charkh,'Agility: attack speed, dodging')}
+  ${statRowHTML('Fan (combat)',st.fan,f.caps.fan,'Technique: the combat mind — crits, disarms')}
+  ${statRowHTML('Del (heart)',st.del,null,'Morale: courage in the ring')}
+  <div>${f.traits.map(t=>`<span class="tag" title="${esc(C.traits[t].d)}">${C.traits[t].n}</span>`).join('')}
+  <span class="muted">${({village:'Village strongman',hero:'Wandering fighter',captive:f.freedman?'Freedman — fights by choice':'War captive',duelist:'Duelist of Susa',herdsman:'Herdsman of the plains',gada:'Wrestler of the spice road'})[f.origin]||''} · fame ${f.fame} · ${f.wins}W/${f.losses}L${f.kills?' · '+f.kills+' kills':''}</span></div>
+  <h3>Training — he drills at his post</h3>
+  <div class="rowflex">${trains.map(s=>`<button class="pixbtn small ${f.training===s[0]?'gold':''}" data-a="train" data-fid="${f.id}" data-v="${s[0]}" title="raises ${s[2]}">${s[1]}</button>`).join('')}</div>
+  <h3>School</h3>
+  <div class="rowflex">${Object.keys(B.classes).map(k=>`<button class="pixbtn small ${f.cls===k?'gold':''}" data-a="setcls" data-fid="${f.id}" data-v="${k}" title="${B.classes[k].d}">${B.classes[k].n}</button>`).join('')}
+  <span class="muted">Weapon tier carries over between schools.</span></div>
+  <div class="rowflex" style="margin-top:10px"><button class="pixbtn red small" data-a="release" data-fid="${f.id}">Release from the house</button></div>`);
+  drawDoll(f);
+  const dc=$('doll');
+  dc.addEventListener('contextmenu',e=>{ e.preventDefault();
+    const z=dollZoneAt(e); if(z){ upgradePiece(f,z); drawDoll(f); refreshPieceList(f); } });
+  dc.addEventListener('click',e=>{ const z=dollZoneAt(e); if(z){ upgradePiece(f,z); drawDoll(f); refreshPieceList(f); } });
+  dc.addEventListener('mousemove',e=>{ const z=dollZoneAt(e); if(z!==RT.dollHover){ RT.dollHover=z; drawDoll(f);
+    dc.title=z?`${B.pieceNames[z]} — tier ${f.gear[z]} (${B.tierNames[f.gear[z]]}). Right-click to upgrade.`:'RIGHT-CLICK a piece of gear to upgrade it'; } });
+}
+function refreshPieceList(f){
+  const pl=document.querySelector('.piecelist'); if(!pl) return;
+  const rows=pl.querySelectorAll('.piecerow'); rows.forEach(r=>r.remove());
+  pl.insertAdjacentHTML('beforeend', pieceRowsHTML(f));
+}
+function openRosterPanel(){
+  let html=`<h2>Dormitory — the roster (${S.roster.filter(f=>!f.dead).length}/${B.rosterCap})</h2>
+  <p class="muted">Drag a man in the yard to move him between posts. Click him to open his sheet.</p>`;
+  for(const f of S.roster){
+    html+=`<div class="between" style="border-bottom:2px solid #B89B5E;padding:4px 0">
+      <span class="rowflex"><span class="rport" data-fid="${f.id}"></span><b>${esc(f.name)}</b> <span class="tag">${B.classes[f.cls].n}</span>
+      ${f.dead?'<span class="tag bad">dead</span>':f.wound>0?`<span class="tag bad">wounded ${f.wound}d</span>`:''}</span>
+      ${f.dead?'':`<button class="pixbtn small" data-a="openfighter" data-fid="${f.id}">Sheet</button>`}</div>`;
+  }
+  if(!S.roster.length) html+='<p class="muted">Empty beds. The caravanserai (gate) has candidates.</p>';
+  openPanel(html);
+  document.querySelectorAll('.rport').forEach(el=>{ const f=S.roster.find(x=>x.id===el.dataset.fid); if(f) el.appendChild(portraitCanvas(f,40)); });
+}
+function openStaffPanel(k){
+  const names={morshed:'The Morshed',hakim:'Hakim Borzuyeh',kaveh:'Ahangar Kaveh',ashpaz:'Ashpaz Golbahar'};
+  const descs={
+    morshed:'Drummer-master. His tempo is the pulse of training: each level raises every man’s daily gains.',
+    hakim:'Physician. <b>Level 1:</b> tends one man each dawn. <b>Level 2:</b> two men. <b>Level 3 — master:</b> tends the whole house at once, in parallel. Without him you pay to treat men one by one.',
+    kaveh:'Blacksmith. <b>Hired:</b> unlocks the gilded (gold) tier on every piece of gear. <b>Level 2:</b> repairs every weapon automatically each dawn. <b>Level 3:</b> his gear work is half price.',
+    ashpaz:'Cook. Feeds one man per level for free each day, stretching every loaf.'};
+  const st=S.staff[k];
+  let html=`<h2>${names[k]}</h2><p>${descs[k]}</p>`;
+  if(!st.hired){
+    html+=`<p class="muted">Hire: ${B.hireCost[k]} darics, then ${B.wage[k]}/day wages.</p>
+    <button class="pixbtn gold" data-a="hire" data-v="${k}" ${S.darics<B.hireCost[k]?'disabled':''}>Hire (${B.hireCost[k]}d)</button>`;
+  } else {
+    html+=`<p>Level ${st.lvl} of 3 · wage ${B.wage[k]+(st.lvl-1)}/day</p>`;
+    if(st.lvl<3) html+=`<button class="pixbtn gold" data-a="upstaff" data-v="${k}" ${S.darics<B.upCost[st.lvl+1]?'disabled':''}>Raise to level ${st.lvl+1} (${B.upCost[st.lvl+1]}d)</button>`;
+    else html+='<p class="tag good">A master of the craft.</p>';
+  }
+  if(k==='morshed'&&S.flags.humbleName) html+='<p class="muted">“A humble name,” he said of the house, and smiled. His drum lands a hair ahead of the beat, eager.</p>';
+  if(k==='kaveh'&&st.hired) html+=`<p class="muted">“Banners are cut from aprons, child. Keep the steel honest.”</p>
+    <button class="pixbtn small" data-a="repairall" ${S.darics<B.repairCost*2?'disabled':''}>Repair every weapon now (${B.repairCost*2}d)</button>`;
+  openPanel(html);
+}
+function openGatePanel(tab){
+  tab=tab||RT.gateTab||'serai'; RT.gateTab=tab;
+  let html=`<h2>The Gate of the House</h2>
+  <div class="rowflex" style="margin-bottom:8px">
+    ${[['serai','Caravanserai'],['market','Market'],['bless','Fire temple'],['pit','Pit fight'],['ledger','Ledger']].map(t=>`<button class="pixbtn small ${tab===t[0]?'gold':''}" data-a="gatetab" data-v="${t[0]}">${t[1]}</button>`).join('')}
+  </div>`;
+  if(tab==='serai'){
+    html+=`<p class="muted">Fresh men with every caravan (new faces every ${B.candidatesRefresh} days). The seller's word on stats; ceilings are anyone's guess.</p>`;
+    const full=S.roster.filter(f=>!f.dead).length>=B.rosterCap;
+    if(full) html+='<p class="tag bad">The dormitory is full.</p>';
+    for(let i=0;i<S.candidates.length;i++){
+      const cd=S.candidates[i], f=cd.f, st=f.stats;
+      const show=v=>cd.hidden? (v>=10?'strong':'fair') : Math.floor(v);
+      html+=`<div style="border:2px solid var(--ink);background:#DCC994;padding:5px 7px;margin-bottom:6px">
+        <div class="between"><span class="rowflex"><span class="cport" data-i="${i}"></span><b>${esc(f.name)}</b> <span class="muted">${cd.kindName}</span> <span class="tag">${B.classes[f.cls].n}</span></span>
+        <span><b>${cd.price}d</b></span></div>
+        <div class="muted" style="font-style:italic">"${esc(cd.story)}"</div>
+        <div class="muted">Zur ${show(st.zur)} · Tab ${show(st.tab)} · Charkh ${show(st.charkh)} · Fan ${show(st.fan)} · ${f.traits.map(t=>C.traits[t].n).join(', ')}</div>
+        <div class="rowflex" style="margin-top:3px">
+        ${cd.kind==='captive'? `<button class="pixbtn small gold" data-a="recruit" data-i="${i}" data-v="free" ${full||S.darics<cd.price?'disabled':''} title="Pay the ransom and strike the bond. A freedman fights with a whole heart.">Ransom & free (${cd.price}d)</button>
+          <button class="pixbtn small dark" data-a="recruit" data-i="${i}" data-v="keep" ${full||S.darics<Math.round(cd.price*.7)?'disabled':''} title="Cheaper — and it cages the heart. Del stays low, and the city hears of it.">Indenture (${Math.round(cd.price*.7)}d)</button>` :
+          `<button class="pixbtn small gold" data-a="recruit" data-i="${i}" ${full||S.darics<cd.price?'disabled':''}>Sign him (${cd.price}d)</button>`}
+        </div></div>`;
+    }
+    if(!S.candidates.length) html+='<p class="muted">Only mules and rumor today.</p>';
+  }
+  if(tab==='market'){
+    html+=`<p>Stores: <b>${Math.floor(S.food)}</b> food · <b>${Math.floor(S.water)}</b> water. Each living fighter eats 1 and drinks 1 a day.${S.staff.ashpaz.hired?' The Ashpaz feeds '+S.staff.ashpaz.lvl+' for free.':''}</p>
+    <div class="rowflex" style="margin-top:6px">
+      <button class="pixbtn" data-a="buyfood" data-v="10" ${S.darics<B.foodPrice*10?'disabled':''}>+10 food (${B.foodPrice*10}d)</button>
+      <button class="pixbtn" data-a="buyfood" data-v="30" ${S.darics<B.foodPrice*30?'disabled':''}>+30 food (${B.foodPrice*30}d)</button>
+      <button class="pixbtn" data-a="buywater" data-v="10" ${S.darics<B.waterPrice*10?'disabled':''}>+10 water (${B.waterPrice*10}d)</button>
+      <button class="pixbtn" data-a="buywater" data-v="30" ${S.darics<B.waterPrice*30?'disabled':''}>+30 water (${B.waterPrice*30}d)</button>
+    </div>`;
+  }
+  if(tab==='bless'){
+    html+=`<p class="muted">The fire temple sells worked blessings — tilism. Three may hang in the house at once. Each ${B.blessPrice} darics.</p><div class="rowflex">`;
+    for(const k in C.blessings){
+      const have=S.blessings.includes(k);
+      html+=`<div style="border:2px solid var(--ink);background:${have?'#C9E0B8':'#DCC994'};padding:4px 6px;width:230px">
+      <b>${C.blessings[k].n}</b><br><span class="muted">${C.blessings[k].d}</span><br>
+      ${have?'<span class="tag good">hangs in the house</span>':`<button class="pixbtn small" data-a="bless" data-v="${k}" ${S.darics<B.blessPrice||S.blessings.length>=3?'disabled':''}>Buy</button>`}</div>`;
+    }
+    html+=`</div>${S.blessings.length>=3?'<p class="tag bad">Three blessings already hang — the temple will trade no more.</p>':''}`;
+  }
+  if(tab==='pit'){
+    const used=S.pitDay===S.day;
+    html+=`<p>The pits under the old bathhouse. Quick coin, no glory — and you never see the other man until the torches go up. Blood is allowed. Fee ${B.pitFee} darics.</p>
+    ${used?'<p class="tag bad">The pit has had its fight today.</p>':
+      `<div class="rowflex">${S.roster.filter(fit).map(f=>`<button class="pixbtn small" data-a="pitpick" data-fid="${f.id}">${esc(f.name)} (${B.classes[f.cls].n})</button>`).join('')||'<span class="muted">No one fit to fight.</span>'}</div>`}`;
+  }
+  if(tab==='ledger'){
+    html+=`<p>Day ${S.day} of ${B.YEAR_DAYS} · Farr <b>${Math.floor(S.farr)}</b> (the Grand Tournament admits houses of ${B.finaleFameNeed}+)</p>
+    <p>Satrap's favor ${S.favor.satrap} · Next tax: day ${S.taxDue} · Record ${S.stats.wins}W/${S.stats.losses}L · Mercies ${S.mercies}</p>
+    <h3>The house journal</h3><div style="max-height:170px;overflow-y:auto">${S.log.slice(-30).reverse().map(l=>`<div style="border-bottom:1px solid #B89B5E"><span class="muted">D${l.d}</span> ${esc(l.t)}</div>`).join('')}</div>
+    <h3>Options</h3>
+    <div class="rowflex">
+      <label>Master <input type="range" min="0" max="1" step=".05" value="${AU.vols.master}" data-vol="master"></label>
+      <label>Music <input type="range" min="0" max="1" step=".05" value="${AU.vols.music}" data-vol="music"></label>
+      <label>SFX <input type="range" min="0" max="1" step=".05" value="${AU.vols.sfx}" data-vol="sfx"></label>
+      <label><input type="checkbox" ${AU.vols.mute?'checked':''} data-a="mutetog"> mute</label>
+    </div>
+    <div class="rowflex" style="margin-top:8px"><button class="pixbtn red small" data-a="abandon">Abandon this run</button></div>`;
+  }
+  openPanel(html);
+  document.querySelectorAll('.cport').forEach(el=>{ const cd=S.candidates[+el.dataset.i]; if(cd) el.appendChild(portraitCanvas(cd.f,40)); });
+}
+/* ---- bars ---- */
+function miniIcon(kind){
+  const c=document.createElement('canvas'); c.width=9;c.height=9;c.style.width='18px';c.style.height='18px';c.style.imageRendering='pixelated';
+  const g=c.getContext('2d');
+  if(kind==='daric'){ g.fillStyle='#E3B93C'; g.fillRect(1,1,7,7); g.fillStyle='#B7842B'; g.fillRect(3,3,3,3); }
+  if(kind==='food'){ g.fillStyle='#D9A75B'; g.fillRect(1,3,7,4); g.fillStyle='#B7894C'; g.fillRect(2,4,5,1); }
+  if(kind==='water'){ g.fillStyle='#2FA7A0'; g.fillRect(3,1,3,3); g.fillRect(2,4,5,4); }
+  if(kind==='farr'){ g.fillStyle='#E3B93C'; g.fillRect(4,0,1,9); g.fillRect(0,4,9,1); g.fillRect(2,2,1,1); g.fillRect(6,2,1,1); g.fillRect(2,6,1,1); g.fillRect(6,6,1,1); }
+  return c;
+}
+function syncBars(){
+  if(!S||RT.mode==='title'){ $('topbar').hidden=true; $('bottombar').hidden=true; return; }
+  $('topbar').hidden=false; $('bottombar').hidden=false;
+  const tb=$('topbar');
+  const alive=S.roster.filter(f=>!f.dead).length;
+  const next= S.nextGamesDay? `Games: day ${S.nextGamesDay} (${S.gamesInfo?esc(S.gamesInfo.houseName):''})` : (S.day<B.YEAR_DAYS?'':'');
+  tb.innerHTML=`<span class="day">DAY ${S.day}/${B.YEAR_DAYS}</span>
+    <span class="res" title="Darics — gold"><span class="ic" data-ic="daric"></span> <b>${Math.floor(S.darics)}</b></span>
+    <span class="res ${S.food<alive?'warn':''}" title="Food — 1 per fighter per day"><span class="ic" data-ic="food"></span> ${Math.floor(S.food)}</span>
+    <span class="res ${S.water<alive?'warn':''}" title="Water — 1 per fighter per day"><span class="ic" data-ic="water"></span> ${Math.floor(S.water)}</span>
+    <span class="res" title="Farr — glory. ${B.finaleFameNeed}+ admits you to the Grand Tournament"><span class="ic" data-ic="farr"></span> ${Math.floor(S.farr)}</span>
+    <span class="res">${next}</span>
+    <span class="spacer"></span>
+    <button class="pixbtn small speedbtn ${S.speed===0?'on':''}" data-a="speed" data-v="0" title="pause">❚❚</button>
+    <button class="pixbtn small speedbtn ${S.speed===1?'on':''}" data-a="speed" data-v="1">▶</button>
+    <button class="pixbtn small speedbtn ${S.speed===3?'on':''}" data-a="speed" data-v="3">▶▶</button>`;
+  tb.querySelectorAll('.ic').forEach(el=>el.appendChild(miniIcon(el.dataset.ic)));
+  const ch=$('chips'); ch.innerHTML='';
+  for(const f of S.roster){
+    const d=document.createElement('div');
+    d.className='chip'+(f.dead?' dead':'');
+    d.dataset.a='openfighter'; d.dataset.fid=f.id;
+    d.title=f.name+(f.dead?' — dead':' — '+B.classes[f.cls].n);
+    d.appendChild(portraitCanvas(f,46));
+    const nm=document.createElement('div'); nm.textContent=f.name.slice(0,8); d.appendChild(nm);
+    const hb=document.createElement('div'); hb.className='hpbar'; const i=document.createElement('i'); i.style.width=clamp(f.hp/maxHp(f)*100,0,100)+'%'; hb.appendChild(i); d.appendChild(hb);
+    const st=document.createElement('div'); st.className='st'; st.textContent=f.dead?'✝':(f.wound>0?'wound':({zur:'STR',tab:'END',charkh:'SPD',fan:'CBT',rest:'rest',idle:'idle'})[f.training]); d.appendChild(st);
+    ch.appendChild(d);
+  }
+  $('actions').innerHTML=`<div class="row">
+    <button class="pixbtn small" data-a="gate" data-v="serai">Caravanserai</button>
+    <button class="pixbtn small" data-a="gate" data-v="market">Market</button></div>
+    <div class="row"><button class="pixbtn small" data-a="gate" data-v="pit">Pit fight</button>
+    <button class="pixbtn small" data-a="gate" data-v="bless">Temple</button>
+    <button class="pixbtn small" data-a="gate" data-v="ledger">Ledger</button></div>`;
+}
+/* ============================================================
+   THE ARENA — automated class-based fights
+   ============================================================ */
+function openGamesModal(){
+  const gi=S.gamesInfo;
+  S.nextGamesDay=0;
+  const oppHtml=gi.opps.map(o=>`<div class="between" style="border:2px solid var(--ink);background:#DCC994;padding:3px 6px;margin:3px 0">
+    <span><b>${esc(o.name)}</b> — ${B.classes[o.cls].n}, gear ${B.tierNames[Math.round(gearSum(o)/6)||0]}</span>
+    <span class="muted">Zur ${Math.floor(o.stats.zur)} · Charkh ${Math.floor(o.stats.charkh)} · Fan ${Math.floor(o.stats.fan)}</span></div>`).join('');
+  openModal(`<h2>The games of ${esc(gi.houseName)}</h2>
+  <div class="story">${esc(gi.boss)} sends a herald with scented paper: ${gi.n} of theirs against ${gi.n} of yours, before the city. Purse <b>${gi.purse} darics</b> to the winning house.
+  ${gi.type==='blood'?'<br><b style="color:#9E1F1F">A BLOOD MATCH — to the death, unless mercy is begged and granted.</b>':'<br>An honor match — to yield or knockout.'}</div>
+  ${oppHtml}
+  <div class="story" style="margin-top:6px">Choose ${gi.n===1?'your fighter':'your '+gi.n+' fighters'}:</div>
+  <div class="choices" id="gpick"></div>
+  <div class="rowflex" style="margin-top:8px">
+    <label>Wager on your house: <input type="number" id="gbet" value="0" min="0" max="${Math.max(0,Math.floor(S.darics))}" style="width:80px;font-family:VT323;font-size:19px"> darics (pays ×2)</label>
+  </div>
+  <div class="rowflex" style="margin-top:8px">
+    <button class="pixbtn gold" id="gfight" disabled data-a="gamesgo">To the arena</button>
+    <button class="pixbtn red" data-a="gamesdecline">Decline (−5 Farr, −favor)</button>
+  </div>`);
+  RT.gamesPick=[];
+  const pickBox=$('gpick');
+  for(const f of S.roster.filter(fit)){
+    const b=document.createElement('button'); b.className='pixbtn small';
+    b.textContent=`${f.name} — ${B.classes[f.cls].n}, hp ${Math.floor(f.hp)}/${maxHp(f)}`;
+    b.onclick=()=>{ AU.sfx('click');
+      if(RT.gamesPick.includes(f.id)) RT.gamesPick=RT.gamesPick.filter(x=>x!==f.id);
+      else { RT.gamesPick.push(f.id); if(RT.gamesPick.length>gi.n) RT.gamesPick.shift(); }
+      pickBox.querySelectorAll('button').forEach(x=>x.classList.toggle('gold', RT.gamesPick.includes(x.dataset.fid)));
+      $('gfight').disabled = RT.gamesPick.length!==gi.n;
+    };
+    b.dataset.fid=f.id;
+    pickBox.appendChild(b);
+  }
+  if(!S.roster.filter(fit).length) pickBox.innerHTML='<span class="muted">No one fit to fight. You must decline.</span>';
+}
+function startGamesFight(){
+  const gi=S.gamesInfo;
+  const bet=clamp(parseInt(($('gbet')||{}).value)||0,0,Math.floor(S.darics));
+  S.darics-=bet;
+  const mine=RT.gamesPick.map(id=>S.roster.find(f=>f.id===id)).filter(Boolean);
+  closeModal();
+  beginFight({ kind:'games', type:gi.type, purse:gi.purse, bet, mine, opps:gi.opps, houseName:gi.houseName });
+}
+function startPitFight(fid){
+  const f=S.roster.find(x=>x.id===fid); if(!f||!fit(f)) return;
+  if(S.darics<B.pitFee){ toast('The broker wants his fee first.'); return; }
+  S.darics-=B.pitFee; S.pitDay=S.day;
+  const tier=clamp(.6+S.day/18+(RC(.3)?1.2:0),0.6,7);
+  const o=genOppFighter(tier,'A hooded stranger','#2A2A33');
+  if(S.flags.fixedPit){ delete S.flags.fixedPit; o.stats.zur=Math.max(2,o.stats.zur-4); o.stats.charkh=Math.max(2,o.stats.charkh-4); }
+  if(RC(.3)){ o.gear=newGear(); }   // some pit men arrive with nothing but hands
+  closePanel();
+  openModal(`<h2>The pit</h2><div class="story">Torchlight, low ceiling, coins changing hands in the dark. Across the sand: a hooded shape — could be a farm boy, could be a murderer. The broker shrugs, professionally.</div>
+  <div class="rowflex"><label>Wager on ${esc(f.name)}: <input type="number" id="gbet" value="0" min="0" max="${Math.max(0,Math.floor(S.darics))}" style="width:80px;font-family:VT323;font-size:19px"> darics (pays ×2)</label></div>
+  <div class="rowflex" style="margin-top:8px"><button class="pixbtn gold" data-a="pitgo" data-fid="${f.id}">Down the steps</button>
+  <button class="pixbtn" data-a="closemodal">Walk away (fee is spent)</button></div>`);
+  RT.pitOpp=o;
+}
+/* ---- combatants ---- */
+function mkCombatant(f, side, i, n){
+  return {
+    f, side, name:f.name, cls:f.cls,
+    x: side==='L'? 130-(i*30) : 350+(i*30), y: 185+(i*30) - (n>1?14:0),
+    dir: side==='L'?1:-1,
+    hp: side==='L'? f.hp : maxHp(f), maxhp: maxHp(f),
+    sta: 100, wTier: f.gear.weapon, wcond: side==='L'? f.wcond : 100, armed:true, temp:null,
+    armor: armorRed(f), shield: B.classes[f.cls].shield && true, shieldT: f.gear.shield,
+    state:'approach', cool: 700+rnd()*700, swingT:0, frame:0, ft:0,
+    throwT:0, kneel:false, dead:false, yielded:false, entangled:0, lassoT: 3000+rnd()*2500,
+    target:null, speed: 0.017+f.stats.charkh*0.0011,
+    dmgMul:(side==='L'&&S.blessings.includes('bahram')?1.15:1)*(f.traits.includes('hotblood')?1.18:1),
+    firstHit: side==='L'&&S.blessings.includes('atar')
+  };
+}
+function cWdmg(c){
+  if(!c.armed) return c.temp? (c.temp==='dagger'?4.5:5.5) : 2.5;
+  return (B.classes[c.cls].wdmg + c.wTier*2) * (0.7+0.3*clamp(c.wcond,0,100)/100);
+}
+function cCd(c){
+  if(!c.armed) return c.temp? 520 : 450;
+  return B.classes[c.cls].cd;
+}
+function cReach(c){
+  if(!c.armed) return c.temp? 11 : 9;
+  return B.classes[c.cls].reach;
+}
+function beginFight(cfg){
+  RT.mode='arena';
+  closePanel();
+  const Ls=cfg.mine.map((f,i)=>mkCombatant(f,'L',i,cfg.mine.length));
+  const Rs=cfg.opps.map((f,i)=>mkCombatant(f,'R',i,cfg.opps.length));
+  RT.fight={
+    cfg, all:[...Ls,...Rs], items:[], parts:[], stains:[], floats:[], ropes:[],
+    t:0, over:false, slowmo:0, crowd:30, shoutT:1500, result:null, endT:0
+  };
+  AU.music('fight'); Crowd.ensure(); Crowd.set(.18); AU.sfx('roarup');
+  syncBars();
+}
+function fSpawnBlood(x,y,n,big){
+  const F=RT.fight;
+  for(let i=0;i<n;i++) F.parts.push({x,y:y-12,vx:(rnd()*2-1)*(big?.07:.045),vy:-rnd()*(big?.1:.06),g:.00038,t:600+rnd()*500,col:rndp(['#9E1F1F','#C0392B','#7E1414'])});
+}
+function fSpawnSpark(x,y){
+  const F=RT.fight;
+  for(let i=0;i<5;i++) F.parts.push({x,y:y-16,vx:(rnd()*2-1)*.08,vy:-rnd()*.07,g:.0004,t:240,col:rndp(['#F6E27A','#FFF','#E3B93C'])});
+}
+function fFloat(x,y,txt,col){ RT.fight.floats.push({x,y,txt,col:col||'#F6ECC9',t:1100}); }
+function enemiesOf(c){ return RT.fight.all.filter(o=>o.side!==c.side && !o.dead && !o.yielded); }
+function updateFight(dt){
+  const F=RT.fight; if(!F) return;
+  const sim=dt*(F.slowmo>0?0.35:1);
+  F.slowmo=Math.max(0,F.slowmo-dt);
+  F.t+=sim;
+  for(const p of F.parts){ p.t-=sim; p.x+=p.vx*sim; p.y+=p.vy*sim; p.vy+=p.g*sim;
+    if(p.t<=0&&p.col!=='#FFF'&&p.col!=='#F6E27A'&&F.stains.length<170){ F.stains.push({x:p.x,y:p.y,r:1+rnd()*2}); } }
+  F.parts=F.parts.filter(p=>p.t>0);
+  for(const fl of F.floats){ fl.t-=dt; fl.y-=dt*.012; }
+  F.floats=F.floats.filter(f=>f.t>0);
+  F.ropes=F.ropes.filter(r=>(r.t-=sim)>0);
+  F.shoutT-=dt;
+  if(F.shoutT<=0){ F.shoutT=2200+rnd()*2600;
+    if(F.crowd>40&&!F.over) fFloat(60+rnd()*360, 56+rnd()*20, rndp(C.shouts.hit), '#E3B93C'); }
+  for(const it of F.items){
+    if(it.air){ it.x+=it.vx*sim; it.y+=it.vy*sim; it.vy+=.00045*sim;
+      if(it.y>=it.gy){ it.y=it.gy; it.air=false; AU.sfx('thud'); } }
+  }
+  if(F.over){
+    F.endT+=dt;
+    if(F.endT>2400 && !F.resultShown){ F.resultShown=true; showFightResult(); }
+    return;
+  }
+  if(F.aman) return;
+  for(const c of F.all){
+    if(c.dead) continue;
+    c.ft+=sim; if(c.ft>240){ c.ft=0; c.frame++; }
+    if(c.kneel||c.yielded) continue;
+    if(c.entangled>0){ c.entangled-=sim; continue; }
+    c.sta=clamp(c.sta + sim*0.006*(S.blessings.includes('rakhsh')&&c.side==='L'?2:1), 0, 100);
+    c.cool-=sim;
+    const foes=enemiesOf(c);
+    if(!foes.length) continue;
+    c.target=foes.reduce((a,b)=>dist(c,a||b)<dist(c,b)?a:b, c.target&&!c.target.dead&&!c.target.yielded?c.target:foes[0]);
+    const T=c.target, d=dist(c,T);
+    c.dir=T.x>c.x?1:-1;
+    const brave=c.f.traits.includes('lionheart'), craven=c.f.traits.includes('coward');
+    if(c.hp<c.maxhp*(craven?.3:.14) && !brave && c.state!=='flee' && c.state!=='pickup' && RC(.0035)){
+      c.kneel=true; AU.sfx('scream'); Crowd.burst();
+      if(F.cfg.type==='blood'){ queueAman(c); } else { c.yielded=true; fFloat(c.x,c.y-44,'yields!'); }
+      continue;
+    }
+    // disarmed logic: recover own weapon, or flee and beg the crowd
+    if(!c.armed && !c.temp){
+      const own=F.items.find(it=>it.owner===c&&!it.air);
+      const foeNearOwn=own?foes.some(o=>dist(o,own)<36):true;
+      if(own && !foeNearOwn && c.state!=='pickup'){ c.state='pickup'; }
+      else if(c.state!=='pickup' || !own){
+        c.state='flee';
+        c.throwT+=sim;
+        if(c.throwT>3300+(c.crowdAsked?2600:0)){ c.throwT=0; c.crowdAsked=true;
+          if(F.crowd>25||rnd()<.5){
+            const fromX=rnd()<.5?20+rnd()*80:380+rnd()*80;
+            const kind=rnd()<.35?'dagger':'club';
+            F.items.push({x:fromX,y:46,gy:190+rnd()*44,vx:(c.x-fromX)*0.00045,vy:-.04,air:true,kind,thrown:true});
+            fFloat(fromX,52,rndp(C.shouts.throwin),'#E3B93C'); AU.sfx('whoosh'); Crowd.burst();
+          }
+        }
+      }
+    }
+    if(c.state==='flee'){
+      const away=c.x<T.x?-1:1;
+      c.x+=away*c.speed*1.25*sim; c.y+=(((c.x*7)%50)+170-c.y)*0.002*sim;
+      c.x=clamp(c.x,70,410); c.y=clamp(c.y,150,245);
+      c.dir=away>0?1:-1;
+      const near=F.items.find(it=>!it.air&&dist(c,it)<12);
+      if(near){
+        if(near.kind){ c.temp=near.kind; } else { c.armed=true; c.wTier=near.tier; }
+        F.items.splice(F.items.indexOf(near),1); c.state='approach';
+        fFloat(c.x,c.y-44,'armed again!','#9FE2A0'); Crowd.burst();
+      }
+      continue;
+    }
+    if(c.state==='pickup'){
+      const own=F.items.find(it=>it.owner===c&&!it.air);
+      if(!own){ c.state='approach'; continue; }
+      if(dist(c,own)<10){ c.armed=true; c.wTier=own.tier; F.items.splice(F.items.indexOf(own),1); c.state='approach'; fFloat(c.x,c.y-44,'rearmed!','#9FE2A0'); }
+      else { c.x+=Math.sign(own.x-c.x)*c.speed*1.15*sim; c.y+=Math.sign(own.y-c.y)*c.speed*.8*sim; }
+      continue;
+    }
+    if(c.swingT>0){ c.swingT-=sim; if(c.swingT<=0) c.state='approach'; continue; }
+    // kamandgir: the lasso
+    if(c.cls==='kamandgir' && c.armed && !T.entangled){
+      c.lassoT-=sim;
+      if(c.lassoT<=0 && d<34 && d>12){
+        c.lassoT=5200+rnd()*2600;
+        T.entangled=1100+c.f.stats.fan*25;
+        F.ropes.push({x1:c.x,y1:c.y-24,x2:T.x,y2:T.y-18,t:700});
+        fFloat(T.x,T.y-44,'ROPED!','#E3B93C'); AU.sfx('whoosh'); Crowd.burst();
+        F.crowd=clamp(F.crowd+5,0,100);
+      }
+    }
+    const reach=cReach(c);
+    if(d>reach+3){
+      c.state='approach';
+      const spd=c.speed*(c.sta<25?.6:1);
+      c.x+=Math.sign(T.x-c.x)*spd*sim;
+      c.y+=Math.sign(T.y-c.y)*spd*.7*sim;
+      c.x=clamp(c.x,70,410); c.y=clamp(c.y,150,245);
+    } else if(c.cool<=0){
+      doAttack(c,T);
+    } else {
+      c.state = (T.swingT>0 && (c.shield||c.armed) && rnd()<.55)?'block':'circle';
+      if(c.state==='circle'){ c.y+=Math.sin(F.t*.002+c.x)*0.008*sim; }
+    }
+  }
+  const Lup=F.all.some(c=>c.side==='L'&&!c.dead&&!c.yielded);
+  const Rup=F.all.some(c=>c.side==='R'&&!c.dead&&!c.yielded);
+  if(!Lup||!Rup){ endFight(Lup); }
+}
+function doAttack(a,t){
+  const F=RT.fight;
+  a.state='attack'; a.swingT=260;
+  a.sta=Math.max(0,a.sta-10*(S.blessings.includes('rakhsh')&&a.side==='L'?.5:1));
+  a.cool=cCd(a)*(1.35-a.f.stats.charkh*0.02)*(a.sta<25?1.5:1);
+  const strikes = (a.cls==='dotigh'&&a.armed)? 2 : 1;
+  for(let s=0;s<strikes;s++){
+    setTimeout(()=>{
+      if(!RT.fight||RT.fight!==F||F.over||t.dead||a.dead) return;
+      if(dist(a,t)>cReach(a)+6){ AU.sfx('whoosh'); return; }
+      const blocking = t.state==='block' && !t.entangled;
+      const dodge = t.entangled?0:clamp((t.f.stats.charkh-a.f.stats.charkh)*0.02+0.08+(t.cls==='dotigh'?.05:0),0.03,0.32);
+      if(rnd()<dodge && !blocking){ fFloat(t.x,t.y-44,'dodge!'); return; }
+      if(blocking){
+        AU.sfx('clang'); fSpawnSpark((a.x+t.x)/2,(a.y+t.y)/2);
+        F.crowd=clamp(F.crowd+1,0,100);
+        const aFan=a.f.stats.fan+(a.f.traits.includes('cunning')?4:0);
+        const tFan=t.f.stats.fan+(t.f.traits.includes('cunning')?4:0);
+        if(t.armed&&rnd()<clamp(.05+(aFan-tFan)*.008 - (t.shield?0.02:0),.015,.18)) return disarm(t);
+        if(a.armed&&rnd()<.025) return disarm(a);
+        a.wcond=Math.max(20,a.wcond-1);
+        return;
+      }
+      let dmg=(cWdmg(a)*a.dmgMul + a.f.stats.zur*0.35 + rnd()*3)*(strikes===2?0.62:0.85);
+      if(a.firstHit){ dmg*=1.6; a.firstHit=false; fFloat(t.x,t.y-48,'ATAR BURNS!','#F6A24A'); }
+      const helm=t.f.gear?t.f.gear.helmet:0;
+      const crit=rnd()<clamp(0.05+a.f.stats.fan*0.008 - helm*0.008, 0.01, 0.3);
+      if(crit){ dmg*=1.8; AU.sfx('bell'); }
+      if(t.entangled){ dmg*=1.3; }
+      dmg=Math.max(1,Math.round(dmg - t.armor - (t.shield?t.shieldT*0.4:0)));
+      t.hp-=dmg;
+      t.x+=a.dir*3; t.x=clamp(t.x,70,410);
+      fSpawnBlood(t.x,t.y,Math.min(14,3+dmg),crit);
+      AU.sfx('hit'); if(crit){ Crowd.burst(); F.slowmo=300; }
+      F.crowd=clamp(F.crowd+(crit?5:2)*(S.blessings.includes('mithra')?1.4:1)*(a.f.traits.includes('darling')?1.5:1),0,100);
+      Crowd.set(.15+F.crowd*.004);
+      fFloat(t.x,t.y-46,'-'+dmg, crit?'#FFD23E':'#FF8B8B');
+      if(a.armed) a.wcond=Math.max(20,a.wcond-(0.8+rnd()*0.8));
+      if(dmg>15&&rnd()<.3&&t.armed&&!t.f.traits.includes('ironjaw')) disarm(t);
+      if(t.hp<=0){
+        t.hp=0;
+        if(F.cfg.type==='blood'){ t.dead=true; killFx(t); }
+        else { t.yielded=true; t.kneel=true; fFloat(t.x,t.y-46,'knocked out!'); AU.sfx('scream'); }
+      }
+    }, 180+s*150);
+  }
+}
+function disarm(c){
+  const F=RT.fight;
+  if(!c.armed) return;
+  F.items.push({x:c.x,y:c.y-12,gy:188+rnd()*46,vx:(rnd()*2-1)*.05,vy:-.06,air:true,owner:c,tier:c.wTier,cls:c.cls});
+  c.armed=false; c.temp=null;
+  AU.sfx('clang'); AU.sfx('scream'); Crowd.burst();
+  fFloat(c.x,c.y-48,'DISARMED!','#FFD23E');
+  F.crowd=clamp(F.crowd+6,0,100);
+}
+function killFx(t){
+  const F=RT.fight;
+  AU.sfx('scream'); AU.sfx('thud'); Crowd.burst(); F.slowmo=600;
+  fSpawnBlood(t.x,t.y,22,true);
+  F.crowd=clamp(F.crowd+8,0,100);
+}
+function queueAman(c){
+  const F=RT.fight;
+  F.aman=c;
+  const mercyCrowd=F.crowd>55;
+  openModal(`<h2>AMAN! — the plea for mercy</h2>
+  <div class="story">${esc(c.name)} ${c.side==='L'?'<b>of your house</b>':''} kneels in the bloody sand, one finger raised to the crowd. ${mercyCrowd?'The stands chant <b>"AMAN!"</b> — spare the brave!':'The stands howl <b>"TAMOOM KON!"</b> — finish it!'}</div>
+  <div class="choices">
+  ${c.side==='R'?`
+    <button class="pixbtn gold" data-a="aman" data-v="spare">Spare him <span class="muted">(javanmardi — the city remembers mercy${mercyCrowd?', the crowd approves':''})</span></button>
+    <button class="pixbtn red" data-a="aman" data-v="kill">Death <span class="muted">(${mercyCrowd?'the crowd wanted mercy':'the crowd wants blood'})</span></button>`
+  :`<button class="pixbtn" data-a="aman" data-v="accept">Accept his surrender — better shamed than dead</button>`}
+  </div>`);
+}
+function endFight(playerWon){
+  const F=RT.fight;
+  F.over=true; F.result=playerWon;
+  Crowd.set(.4); Crowd.burst();
+  for(const c of F.all){ if(!c.dead&&!c.yielded&&((c.side==='L')===playerWon)){ c.state='celebrate'; } }
+  AU.sfx('sting');
+}
+function showFightResult(){
+  const F=RT.fight, cfg=F.cfg, won=F.result;
+  let lines=[];
+  for(const c of F.all.filter(x=>x.side==='L')){
+    const f=c.f;
+    f.hp=Math.max(c.dead?0:6, Math.round(c.hp));
+    f.wcond=Math.round(clamp(c.wcond-RI(4,10),15,100));
+    if(c.dead){ f.dead=true; lines.push(`<b>${esc(f.name)}</b> died on the sand. The drum will play the long farewell.`); S.roster.filter(x=>!x.dead).forEach(x=>x.stats.del=Math.max(1,x.stats.del-2)); }
+    else if(c.yielded){ f.losses++; if(RC(.5)){ wound(f,0); lines.push(`<b>${esc(f.name)}</b> yielded, and limps home (${f.wound} days hurt).`); } else lines.push(`<b>${esc(f.name)}</b> yielded with bones intact.`); f.stats.del=Math.max(1,f.stats.del-1); }
+    else if(won){ f.wins++; f.fame+=3; f.stats.del=Math.min(20,f.stats.del+1);
+      if(f.fame>=8&&!f.epithet){ f.epithet=RP(C.epithets); lines.push(`The crowd names <b>${esc(f.name)}</b>: "${f.epithet}"!`); } }
+  }
+  const purseMul=(1+F.crowd/150)*(S.blessings.includes('mithra')?1.2:1)*(S.flags.gearMended?1.1:1);
+  delete S.flags.gearMended;
+  let gold=0, farr=0;
+  if(won){
+    gold=Math.round((cfg.purse||30)*purseMul);
+    farr=Math.round(2+F.crowd/16);
+    if(cfg.bet) { gold+=cfg.bet*2; lines.push(`Your wager pays: +${cfg.bet*2} darics.`); }
+    S.darics+=gold; S.farr+=farr; S.stats.wins++;
+  } else {
+    gold=Math.round((cfg.purse||30)*0.12);
+    S.darics+=gold; S.farr=Math.max(0,S.farr-2); S.stats.losses++;
+    if(cfg.bet) lines.push(`Your wager is gone: −${cfg.bet} darics.`);
+  }
+  S.stats.fights++;
+  log(`${cfg.kind==='pit'?'Pit fight':'Games vs '+(cfg.houseName||'the rival house')}: ${won?'WON':'lost'}${won?` — ${gold} darics, +${farr} farr`:''}. Crowd ${Math.round(F.crowd)}.`);
+  openModal(`<h2>${won?'VICTORY':'DEFEAT'}</h2>
+  <div class="story">${won?`The crowd roars your house's name. Purse: <b>${gold} darics</b>${farr?` · Farr +${farr}`:''}.`:
+    `The sand forgives, eventually. Consolation: ${gold} darics.`}</div>
+  <div class="story">${lines.join('<br>')||''}</div>
+  <button class="pixbtn gold" data-a="fightdone">Back to the house</button>`);
+  save();
+}
+function leaveArena(){
+  RT.fight=null; RT.mode='ludus';
+  AU.music('ludus'); Crowd.set(0);
+  assignPosts(); RT.sprites=[];
+  if(!S.nextGamesDay && S.day<B.YEAR_DAYS-8) scheduleNextGames();
+  if(S.finaleStage===1){ S.finaleStage=2; openFinaleRound2(); return; }
+  if(S.finaleStage===3){ finishFinale(); return; }
+  syncBars();
+}
+/* ---- arena drawing ---- */
+function drawArena(){
+  const F=RT.fight;
+  CTX.fillStyle='#1B1730'; CTX.fillRect(0,0,480,270);
+  for(let tier=0;tier<3;tier++){
+    const y=14+tier*20;
+    px(0,y+10,480,12,['#5C4226','#54391F','#4A3320'][tier]);
+    for(let i=0;i<40;i++){
+      const cxp=6+i*12+(i%3), jig=((i*31+(S?S.day:1)*7+tier*13)%5);
+      const bounce=(F&&F.crowd>45)? Math.round(Math.sin((F?F.t:0)*.008+i)*1.5) : 0;
+      px(cxp, y+2+(jig>3?1:0)+bounce, 5,5, ['#E2B488','#C99868','#8F6238','#B07F4F','#6F4A28'][(i+tier)%5]);
+      px(cxp, y+(jig>3?1:0)+bounce, 5,2, ['#2B4C8C','#A4502E','#3F7044','#7A3060','#B7842B'][(i*7+tier)%5]);
+      if(F&&F.crowd>70&&(i+tier)%4===0) px(cxp-1,y-2+bounce,2,3,'#E2B488');
+    }
+  }
+  px(206,4,68,26,'#7A3060'); px(208,6,64,3,'#E3B93C'); px(230,12,18,14,'#1E1410');
+  drawBig(240,30,{skin:1,tunic:3,hair:1,beard:2,cls:'none',pose:'rest',frame:0,dir:1,gear:{}});
+  px(0,76,480,10,'#8F6238');
+  CTX.fillStyle='#D9B36C'; CTX.fillRect(0,86,480,184);
+  CTX.fillStyle='#C9A055'; CTX.beginPath(); CTX.ellipse(240,178,210,84,0,0,7); CTX.fill();
+  CTX.fillStyle='#D9B36C'; CTX.beginPath(); CTX.ellipse(240,178,200,76,0,0,7); CTX.fill();
+  px(8,116,28,44,'#4A3320'); px(444,116,28,44,'#4A3320');
+  if(!F) return;
+  for(const st of F.stains){ CTX.fillStyle='#7E141488'; CTX.fillRect(Math.round(st.x),Math.round(st.y),Math.round(st.r*2),Math.round(st.r)); }
+  for(const it of F.items){
+    if(it.kind==='club'){ px(it.x,it.y-7,3,8,'#7A5230'); }
+    else if(it.kind==='dagger'){ px(it.x,it.y-5,2,6,'#9aa3ad'); px(it.x-1,it.y-1,4,1,'#E3B93C'); }
+    else { px(it.x,it.y-9,2,10,WBLADE[it.tier||0]); px(it.x-1,it.y-1,4,2,'#E3B93C'); }
+  }
+  for(const r of F.ropes){ CTX.strokeStyle='#E3B93C'; CTX.lineWidth=1;
+    CTX.beginPath(); CTX.moveTo(r.x1,r.y1); CTX.quadraticCurveTo((r.x1+r.x2)/2,(r.y1+r.y2)/2-8,r.x2,r.y2); CTX.stroke(); }
+  const sorted=F.all.slice().sort((a,b)=>a.y-b.y);
+  for(const c of sorted){
+    const pose=c.dead?'dead':(c.kneel||c.yielded)?'kneel':(c.state==='attack')?'attack':(c.state==='block')?'block':(c.state==='flee')?'flee':(c.state==='celebrate')?'trainZur':(c.swingT>120?'windup':(c.state==='approach'&&dist(c,c.target||c)>2?'walk':'idle'));
+    drawBig(c.x,c.y,{skin:c.f.skin,tunic:c.f.tunic,houseCol:c.side==='R'?c.f.houseCol:null,hair:c.f.hair,beard:c.f.beard,
+      cls:c.cls, gear:c.f.gear, pose, frame:c.frame, dir:c.dir, noWeapon:!c.armed&&!c.temp, hideShield:!c.shield });
+    if(c.temp){ if(c.temp==='club') px(c.x+8*c.dir,c.y-26,3,9,'#7A5230'); else px(c.x+8*c.dir,c.y-26,2,7,'#9aa3ad'); }
+    if(c.entangled>0){ CTX.strokeStyle='#E3B93C'; CTX.lineWidth=1;
+      for(let i=0;i<3;i++){ CTX.beginPath(); CTX.ellipse(c.x,c.y-16-i*5,8,2.4,0,0,7); CTX.stroke(); } }
+    if(!c.dead){
+      const w=20, hx=Math.round(c.x)-10, hy=Math.round(c.y)-44;
+      px(hx,hy,w,3,'#1E1410'); px(hx,hy,Math.round(w*clamp(c.hp/c.maxhp,0,1)),3, c.side==='L'?'#6FA065':'#C0392B');
+      px(hx,hy+4,Math.round(w*clamp(c.sta/100,0,1)),1,'#2FA7A0');
+    }
+  }
+  for(const p of F.parts){ px(p.x,p.y,2,2,p.col); }
+  CTX.font='10px VT323';
+  for(const fl of F.floats){ CTX.fillStyle='#1E1410'; CTX.fillText(fl.txt,Math.round(fl.x)+1,Math.round(fl.y)+1); CTX.fillStyle=fl.col; CTX.fillText(fl.txt,Math.round(fl.x),Math.round(fl.y)); }
+  px(190,254,100,8,'#1E1410'); px(192,256,Math.round(96*F.crowd/100),4,'#E3B93C');
+  CTX.fillStyle='#F6ECC9'; CTX.font='10px VT323'; CTX.fillText('CROWD',146,262);
+  CTX.font='12px VT323';
+  const label=F.cfg.kind==='pit'?'THE PIT':(F.cfg.houseName||'THE GAMES').toUpperCase();
+  CTX.fillText(label, 240-CTX.measureText(label).width/2, 96);
+  if(F.over){ CTX.font='22px VT323'; const t=F.result?'VICTORY!':'DEFEAT';
+    CTX.fillStyle='#1E1410'; CTX.fillText(t,242-CTX.measureText(t).width/2,142); CTX.fillStyle=F.result?'#E3B93C':'#C0392B'; CTX.fillText(t,240-CTX.measureText(t).width/2,140); }
+}
+/* ============================================================
+   EVENTS, FINALE, ENDINGS, TITLE, LOOP
+   ============================================================ */
+function fireEvent(){
+  const pool=[];
+  for(const e of C.events){
+    if(e.when&&!e.when(S)) continue;
+    const alive=S.roster.filter(f=>!f.dead);
+    if(e.need&&alive.length<e.need) continue;
+    for(let i=0;i<(e.w||1);i++) pool.push(e);
+  }
+  if(!pool.length) return;
+  const e=RP(pool);
+  const alive=S.roster.filter(f=>!f.dead);
+  const ctx={ a:alive[0]||null, b:alive[1]||null };
+  if(alive.length) ctx.a=RP(alive);
+  if(e.need>=2){ ctx.a=alive[0]; ctx.b=alive[1]; }
+  RT.evCtx={e,ctx};
+  const text=typeof e.t==='function'?e.t(ctx):e.t;
+  openModal(`<h2>A matter at the gate</h2><div class="story">${text}</div>
+  <div class="choices">${e.ch.map((c,i)=>`<button class="pixbtn" data-a="ev" data-i="${i}">${c.l}</button>`).join('')}</div>`);
+}
+function resolveEvent(i){
+  const {e,ctx}=RT.evCtx; const ch=e.ch[i];
+  if(ch.eff){ for(const k in ch.eff){
+    if(k==='darics')S.darics+=ch.eff[k]; if(k==='food')S.food=Math.max(0,S.food+ch.eff[k]);
+    if(k==='water')S.water=Math.max(0,S.water+ch.eff[k]); if(k==='farr')S.farr=Math.max(0,S.farr+ch.eff[k]);
+    if(k==='satrap')S.favor.satrap=clamp(S.favor.satrap+ch.eff[k],-100,100); } }
+  if(ch.run) ch.run(ctx);
+  const r=typeof ch.r==='function'?ch.r(ctx):ch.r;
+  log(`Event: ${ch.l.replace(/\(.*?\)/g,'').trim()}`);
+  openModal(`<h2>So it goes</h2><div class="story">${r}</div><button class="pixbtn gold" data-a="closemodal">Continue</button>`);
+  RT.evCtx=null; syncBars();
+}
+function openFinale(){
+  if(S.farr<B.finaleFameNeed){
+    return doEnding('quiet',`Nowruz came, and the Grand Tournament's gates opened for houses of greater Farr (you stood at ${Math.floor(S.farr)} of ${B.finaleFameNeed}). The year ends quietly: the drum still sounds, and there is always another year — for someone.`);
+  }
+  const fitters=S.roster.filter(fit);
+  if(!fitters.length) return doEnding('quiet','Nowruz came with your invitation gilded and ready — and not one fighter fit to stand. The herald moves down his list without pausing.');
+  S.finaleStage=1;
+  openModal(`<h2>NOWRUZ — THE GRAND TOURNAMENT</h2>
+  <div class="story">The summons is gilded and real: your house is called to the great arena before the Satrap of Satraps. Two bouts stand between your champion and the title <b>JAHAN-PAHLEVAN — Champion of the World</b>. Both are blood matches. The whole city is on the stands.</div>
+  <div class="story">Choose your champion:</div>
+  <div class="choices">${fitters.map(f=>`<button class="pixbtn" data-a="finalepick" data-fid="${f.id}">${esc(f.name)}${f.epithet?' "'+f.epithet+'"':''} — ${B.classes[f.cls].n}, hp ${Math.floor(f.hp)}/${maxHp(f)}</button>`).join('')}</div>`);
+}
+function startFinaleRound(fid, round){
+  const f=S.roster.find(x=>x.id===fid); if(!f) return;
+  S.finaleChampion=fid;
+  const tier=5.4+round*1.1+(S.diff==='legend'?.8:0)-(S.diff==='story'?.9:0);
+  const name=round===1?'Puladvand, champion of the Black Lion':'Owlad of Turan, champion of champions';
+  const o=genOppFighter(tier,name,'#3A2B22');
+  closeModal();
+  beginFight({kind:'finale', type:'blood', purse:round===1?180:400, bet:0, mine:[f], opps:[o], houseName:'the Grand Tournament', round});
+}
+function openFinaleRound2(){
+  const f=S.roster.find(x=>x.id===S.finaleChampion);
+  if(!f||f.dead||S.lastFinaleLost){ return finishFinale(); }
+  openModal(`<h2>THE FINAL</h2>
+  <div class="story">${esc(f.name)} stands bloodied but standing. Across the sand waits the last name on the list — Owlad of Turan, who has never knelt. The Satrap of Satraps himself leans forward.</div>
+  <div class="choices"><button class="pixbtn gold" data-a="finalego2">Send ${esc(f.name)} out one last time</button>
+  <button class="pixbtn red" data-a="finaleforfeit">Forfeit — keep your champion alive</button></div>`);
+}
+function finishFinale(){
+  S.finaleStage=0;
+  const champ=S.roster.find(x=>x.id===S.finaleChampion);
+  if(S.finaleWon){
+    doEnding('jahan',`${champ?champ.name+(champ.epithet?' "'+champ.epithet+'"':''):'Your champion'} kneels before the Satrap of Satraps and rises JAHAN-PAHLEVAN — Champion of the World. The arm-ring is bound on. The word goes out from the city to every road in the world: the ${S.house} has raised the champion of the age. ${S.mercies>S.killsOrdered?'And they tell, too, of a house that spared the beaten — javanmardi, the old code, kept whole.':'They speak of your house with awe, and a little fear.'}`);
+  } else {
+    doEnding('quiet',`The Grand Tournament went to another house this year. ${champ&&champ.dead?'Your champion did not leave the sand. The drum plays the long farewell.':'Your champion lives, and that is its own victory.'} The drum still sounds at dawn. There is always another year.`);
+  }
+}
+const ENDINGS={
+  jahan:{t:'JAHAN-PAHLEVAN', col:'#E3B93C'},
+  quiet:{t:'THE YEAR TURNS', col:'#2FA7A0'},
+  fallen:{t:'THE DRUM FALLS SILENT', col:'#C0392B'}
+};
+function showEnding(){
+  RT.mode='ending';
+  const E=ENDINGS[S.ending.key];
+  AU.music(S.ending.key==='fallen'?'doom':'title');
+  $('topbar').hidden=true; $('bottombar').hidden=true;
+  closePanel();
+  openModal(`<h2 style="color:${E.col}">${E.t}</h2>
+  <div class="story">${esc(S.ending.note)}</div>
+  <div class="story muted">Day ${S.day} · ${S.stats.wins} wins, ${S.stats.losses} losses · ${S.mercies} mercies shown · Farr ${Math.floor(S.farr)}</div>
+  <button class="pixbtn gold" data-a="newrun">Begin a new year</button>`);
+}
+function showTitle(){
+  RT.mode='title'; S=null;
+  $('title').hidden=false; $('topbar').hidden=true; $('bottombar').hidden=true;
+  const has=!!Store.get('persia_rt3');
+  $('titlemenu').innerHTML=`
+    ${has?'<button class="pixbtn gold" data-a="continue">CONTINUE</button>':''}
+    <button class="pixbtn" data-a="new" data-v="story">NEW — STORY (gentler)</button>
+    <button class="pixbtn" data-a="new" data-v="pahlevan">NEW — PAHLEVAN</button>
+    <button class="pixbtn" data-a="new" data-v="legend">NEW — LEGEND (cruel)</button>
+    <button class="pixbtn dark" data-a="renamehouse">HOUSE: <span id="hname">${esc(RT.houseName||'House of Piruz')}</span></button>`;
+  AU.music('title');
+}
+function startRun(diff){
+  $('title').hidden=true;
+  newGame(RT.houseName||'House of Piruz', diff);
+  RT.mode='ludus'; RT.sprites=[];
+  AU.music('ludus'); AU.sfx('sting');
+  syncBars();
+  if(S.flags.humbleName) setTimeout(()=>openModal(`<h2>"A humble name"</h2><div class="story">You tell the Morshed the house will be called, simply, the House of Strength. He looks at the sign a long moment and smiles like dawn over the Alborz. "A humble name. The best banner is none." His drum, after that day, always lands a hair ahead of the beat.</div><button class="pixbtn gold" data-a="closemodal">Begin</button>`),400);
+}
+/* ---- dispatcher ---- */
+document.body.addEventListener('click',e=>{
+  const el=e.target.closest('[data-a]'); if(!el||el.disabled) return;
+  const a=el.dataset.a, v=el.dataset.v, fid=el.dataset.fid;
+  AU.init(); if(a!=='ev') AU.sfx('click');
+  const F=fid?S&&S.roster.find(x=>x.id===fid):null;
+  switch(a){
+    case 'continue': if(load()){ $('title').hidden=true; RT.mode='ludus'; RT.sprites=[]; assignPosts(); AU.music('ludus'); if(S.ending){showEnding();} syncBars(); } break;
+    case 'new': startRun(v); break;
+    case 'renamehouse': { const n=prompt('Name your house:', RT.houseName||'House of Piruz'); if(n){ RT.houseName=n.slice(0,28); const h=$('hname'); if(h)h.textContent=RT.houseName; } } break;
+    case 'newrun': closeModal(); Store.del('persia_rt3'); showTitle(); break;
+    case 'abandon': if(confirm('Abandon this run? The save is erased.')){ closePanel(); Store.del('persia_rt3'); showTitle(); } break;
+    case 'speed': S.speed=+v; syncBars(); break;
+    case 'closepanel': closePanel(); break;
+    case 'closemodal': closeModal(); break;
+    case 'openfighter': closePanel(); openFighterPanel(fid); break;
+    case 'train': if(F){ F.training=v; openFighterPanel(fid); } break;
+    case 'setcls': if(F){ F.cls=v; if(!B.classes[v].shield) F.gear.shield=Math.min(F.gear.shield,0); openFighterPanel(fid); } break;
+    case 'upgear': if(F){ upgradePiece(F, el.dataset.p); drawDoll(F); refreshPieceList(F); } break;
+    case 'treat': if(F&&S.darics>=B.treatCost&&F.treatedDay!==S.day){ S.darics-=B.treatCost; F.treatedDay=S.day;
+        F.hp=Math.min(maxHp(F),F.hp+30*(S.blessings.includes('anahita')?2:1)); if(F.wound>0)F.wound=Math.max(0,F.wound-1);
+        AU.sfx('coin'); openFighterPanel(fid); } break;
+    case 'repair': if(F&&S.darics>=B.repairCost&&F.wcond<100){ S.darics-=B.repairCost; F.wcond=100; AU.sfx('hammer'); openFighterPanel(fid); } break;
+    case 'repairall': { if(S.darics>=B.repairCost*2){ S.darics-=B.repairCost*2; S.roster.forEach(f=>{if(!f.dead)f.wcond=100;}); AU.sfx('hammer'); openStaffPanel('kaveh'); } } break;
+    case 'release': if(F&&confirm(`Release ${F.name} from the house?`)){ S.roster=S.roster.filter(x=>x.id!==fid); assignPosts(); log(`${F.name} left with a fair share and a long look back.`); closePanel(); } break;
+    case 'hire': { if(S.darics>=B.hireCost[v]){ S.darics-=B.hireCost[v]; S.staff[v].hired=true; log(`${v==='kaveh'?'Ahangar Kaveh':v==='hakim'?'The Hakim':v==='ashpaz'?'The Ashpaz':'The Morshed'} joins the house.`); openStaffPanel(v); } } break;
+    case 'upstaff': { const st=S.staff[v], c=B.upCost[st.lvl+1]; if(c&&S.darics>=c){ S.darics-=c; st.lvl++; openStaffPanel(v); } } break;
+    case 'gatetab': openGatePanel(v); break;
+    case 'gate': openGatePanel(v); break;
+    case 'buyfood': { const n=+v; if(S.darics>=B.foodPrice*n){ S.darics-=B.foodPrice*n; S.food+=n; AU.sfx('coin'); openGatePanel('market'); } } break;
+    case 'buywater': { const n=+v; if(S.darics>=B.waterPrice*n){ S.darics-=B.waterPrice*n; S.water+=n; AU.sfx('coin'); openGatePanel('market'); } } break;
+    case 'bless': { if(S.darics>=B.blessPrice&&S.blessings.length<3&&!S.blessings.includes(v)){ S.darics-=B.blessPrice; S.blessings.push(v); AU.sfx('bell'); log(`${C.blessings[v].n} hangs in the house now.`); openGatePanel('bless'); } } break;
+    case 'recruit': { const i=+el.dataset.i, cd=S.candidates[i]; if(!cd) break;
+      const keep=v==='keep';
+      const price=keep?Math.round(cd.price*.7):cd.price;
+      if(S.darics<price) break;
+      if(S.roster.filter(f=>!f.dead).length>=B.rosterCap) break;
+      S.darics-=price; AU.sfx('coin');
+      const f=cd.f;
+      if(cd.kind==='captive'){
+        if(keep){ f.indentured=true; f.stats.del=Math.min(f.stats.del,5); S.farr=Math.max(0,S.farr-2);
+          log(`${f.name} ransomed and kept indentured. The Morshed drums a little flatter that evening.`); }
+        else { f.freedman=true; f.stats.del=Math.min(20,f.stats.del+3); S.farr+=2;
+          log(`${f.name}, ransomed and freed, chose to stay. Gratitude makes strong mortar.`); }
+      } else log(`${f.name} signed to the house for ${price} darics.`);
+      S.roster.push(f); assignPosts();
+      S.candidates.splice(i,1); openGatePanel('serai'); syncBars(); } break;
+    case 'pitpick': startPitFight(fid); break;
+    case 'pitgo': { const pf=S.roster.find(x=>x.id===fid); const bet=clamp(parseInt(($('gbet')||{}).value)||0,0,Math.floor(S.darics)); S.darics-=bet;
+      closeModal(); beginFight({kind:'pit', type:'blood', purse:RI(25,90), bet, mine:[pf], opps:[RT.pitOpp], houseName:'the pit'}); } break;
+    case 'gamesgo': startGamesFight(); break;
+    case 'gamesdecline': { closeModal(); S.farr=Math.max(0,S.farr-5); S.favor.satrap-=5;
+      log('You declined the games. The city shrugs; the Farr dims.'); scheduleNextGames(); syncBars(); } break;
+    case 'paytax': { S.darics-=+v; S.favor.satrap+=5; AU.sfx('coin'); log(`Tax paid: ${v} darics.`); closeModal(); syncBars(); } break;
+    case 'defaulttax': { S.defaults++; S.favor.satrap-=25; log(`DEFAULT on the tax (${S.defaults}).`); closeModal();
+      if(S.defaults>=2) doEnding('fallen','The Satrap\'s men nailed the seizure order to the gate. The deed is his; the drum is no one\'s.');
+      else openModal('<h2>The clerk writes</h2><div class="story">He writes for a long time, in beautiful handwriting, and leaves without tea. One more default and the deed goes to the Satrap\'s table.</div><button class="pixbtn" data-a="closemodal">Next time</button>'); } break;
+    case 'ev': closeModal(); resolveEvent(+el.dataset.i); break;
+    case 'aman': { const Ft=RT.fight; const c=Ft.aman; Ft.aman=null; closeModal();
+      if(v==='spare'){ c.yielded=true; S.mercies++; Ft.crowd=clamp(Ft.crowd+(Ft.crowd>55?10:-6),0,100);
+        fFloat(c.x,c.y-46,'SPARED','#9FE2A0'); log('Mercy shown in the arena. The city talks of it warmly.'); }
+      else if(v==='kill'){ c.dead=true; c.kneel=false; S.killsOrdered++; killFx(c);
+        Ft.crowd=clamp(Ft.crowd+(Ft.crowd>55?-8:9),0,100); log('No mercy. The crowd got its blood.'); }
+      else { c.yielded=true; fFloat(c.x,c.y-46,'yields'); } } break;
+    case 'fightdone': closeModal();
+      if(RT.fight&&RT.fight.cfg.kind==='finale'){
+        const Ft=RT.fight;
+        if(Ft.cfg.round===1){ if(Ft.result){ S.finaleStage=1; RT.fight=null; RT.mode='ludus'; openFinaleRound2(); }
+          else { S.lastFinaleLost=true; S.finaleWon=false; RT.fight=null; RT.mode='ludus'; finishFinale(); } }
+        else { S.finaleWon=!!Ft.result; S.finaleStage=3; leaveArena(); }
+        syncBars(); break;
+      }
+      leaveArena(); break;
+    case 'finalepick': closeModal(); startFinaleRound(fid,1); break;
+    case 'finalego2': closeModal(); startFinaleRound(S.finaleChampion,2); break;
+    case 'finaleforfeit': closeModal(); S.finaleWon=false; finishFinale(); break;
+    case 'mutetog': AU.vols.mute=el.checked; AU.apply(); break;
+  }
+});
+document.body.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset&&el.dataset.vol){ AU.vols[el.dataset.vol]=parseFloat(el.value); AU.apply(); }
+});
+document.addEventListener('keydown',e=>{
+  if(RT.mode!=='ludus'||!S) return;
+  if(e.key===' '&&!RT.panel&&!RT.modal){ e.preventDefault(); S.speed=S.speed===0?1:0; syncBars(); }
+  if(e.key==='1') {S.speed=1; syncBars();}
+  if(e.key==='3'||e.key==='2') {S.speed=3; syncBars();}
+  if(e.key==='Escape'){ if(RT.panel) closePanel(); }
+});
+/* ---- main loop ---- */
+function frame(ts){
+  const dt=Math.min(50, ts-(RT.lastTs||ts)); RT.lastTs=ts;
+  if(RT.mode==='ludus'&&S&&!S.ending){
+    gameTick(dt);
+    updateSprites(dt);
+    drawLudus();
+    drawSpritesLudus();
+    if(RT.dayFlash>0){ RT.dayFlash-=dt*0.002; CTX.fillStyle=`rgba(246,236,201,${clamp(RT.dayFlash*.25,0,.25)})`; CTX.fillRect(0,0,480,270); }
+    CTX.fillStyle='#1E1410'; CTX.fillRect(6,6,58,16);
+    CTX.fillStyle='#F6ECC9'; CTX.font='13px VT323'; CTX.fillText('DAY '+S.day,10,18);
+    CTX.fillStyle='#E3B93C'; CTX.fillRect(6,22,Math.round(58*S.t/B.DAY_MS),2);
+    if(RT.modal||S.speed===0){ CTX.fillStyle='#F6ECC9'; CTX.font='11px VT323'; CTX.fillText('· paused ·',10,32); }
+  } else if(RT.mode==='arena'&&RT.fight){
+    if(!RT.modal) updateFight(dt);
+    drawArena();
+  } else if(RT.mode==='title'){
+    drawTitleScene(ts);
+  }
+  requestAnimationFrame(frame);
+}
+function drawTitleScene(ts){
+  CTX.fillStyle='#2B2640'; CTX.fillRect(0,0,480,100);
+  px(70,24,6,6,'#F6E27A');
+  for(let i=0;i<16;i++) px((i*89+37)%470,(i*53)%66,1,1,'#cfd4e6');
+  CTX.fillStyle='#4A3A60'; CTX.beginPath(); CTX.moveTo(0,100); for(let i=0;i<=8;i++) CTX.lineTo(i*60,74-(i%3)*10); CTX.lineTo(480,100); CTX.fill();
+  px(0,96,480,18,'#6E5232'); px(0,114,480,156,'#8a7148');
+  CTX.fillStyle='#7a6240'; CTX.beginPath(); CTX.ellipse(240,206,70,26,0,0,7); CTX.fill();
+  const f=(ts/340|0)%2;
+  drawBig(150,212,{skin:2,tunic:1,hair:0,beard:2,cls:'pahlevan',gear:{helmet:2,chest:2,shoulderR:2,shoulderL:2,shinR:1,shinL:1,weapon:2,shield:2},pose:f?'attack':'windup',frame:f,dir:1});
+  drawBig(208,216,{skin:4,tunic:0,hair:1,beard:1,cls:'dotigh',gear:{helmet:1,chest:1,shoulderR:0,shoulderL:0,shinR:0,shinL:0,weapon:1,shield:0},pose:f?'block':'idle',frame:f,dir:-1});
+  drawBig(300,210,{skin:1,tunic:4,hair:2,beard:2,cls:'kamandgir',gear:{helmet:0,chest:1,shoulderR:1,shoulderL:0,shinR:1,shinL:1,weapon:1,shield:0},pose:'idle',frame:f,dir:-1});
+  drawBig(360,206,{skin:3,tunic:6,hair:1,beard:2,cls:'none',pose:'trainZur',frame:f,dir:-1,gear:{}});
+  px(354-(10),206-34-(f?6:2),4,9,'#7A5230'); px(360+7,206-34-(f?2:6),4,9,'#7A5230');
+}
+showTitle();
+requestAnimationFrame(frame);
+/* end — PERSIA: House of Strength */
+</script>
+</body>
+</html>
