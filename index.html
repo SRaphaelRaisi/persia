@@ -222,7 +222,8 @@ const B = {
 const AU = {
   ctx:null, master:null, mg:null, sg:null, noise:null,
   vols:{ master:.8, music:.6, sfx:.85, mute:false },
-  state:'off', step:0, nextT:0, tempo:96, ney:null,
+  state:'off', step:0, nextT:0, tempo:96, ney:null, drone:null,
+  ROOT:220, CENTS:[0,135,300,500,700,835,1000], mel:{deg:0,n:0}, ksBuf:null, ksBase:220,
   init(){
     if(this.ctx){ if(this.ctx.state==='suspended') this.ctx.resume(); return; }
     try{
@@ -233,11 +234,39 @@ const AU = {
       this.sg=this.ctx.createGain(); this.sg.connect(this.master);
       const n=this.ctx.sampleRate*1.2, b=this.ctx.createBuffer(1,n,this.ctx.sampleRate), d=b.getChannelData(0);
       for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
-      this.noise=b; this.apply();
+      this.noise=b; this.ksBuf=this.makeKS(this.ksBase); this.apply();
       setInterval(()=>this.tick(),30);
     }catch(e){ this.ctx=null; }
   },
   apply(){ if(!this.ctx)return; this.master.gain.value=this.vols.mute?0:this.vols.master; this.mg.gain.value=this.vols.music; this.sg.gain.value=this.vols.sfx; },
+  note(deg){ const len=this.CENTS.length, oc=Math.floor(deg/len), idx=((deg%len)+len)%len; return this.ROOT*Math.pow(2,(this.CENTS[idx]+1200*oc)/1200); },
+  nextDeg(){ const m=this.mel; m.n=(m.n||0)+1;
+    if(m.n%14===0){ m.deg=0; return 0; }
+    const r=Math.random(); let mv;
+    if(r<0.55) mv=(Math.random()<0.5?1:-1);
+    else if(r<0.78) mv=0;
+    else if(r<0.93) mv=(Math.random()<0.5?2:-2);
+    else mv=(Math.random()<0.5?-3:3);
+    m.deg=(m.deg||0)+mv; if(m.deg>8) m.deg-=4; if(m.deg<-2) m.deg+=3; return m.deg; },
+  makeKS(base){ const sr=this.ctx.sampleRate, N=Math.max(2,Math.round(sr/base)), len=Math.round(sr*1.5);
+    const buf=this.ctx.createBuffer(1,len,sr), d=buf.getChannelData(0), ring=new Float32Array(N);
+    for(let i=0;i<N;i++) ring[i]=Math.random()*2-1;
+    let idx=0, prev=0;
+    for(let i=0;i<len;i++){ const cur=ring[idx], out=(cur+prev)*0.5*0.997; ring[idx]=out; prev=out; d[i]=out*Math.exp(-i/(sr*0.85)); idx=(idx+1)%N; }
+    return buf; },
+  santur(t,freq,vol=0.3,dest){ if(!this.ctx||!this.ksBuf)return; dest=dest||this.mg;
+    const s=this.ctx.createBufferSource(); s.buffer=this.ksBuf; s.playbackRate.value=clamp(freq/this.ksBase,0.25,4);
+    const f=this.ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=360;
+    const g=this.ctx.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+.005); g.gain.exponentialRampToValueAtTime(.0001,t+.95);
+    s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t+1.0); },
+  startDrone(){ if(!this.ctx||this.drone)return;
+    const o=this.ctx.createOscillator(),o2=this.ctx.createOscillator(),f=this.ctx.createBiquadFilter(),g=this.ctx.createGain();
+    o.type='sawtooth'; o2.type='sawtooth'; o.frequency.value=this.ROOT/2; o2.frequency.value=this.ROOT/2; o2.detune.value=7;
+    f.type='lowpass'; f.frequency.value=360;
+    g.gain.setValueAtTime(.0001,this.ctx.currentTime); g.gain.linearRampToValueAtTime(.05,this.ctx.currentTime+1.6);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(this.mg); o.start(); o2.start();
+    this.drone={o,o2,g}; },
+  stopDrone(){ if(!this.drone)return; const d=this.drone, t=this.ctx.currentTime; d.g.gain.linearRampToValueAtTime(.0001,t+.7); setTimeout(()=>{try{d.o.stop();d.o2.stop();}catch(e){}},800); this.drone=null; },
   env(g,t,a,p,d){ g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(p,t+a); g.gain.exponentialRampToValueAtTime(.0001,t+a+d); },
   tom(t,v=.8,dest){ if(!this.ctx)return; dest=dest||this.mg;
     const o=this.ctx.createOscillator(),g=this.ctx.createGain();
@@ -268,30 +297,32 @@ const AU = {
     this.ney={stop:()=>{const t=this.ctx.currentTime; g.gain.linearRampToValueAtTime(.0001,t+.7); setTimeout(()=>{try{o.stop();l.stop();}catch(e){}},800);}}; },
   neyStop(){ if(this.ney){this.ney.stop(); this.ney=null;} },
   PATS:{
-    title:{tempo:60, ney:true, tom:[], bak:[]},
-    ludus:{tempo:88, ney:false, tom:[0,6], bak:[3,10]},
-    fight:{tempo:128, ney:false, tom:[0,3,6], bak:[2,5,8,10], daf:[0,2,4,6,8,10]},
-    doom:{tempo:54, ney:true, tom:[0], bak:[]}
+    title:{tempo:56, drone:true, ney:true, tom:[], bak:[], mel:[0,5], dens:0.55, oct:0},
+    ludus:{tempo:82, drone:true, tom:[0,6], bak:[3,9], mel:[0,3,6,9], dens:0.6, oct:0},
+    fight:{tempo:120, drone:true, tom:[0,3,6,9], bak:[2,5,8,11], daf:[0,2,4,6,8,10], mel:[0,2,4,6,8,10], dens:0.78, oct:7},
+    doom:{tempo:50, drone:true, ney:true, tom:[0], bak:[], mel:[0,7], dens:0.4, oct:0}
   },
   music(name){
     if(!this.ctx){ this.pend=name; return; }
     if(this.state===name) return;
-    this.state=name; this.step=0;
-    const p=this.PATS[name]; if(!p){ this.neyStop(); return; }
+    this.state=name; this.step=0; this.mel.n=0; this.mel.deg=0;
+    const p=this.PATS[name]; if(!p){ this.stopDrone(); this.neyStop(); return; }
     this.tempo=p.tempo + (S&&S.staff.morshed.hired ? (S.staff.morshed.lvl-1)*4 : 0) + (S&&S.flags.humbleName?1:0);
     this.nextT=this.ctx.currentTime+.06;
+    if(p.drone) this.startDrone(); else this.stopDrone();
     if(p.ney) this.neyStart(); else this.neyStop();
   },
   tick(){
     if(!this.ctx||this.vols.mute) return;
-    if(this.pend){ const p=this.pend; this.pend=null; this.music(p); }
+    if(this.pend){ const q=this.pend; this.pend=null; this.music(q); }
     const p=this.PATS[this.state]; if(!p) return;
     const sd=(60/this.tempo)/2;
     while(this.nextT<this.ctx.currentTime+.12){
       const st=this.step%12;
-      if(p.tom.includes(st)) this.tom(this.nextT,.75);
-      if(p.bak.includes(st)) this.bak(this.nextT,.5);
+      if(p.tom&&p.tom.includes(st)) this.tom(this.nextT,.7);
+      if(p.bak&&p.bak.includes(st)) this.bak(this.nextT,.5);
       if(p.daf&&p.daf.includes(st)) this.daf(this.nextT,.3);
+      if(p.mel&&p.mel.includes(st) && Math.random()<(p.dens||0.6)) this.santur(this.nextT, this.note(this.nextDeg()+(p.oct||0)), 0.30);
       this.step++; this.nextT+=sd;
     }
   },
@@ -335,6 +366,23 @@ const Crowd = {
     this.node=nz; this.gain=g; },
   set(v){ this.level=v; if(this.gain&&AU.ctx) this.gain.gain.linearRampToValueAtTime(clamp(v,0,.5)*.36, AU.ctx.currentTime+.3); },
   burst(){ if(this.gain&&AU.ctx){ this.gain.gain.cancelScheduledValues(AU.ctx.currentTime); this.gain.gain.setValueAtTime(clamp(this.level+0.35,0,.85)*.36,AU.ctx.currentTime); this.gain.gain.linearRampToValueAtTime(clamp(this.level,0,.5)*.36, AU.ctx.currentTime+1.2);} }
+};
+/* rain ambience — soft hiss for rainy seasons, with occasional thunder */
+const Rain = {
+  node:null, gain:null, level:0,
+  ensure(){ if(!AU.ctx||this.node) return;
+    const nz=AU.ctx.createBufferSource(); nz.buffer=AU.noise; nz.loop=true;
+    const hp=AU.ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1700;
+    const lp=AU.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=7200;
+    const g=AU.ctx.createGain(); g.gain.value=0;
+    nz.connect(hp); hp.connect(lp); lp.connect(g); g.connect(AU.sg); nz.start();
+    this.node=nz; this.gain=g; },
+  set(v){ this.ensure(); this.level=v; if(this.gain&&AU.ctx) this.gain.gain.linearRampToValueAtTime(clamp(v,0,1)*.13, AU.ctx.currentTime+1.2); },
+  thunder(){ if(!AU.ctx||AU.vols.mute) return; const t=AU.ctx.currentTime;
+    const nz=AU.ctx.createBufferSource(); nz.buffer=AU.noise; nz.playbackRate.value=0.18;
+    const lp=AU.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=320;
+    const g=AU.ctx.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.22,t+.12); g.gain.exponentialRampToValueAtTime(.0001,t+2.4);
+    nz.connect(lp); lp.connect(g); g.connect(AU.sg); nz.start(t); nz.stop(t+2.6); }
 };
 /* ============================================================
    CONTENT — names, traits, rivals, events (all original copy)
@@ -628,6 +676,7 @@ function endOfDay(){
   assignPosts();
   if(S.flags.ringdove && S.day%4===0) alive.forEach(f=>f.stats.del=Math.min(20,f.stats.del+1));
   if(S.roster.some(f=>f.traits.includes('poet')&&!f.dead) && S.day%5===0) alive.forEach(f=>f.stats.del=Math.min(20,f.stats.del+1));
+  if(isRainy()){ S.water+=2; if(S.day%6===0) log('The seasonal rains fill the cistern (+water).'); }   // a boon of the wet seasons
   if(S.flags.cheapSteel){ S.flags.cheapSteelDays=(S.flags.cheapSteelDays||0)+1; if(S.flags.cheapSteelDays>10){ delete S.flags.cheapSteel; delete S.flags.cheapSteelDays; } }
   if(S.day-S.candDay>=B.candidatesRefresh) refreshCandidates();
   if(S.day>=S.taxDue && S.day<B.YEAR_DAYS-1){ taxDay(); }
@@ -838,6 +887,18 @@ function mixCol(a,b,f){
   const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16);
   return `rgb(${Math.round(lerp(pa>>16,pb>>16,f))},${Math.round(lerp((pa>>8)&255,(pb>>8)&255,f))},${Math.round(lerp(pa&255,pb&255,f))})`;
 }
+/* ---- seasons (Nowruz year: 4 seasons of 24 days) ---- */
+const SEASONS=['Spring','Summer','Autumn','Winter'];
+const SEASONTINT=['rgba(120,180,120,0.06)','rgba(255,200,110,0.07)','rgba(200,140,70,0.08)','rgba(150,180,225,0.10)'];
+function seasonIdx(){ return S? Math.floor((S.day-1)/24)%4 : 0; }
+function seasonName(){ return SEASONS[seasonIdx()]; }
+function isRainy(){ const s=seasonIdx(); return s===2||s===3; }   // autumn & winter
+function drawRain(){
+  const heavy=seasonIdx()===3, n=heavy?64:42, tm=Date.now()*0.5;
+  CTX.strokeStyle='rgba(186,206,234,'+(heavy?0.5:0.34)+')'; CTX.lineWidth=1;
+  for(let i=0;i<n;i++){ const x=((i*89+tm*(0.6+(i%5)*0.12))%500)-12, y=((i*61+tm*(1.3+(i%4)*0.25))%300);
+    CTX.beginPath(); CTX.moveTo(x,y); CTX.lineTo(x-2,y+7); CTX.stroke(); }
+}
 const BLESSCOL={bahram:'#C0392B',anahita:'#2FA7A0',mithra:'#E3B93C',rakhsh:'#8A3060',zal:'#4D7C3A',atar:'#E3742C'};
 const STNAME={dorm:'DORM',sardamB:'MORSHED',kitchen:'KITCHEN',hakim:'HAKIM',forge:'FORGE',gate:'GATE'};
 function drawLudus(){
@@ -850,8 +911,8 @@ function drawLudus(){
   CTX.strokeStyle='#A57B44'; CTX.lineWidth=1;
   for(let r=0;r<4;r++){ CTX.beginPath(); CTX.moveTo(-12,84-r*18); CTX.quadraticCurveTo(240,-34-r*14,492,84-r*18); CTX.stroke(); }
   for(let i=1;i<11;i++){ const x=i*44; CTX.beginPath(); CTX.moveTo(x,88); CTX.lineTo(240+(x-240)*0.28,10); CTX.stroke(); }
-  // skylight (roozan) — the only daylight, comes through the dome
-  const skc=skyColor();
+  // skylight (roozan) — the only daylight, comes through the dome (overcast when rainy)
+  const skc = isRainy()? mixCol(skyColor(), '#6E7687', 0.55) : skyColor();
   CTX.fillStyle=skc; CTX.beginPath(); CTX.arc(240,26,15,0,7); CTX.fill();
   CTX.strokeStyle='#7A5230'; CTX.lineWidth=2; CTX.beginPath(); CTX.arc(240,26,15,0,7); CTX.stroke();
   px(226,25,28,2,'#7A5230'); px(239,12,2,28,'#7A5230');
@@ -881,6 +942,8 @@ function drawLudus(){
   // night dim
   const dim = (t<0.08||t>0.92)?0.34 : (t<0.18||t>0.82?0.16:0);
   if(dim>0){ CTX.fillStyle='rgba(20,18,40,'+dim+')'; CTX.fillRect(0,0,480,270); }
+  // seasonal tint
+  CTX.fillStyle=SEASONTINT[seasonIdx()]; CTX.fillRect(0,0,480,270);
 }
 function drawGowdPit(cx,cy,rx,ry){
   CTX.fillStyle='#A87C44'; CTX.beginPath(); CTX.ellipse(cx,cy,rx,ry,0,0,7); CTX.fill();
@@ -1329,6 +1392,7 @@ function syncBars(){
   const alive=S.roster.filter(f=>!f.dead).length;
   const next= S.nextGamesDay? `Games: day ${S.nextGamesDay} (${S.gamesInfo?esc(S.gamesInfo.houseName):''})` : (S.day<B.YEAR_DAYS?'':'');
   tb.innerHTML=`<span class="day">DAY ${S.day}/${B.YEAR_DAYS}</span>
+    <span class="res" title="The season — the Nowruz year runs Spring → Winter">${seasonName()}${isRainy()?' · rain':''}</span>
     <span class="res" title="Darics — gold"><span class="ic" data-ic="daric"></span> <b>${Math.floor(S.darics)}</b></span>
     <span class="res ${S.food<alive?'warn':''}" title="Food — 1 per fighter per day"><span class="ic" data-ic="food"></span> ${Math.floor(S.food)}</span>
     <span class="res ${S.water<alive?'warn':''}" title="Water — 1 per fighter per day"><span class="ic" data-ic="water"></span> ${Math.floor(S.water)}</span>
@@ -1457,7 +1521,7 @@ function beginFight(cfg){
     cfg, all:[...Ls,...Rs], items:[], parts:[], stains:[], floats:[], ropes:[],
     t:0, over:false, slowmo:0, crowd:30, shoutT:1500, result:null, endT:0
   };
-  AU.music('fight'); Crowd.ensure(); Crowd.set(.18); AU.sfx('roarup');
+  AU.music('fight'); Crowd.ensure(); Crowd.set(.18); AU.sfx('roarup'); Rain.set(0); RT.rainWant=-1;
   syncBars();
 }
 function fSpawnBlood(x,y,n,big){
@@ -1841,7 +1905,7 @@ const ENDINGS={
 function showEnding(){
   RT.mode='ending';
   const E=ENDINGS[S.ending.key];
-  AU.music(S.ending.key==='fallen'?'doom':'title');
+  AU.music(S.ending.key==='fallen'?'doom':'title'); Rain.set(0); RT.rainWant=-1;
   $('topbar').hidden=true; $('bottombar').hidden=true;
   closePanel();
   openModal(`<h2 style="color:${E.col}">${E.t}</h2>
@@ -1850,7 +1914,7 @@ function showEnding(){
   <button class="pixbtn gold" data-a="newrun">Begin a new year</button>`);
 }
 function showTitle(){
-  RT.mode='title'; S=null;
+  RT.mode='title'; S=null; Rain.set(0); RT.rainWant=-1;
   $('title').hidden=false; $('topbar').hidden=true; $('bottombar').hidden=true;
   const has=!!Store.get('persia_rt3');
   $('titlemenu').innerHTML=`
@@ -2025,6 +2089,11 @@ function frame(ts){
     drawLudus();
     drawSpritesLudus();
     drawLudusFx();
+    const rainy=isRainy();
+    if(rainy) drawRain();
+    const want = rainy ? (seasonIdx()===3?0.85:0.6) : 0;
+    if(AU.ctx && RT.rainWant!==want){ RT.rainWant=want; Rain.set(want); }
+    if(rainy && seasonIdx()===3 && AU.ctx){ RT.thunderT=(RT.thunderT||9000)-dt; if(RT.thunderT<=0){ RT.thunderT=11000+Math.random()*16000; Rain.thunder(); } }
     drawWarnRibbon();
     if(RT.dayFlash>0){ RT.dayFlash-=dt*0.002; CTX.fillStyle=`rgba(246,236,201,${clamp(RT.dayFlash*.25,0,.25)})`; CTX.fillRect(0,0,480,270); }
     CTX.fillStyle='#1E1410'; CTX.fillRect(6,6,58,16);
