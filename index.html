@@ -138,7 +138,16 @@ body{
 #title .menu{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
 #title .menu .pixbtn{min-width:280px;text-align:center;font-size:24px;}
 #title p{color:#cfc39d;font-size:18px;text-shadow:1px 1px 0 var(--ink);max-width:560px;text-align:center;}
-@media (max-width:700px){ #topbar{font-size:17px;} .chip{width:60px;} }
+#coachbox{position:fixed;z-index:60;pointer-events:none;border:3px dashed var(--gold);border-radius:5px;display:none;}
+#coachbox.on{display:block;animation:coachpulse 1s ease-in-out infinite;}
+@keyframes coachpulse{0%,100%{box-shadow:0 0 0 2px rgba(227,185,60,.55), 0 0 10px 2px rgba(227,185,60,.35);}50%{box-shadow:0 0 0 6px rgba(227,185,60,.12), 0 0 16px 5px rgba(227,185,60,.25);}}
+#coachbubble{position:fixed;z-index:61;display:none;pointer-events:auto;font-family:'VT323',monospace;}
+#coachbubble.on{display:block;}
+#coachbubble .cb{background:#22293F;color:#F6ECC9;border:3px solid var(--gold);box-shadow:inset -2px -2px 0 #161B2C,inset 2px 2px 0 #39425F,0 4px 0 rgba(0,0,0,.45);padding:9px 12px;font-size:19px;line-height:1.25;}
+#coachbubble .cbrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;}
+#coachbubble .cbskip{color:#9aa5c4;font-size:16px;cursor:pointer;background:none;border:none;font-family:inherit;text-decoration:underline;}
+#coachbubble .cbhint{color:var(--gold);font-size:16px;}
+@media (max-width:700px){ #topbar{font-size:17px;} .chip{width:60px;} #coachbubble .cb{font-size:17px;} }
 </style>
 </head>
 <body>
@@ -537,6 +546,7 @@ function wound(f, hpLoss){
   f.hp=Math.max(5,f.hp-(hpLoss||15));
   f.wound=Math.max(f.wound, RI(2,4)+(f.traits.includes('glassbones')?2:0));
   log(`${f.name} is wounded (${f.wound} days to heal).`);
+  if(RT.mode==='ludus') firstTip('wound','A man can get hurt in training. Wounds heal over days — hire the Hakim here to speed it, or pay "Treat" in his sheet.', {canvas:[272,100,50,50]});
 }
 function genCandidate(){
   const kind=RP(C.recruitKinds);
@@ -561,7 +571,7 @@ const Store=(function(){ let mem={},ok=false; try{ localStorage.setItem('p3t','1
 })();
 function save(){ if(S) Store.set('persia_rt3', JSON.stringify(S)); }
 function load(){ const r=Store.get('persia_rt3'); if(!r) return false;
-  try{ const d=JSON.parse(r); if(d&&d.v===3){ S=d; if(!S.owned) S.owned=S.blessings?S.blessings.slice():[]; return true; } }catch(e){} return false; }
+  try{ const d=JSON.parse(r); if(d&&d.v===3){ S=d; if(!S.owned) S.owned=S.blessings?S.blessings.slice():[]; if(!S.tipsSeen) S.tipsSeen={}; return true; } }catch(e){} return false; }
 
 function newGame(houseName, diff){
   const seed=Math.floor(rnd()*1e9);
@@ -576,7 +586,7 @@ function newGame(houseName, diff){
     blessings:[], owned:[], nextGamesDay:0, gamesInfo:null,
     pitDay:0, taxDue:B.taxEvery, defaults:0,
     mercies:0, killsOrdered:0,
-    log:[], flags:{}, ending:null, finaleStage:0, finaleChampion:null, finaleWon:false,
+    log:[], flags:{}, tipsSeen:{}, ending:null, finaleStage:0, finaleChampion:null, finaleWon:false,
     stats:{wins:0,losses:0,fights:0}
   };
   if((houseName||'').trim()==='House of Strength'){ S.flags.humbleName=true; }
@@ -624,6 +634,7 @@ function upgradePiece(f, piece){
   S.darics-=cost;
   f.gear[piece]=cur+1;
   AU.sfx('hammer'); if(cur+1===4) AU.sfx('bell');
+  Coach.notify('upgear');
   syncBars();
 }
 /* ============================================================
@@ -676,7 +687,8 @@ function endOfDay(){
   assignPosts();
   if(S.flags.ringdove && S.day%4===0) alive.forEach(f=>f.stats.del=Math.min(20,f.stats.del+1));
   if(S.roster.some(f=>f.traits.includes('poet')&&!f.dead) && S.day%5===0) alive.forEach(f=>f.stats.del=Math.min(20,f.stats.del+1));
-  if(isRainy()){ S.water+=2; if(S.day%6===0) log('The seasonal rains fill the cistern (+water).'); }   // a boon of the wet seasons
+  if(isRainy()){ S.water+=2; if(S.day%6===0) log('The seasonal rains fill the cistern (+water).');
+    firstTip('rain','The rains have come — autumn and winter fill your cistern a little each day. The year is aging, though: reach 60 Farr before Nowruz to enter the grand tournament.'); }   // a boon of the wet seasons
   if(S.flags.cheapSteel){ S.flags.cheapSteelDays=(S.flags.cheapSteelDays||0)+1; if(S.flags.cheapSteelDays>10){ delete S.flags.cheapSteel; delete S.flags.cheapSteelDays; } }
   if(S.day-S.candDay>=B.candidatesRefresh) refreshCandidates();
   if(S.day>=S.taxDue && S.day<B.YEAR_DAYS-1){ taxDay(); }
@@ -685,7 +697,8 @@ function endOfDay(){
   if(S.day>=B.YEAR_DAYS && !S.ending && !RT.modal){ openFinale(); }
   else if(RC(0.18) && !RT.modal && S.day>2){ fireEvent(); }
   // subtle survival nudges (each fires once until you recover)
-  if(S.darics>=0 && S.darics<18 && !S.flags.lowWarned){ S.flags.lowWarned=true; AU.sfx('warn'); toast('Darics running low — win a Pit fight (Gate, any day) or the Games to earn coin.'); }
+  if(S.darics>=0 && S.darics<18 && !S.flags.lowWarned){ S.flags.lowWarned=true; AU.sfx('warn'); toast('Darics running low — win a Pit fight (Gate, any day) or the Games to earn coin.');
+    firstTip('lowcoin','Coin is low. Take a quick Pit fight here for darics any day, or win a scheduled Games. Don\'t let darics sit below zero for 3 days.', {dom:'[data-a="gate"][data-v="pit"]'}); }
   if(S.darics>=30) S.flags.lowWarned=false;
   if((S.food<=0||S.water<=0) && !S.flags.starveWarned){ S.flags.starveWarned=true; AU.sfx('warn'); toast('Your men hunger and thirst — buy food & water at the Market (the Gate).'); }
   if(S.food>alive.length && S.water>alive.length) S.flags.starveWarned=false;
@@ -1154,7 +1167,7 @@ function openPanel(html){
   $('panelwrap').hidden=false;
   cv.classList.add('blur');
 }
-function closePanel(){ RT.panel=null; RT.panelFid=null; $('panelwrap').hidden=true; cv.classList.remove('blur'); syncBars(); }
+function closePanel(){ RT.panel=null; RT.panelFid=null; $('panelwrap').hidden=true; cv.classList.remove('blur'); syncBars(); Coach.notify('closePanel'); }
 function openModal(html){ RT.modal=true; $('modal').innerHTML=html; $('modalwrap').hidden=false; }
 function closeModal(){ RT.modal=null; $('modalwrap').hidden=true;
   if(RT.queue.length){ const fn=RT.queue.shift(); fn(); } }
@@ -1219,7 +1232,7 @@ function pieceRowsHTML(f){
 }
 function openFighterPanel(fid){
   const f=S.roster.find(x=>x.id===fid); if(!f||f.dead) return;
-  RT.panelFid=fid;
+  RT.panelFid=fid; Coach.notify('openFighter');
   const st=f.stats;
   const trains=[['zur','Strength — meel clubs','Zur'],['tab','Endurance — kabbadeh','Tab'],['charkh','Speed — charkh whirl','Charkh'],['fan','Combat — sparring drills','Fan'],['rest','Rest','heal'],['idle','Stand idle','—']];
   const treated=f.treatedDay===S.day;
@@ -1305,7 +1318,7 @@ function openStaffPanel(k){
   openPanel(html);
 }
 function openGatePanel(tab){
-  tab=tab||RT.gateTab||'serai'; RT.gateTab=tab;
+  tab=tab||RT.gateTab||'serai'; RT.gateTab=tab; Coach.notify('gate');
   let html=`<h2>The Gate of the House</h2>
   <div class="rowflex" style="margin-bottom:8px">
     ${[['serai','Caravanserai'],['market','Market'],['bless','Fire temple'],['pit','Pit fight'],['ledger','Ledger']].map(t=>`<button class="pixbtn small ${tab===t[0]?'gold':''}" data-a="gatetab" data-v="${t[0]}">${t[1]}</button>`).join('')}
@@ -1958,31 +1971,59 @@ function openSettingsPanel(){
   <div class="rowflex"><button class="pixbtn red small" data-a="abandon">Abandon this run</button></div>`);
 }
 /* ---- tutorial ---- */
-const TUT=[
- {t:'Welcome to your zurkhaneh', x:'You run a house of strength — a zurkhaneh — in old Ray. Time flows on its own: one day is about 15 seconds. Use the speed buttons at the top-right (or the Spacebar) to pause and resume whenever you like.'},
- {t:'Your pahlevans', x:'Your fighters stand at posts on the floor. CLICK a man to open his sheet. DRAG him to move him to another post. The little bar under each portrait along the bottom is his health.'},
- {t:'Training', x:'In a fighter’s sheet, choose a drill — Strength, Endurance, Speed or Combat. He trains right there on the spot, and a green "+stat" pops above his head each time he improves, so you can see it paying off.'},
- {t:'Armour & weapons', x:'In the sheet, RIGHT-CLICK a part of his body — helm, shoulders, chest, shins, weapon, shield — to upgrade that exact piece. Each click costs a few darics and it shows on the man. The top gilded tier needs the smith, Kaveh.'},
- {t:'Your staff', x:'Click the arched niches along the back wall to hire helpers: MORSHED (faster training), HAKIM (heals your men every day), KAVEH the smith (unlocks gilded gear, auto-repairs weapons), ASHPAZ (free food). They automate the daily chores.'},
- {t:'Coin & survival — the important bit', x:'Every day costs food, water and wages. Buy food & water at the GATE → Market. EARN darics by winning GAMES (a banner counts down the games day) or quick PIT FIGHTS at the Gate, any day. WARNING: if your darics stay below zero for 3 days, the Satrap seizes your house and the run ends. A red strip at the bottom of the screen warns you when danger is close.'},
- {t:'The arena', x:'On a games day, pick which fighter(s) to send and watch the bout play out — clashing steel, disarms, the roaring crowd, the plea for mercy. Win for darics and Farr (glory). Reach 60 Farr to be invited to the Nowruz Grand Tournament and crown a Champion of the World.'},
- {t:'You’re ready', x:'The Morshed’s drum keeps the time. You can replay this tutorial whenever you want from the MENU button, top-right. Now — go raise some champions.'}
+/* ---- guided, demonstrative tutorial: highlight a thing, wait for the player to do it ---- */
+const INTRO=[
+ {msg:"Welcome, master of the house. This is your zurkhaneh — let me walk you through it, hands-on. (I've paused time for now.)", run:()=>{ if(S){ S.speed=0; syncBars(); } }},
+ {msg:"These are your pahlevans, at their training posts. Click one to open him.", target:{canvasFighter:true}, ev:'openFighter'},
+ {msg:"Give him a drill — tap any one. Over the days you'll watch that stat climb.", target:{dom:'[data-a="train"]'}, ev:'train'},
+ {msg:"Now his kit: RIGHT-CLICK a body part to forge it stronger. Try upgrading one piece.", target:{dom:'#doll'}, ev:'upgear'},
+ {msg:"Well done. Close his sheet with the X.", target:{dom:'[data-a="closepanel"]'}, ev:'closePanel'},
+ {msg:"Coin keeps the house breathing. Open the Gate, on the back wall to the right.", target:{canvas:[404,92,66,58]}, ev:'gate'},
+ {msg:"In here: buy food & water (Market) and take quick fights for coin (Pit). Have a look, then close it.", target:{dom:'[data-a="gatetab"][data-v="pit"]'}, ev:'closePanel'},
+ {msg:"That's the heart of it. I'll chime in with a quick word whenever something new turns up — and MENU (top-right) replays this. Now press Play to begin!", target:{dom:'[data-a="speed"][data-v="1"]'}, ev:'resume'}
 ];
-function startTutorial(force){
-  if(!force && Store.get('persia_tutdone')) return;
-  closePanel();
-  RT.tut={i:0}; showTut();
-}
-function showTut(){
-  const i=RT.tut.i, step=TUT[i];
-  openModal(`<h2>${step.t} <span class="muted" style="font-size:15px">(${i+1}/${TUT.length})</span></h2>
-  <div class="story">${step.x}</div>
-  <div class="rowflex" style="justify-content:space-between">
-    <button class="pixbtn small dark" data-a="tutskip">Skip</button>
-    <button class="pixbtn gold" data-a="tutnext">${i<TUT.length-1?'Next ▶':'Begin!'}</button>
-  </div>`);
-}
-function tutEnd(){ Store.set('persia_tutdone','1'); RT.tut=null; closeModal(); }
+function startTutorial(force){ if(!force && Store.get('persia_tutdone')) return; closePanel(); Coach.start(INTRO); }
+function canvasRect(x,y,w,h){ const r=cv.getBoundingClientRect(), sx=r.width/480, sy=r.height/270; return {x:r.left+x*sx, y:r.top+y*sy, w:w*sx, h:h*sy}; }
+const Coach={
+  active:false, mode:null, steps:[], i:0, tip:null, box:null, bub:null,
+  dom(){ if(this.box) return; this.box=document.createElement('div'); this.box.id='coachbox';
+    this.bub=document.createElement('div'); this.bub.id='coachbubble';
+    document.body.appendChild(this.box); document.body.appendChild(this.bub); },
+  start(steps){ this.dom(); this.mode='guide'; this.steps=steps; this.i=0; this.active=true; this.showStep(); },
+  showStep(){ const s=this.steps[this.i]; if(!s){ this.end(); return; } if(s.run) try{s.run();}catch(e){} this.build(s,false); },
+  tipShow(msg,target){ if(this.active) return; this.dom(); this.mode='tip'; this.active=true; this.tip={msg,target}; this.build(this.tip,true); },
+  build(s,isTip){
+    const gated=!isTip && !!s.ev;
+    this.bub.innerHTML=`<div class="cb">${s.msg}<div class="cbrow">${
+      isTip? `<span></span><button class="pixbtn small gold" data-a="coachgot">Got it</button>`
+      : gated? `<span class="cbhint">▲ try it to go on</span><button class="cbskip" data-a="coachskip">skip tour</button>`
+      : `<button class="cbskip" data-a="coachskip">skip</button><button class="pixbtn small gold" data-a="coachnext">${this.i>=this.steps.length-1?'Done':'Next ▶'}</button>`
+    }</div></div>`;
+    this.bub.classList.add('on'); this.box.classList.add('on'); this.render();
+  },
+  notify(ev){ if(!this.active||this.mode!=='guide') return; const s=this.steps[this.i]; if(s&&s.ev===ev) this.next(); },
+  next(){ this.i++; if(this.i>=this.steps.length) this.end(); else this.showStep(); },
+  got(){ this.active=false; this.mode=null; this.hide(); },
+  skip(){ this.end(); },
+  end(){ this.active=false; this.mode=null; if(S){ Store.set('persia_tutdone','1'); if(S.speed===0){ S.speed=1; syncBars(); } } this.hide(); },
+  hide(){ if(this.box) this.box.classList.remove('on'); if(this.bub) this.bub.classList.remove('on'); },
+  rectFor(s){ if(!s||!s.target) return null; const t=s.target;
+    if(t.canvasFighter){ const sp=RT.sprites&&RT.sprites[0]; return sp? canvasRect(sp.x-14,sp.y-46,28,48):null; }
+    if(t.canvas){ return canvasRect(t.canvas[0],t.canvas[1],t.canvas[2],t.canvas[3]); }
+    if(t.dom){ const el=document.querySelector(t.dom); if(!el) return null; const r=el.getBoundingClientRect(); return (r.width||r.height)? {x:r.left,y:r.top,w:r.width,h:r.height}:null; }
+    return null; },
+  render(){ if(!this.active||!this.box) return;
+    const s = this.mode==='tip'? this.tip : this.steps[this.i];
+    const rect=this.rectFor(s);
+    if(rect){ this.box.style.display='block'; this.box.style.left=(rect.x-5)+'px'; this.box.style.top=(rect.y-5)+'px'; this.box.style.width=(rect.w+10)+'px'; this.box.style.height=(rect.h+10)+'px'; }
+    else this.box.style.display='none';
+    const bw=Math.min(286, window.innerWidth-16); this.bub.style.width=bw+'px';
+    let bx,by;
+    if(rect){ bx=clamp(rect.x+rect.w/2-bw/2,8,window.innerWidth-bw-8); by=rect.y+rect.h+12; if(by+130>window.innerHeight) by=Math.max(8,rect.y-140); }
+    else { bx=clamp(window.innerWidth/2-bw/2,8,window.innerWidth-bw-8); by=Math.min(window.innerHeight*0.5, window.innerHeight-150); }
+    this.bub.style.left=bx+'px'; this.bub.style.top=by+'px'; }
+};
+function firstTip(key,msg,target){ if(!S) return; if(!S.tipsSeen) S.tipsSeen={}; if(S.tipsSeen[key]||Coach.active) return; S.tipsSeen[key]=true; Coach.tipShow(msg,target); }
 /* ---- dispatcher ---- */
 document.body.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]'); if(!el||el.disabled) return;
@@ -1995,15 +2036,16 @@ document.body.addEventListener('click',e=>{
     case 'renamehouse': { const n=prompt('Name your house:', RT.houseName||'House of Piruz'); if(n){ RT.houseName=n.slice(0,28); const h=$('hname'); if(h)h.textContent=RT.houseName; } } break;
     case 'newrun': closeModal(); Store.del('persia_rt3'); showTitle(); break;
     case 'abandon': if(confirm('Abandon this run? The save is erased.')){ closePanel(); Store.del('persia_rt3'); showTitle(); } break;
-    case 'speed': S.speed=+v; syncBars(); break;
+    case 'speed': S.speed=+v; syncBars(); Coach.notify(+v===0?'pause':'resume'); break;
     case 'settings': openSettingsPanel(); break;
-    case 'tutstart': startTutorial(true); break;
-    case 'tutnext': if(RT.tut){ RT.tut.i++; if(RT.tut.i>=TUT.length) tutEnd(); else showTut(); } break;
-    case 'tutskip': tutEnd(); break;
+    case 'tutstart': closePanel(); startTutorial(true); break;
+    case 'coachnext': Coach.next(); break;
+    case 'coachskip': Coach.skip(); break;
+    case 'coachgot': Coach.got(); break;
     case 'closepanel': closePanel(); break;
     case 'closemodal': closeModal(); break;
     case 'openfighter': closePanel(); openFighterPanel(fid); break;
-    case 'train': if(F){ F.training=v; openFighterPanel(fid); } break;
+    case 'train': if(F){ F.training=v; Coach.notify('train'); openFighterPanel(fid); } break;
     case 'setcls': if(F){ F.cls=v; if(!B.classes[v].shield) F.gear.shield=Math.min(F.gear.shield,0); openFighterPanel(fid); } break;
     case 'upgear': if(F){ upgradePiece(F, el.dataset.p); drawDoll(F); refreshPieceList(F); } break;
     case 'treat': if(F&&S.darics>=B.treatCost&&F.treatedDay!==S.day){ S.darics-=B.treatCost; F.treatedDay=S.day;
@@ -2074,7 +2116,7 @@ document.body.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(RT.mode!=='ludus'||!S) return;
-  if(e.key===' '&&!RT.panel&&!RT.modal){ e.preventDefault(); S.speed=S.speed===0?1:0; syncBars(); }
+  if(e.key===' '&&!RT.panel&&!RT.modal){ e.preventDefault(); S.speed=S.speed===0?1:0; syncBars(); Coach.notify(S.speed===0?'pause':'resume'); }
   if(e.key==='1') {S.speed=1; syncBars();}
   if(e.key==='3'||e.key==='2') {S.speed=3; syncBars();}
   if(e.key==='Escape'){ if(RT.panel) closePanel(); }
@@ -2106,6 +2148,7 @@ function frame(ts){
   } else if(RT.mode==='title'){
     drawTitleScene(ts);
   }
+  if(Coach.active) Coach.render();
   requestAnimationFrame(frame);
 }
 function drawTitleScene(ts){
