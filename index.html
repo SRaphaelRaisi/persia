@@ -198,18 +198,18 @@ const $=id=>document.getElementById(id);
    BALANCE
    ============================================================ */
 const B = {
-  DAY_MS: 15000,
+  DAY_MS: 24000,
   YEAR_DAYS: 96,
   startDarics: 240, startFood: 30, startWater: 30,
   foodPrice: 2, waterPrice: 1,
   rosterCap: 8,
-  wage: { morshed: 3, hakim: 3, kaveh: 3, ashpaz: 2 },
+  wage: { morshed: 2, hakim: 2, kaveh: 2, ashpaz: 1 },
   hireCost: { morshed: 0, hakim: 60, kaveh: 70, ashpaz: 45 },
   upCost: { 2: 90, 3: 180 },
   trainPerDay: 0.24,
   taxEvery: 24, taxBase: 80,
   gamesGapMin: 5, gamesGapMax: 7,
-  pitFee: 10,
+  pitFee: 0,
   candidatesRefresh: 3,
   finaleFameNeed: 60,
   gearCost: [7,14,26,45],          // cost to reach tier 1..4 (per right-click)
@@ -657,7 +657,15 @@ function endOfDay(){
   if(S.water>=waterNeed) S.water-=waterNeed; else { S.water=0; starved=true; }
   if(starved){ alive.forEach(f=>{ f.hp=Math.max(5,f.hp-8); f.stats.del=Math.max(1,f.stats.del-1); }); if(S.day%3===0) log('Empty jars, empty pans. The fighters weaken.'); }
   let wages=0; for(const k in S.staff) if(S.staff[k].hired) wages+=B.wage[k]+(S.staff[k].lvl-1);
-  S.darics-=wages;
+  if(S.darics>=wages){ S.darics-=wages; S.flags.unpaidDays=0; }
+  else { // can't cover wages — staff work unpaid rather than dragging you into a death-spiral of debt
+    S.darics=0; S.flags.unpaidDays=(S.flags.unpaidDays||0)+1;
+    if(S.flags.unpaidDays===1){ AU.sfx('warn'); toast('No coin for wages — your people work unpaid for now. Win a free Pit fight to set it right.'); }
+    if(S.flags.unpaidDays%5===0){ alive.forEach(f=>f.stats.del=Math.max(1,f.stats.del-1)); // morale slips the longer it drags
+      const leavers=['ashpaz','kaveh','hakim'].filter(k=>S.staff[k].hired);
+      if(S.flags.unpaidDays>=15 && leavers.length){ const q=leavers[leavers.length-1]; S.staff[q].hired=false; log(`Unpaid too long — ${({ashpaz:'the Ashpaz',kaveh:'Kaveh',hakim:'the Hakim'})[q]} left the house.`); }
+    }
+  }
   // training (on the spot)
   const tmul=(S.staff.morshed.hired?1+(S.staff.morshed.lvl-1)*.3:0.6)*(S.blessings.includes('zal')?1.35:1)*(S.diff==='story'?1.2:1);
   alive.forEach(f=>{
@@ -698,7 +706,7 @@ function endOfDay(){
   else if(RC(0.18) && !RT.modal && S.day>2){ fireEvent(); }
   // subtle survival nudges (each fires once until you recover)
   if(S.darics>=0 && S.darics<18 && !S.flags.lowWarned){ S.flags.lowWarned=true; AU.sfx('warn'); toast('Darics running low — win a Pit fight (Gate, any day) or the Games to earn coin.');
-    firstTip('lowcoin','Coin is low. Take a quick Pit fight here for darics any day, or win a scheduled Games. Don\'t let darics sit below zero for 3 days.', {dom:'[data-a="gate"][data-v="pit"]'}); }
+    firstTip('lowcoin','Coin is low — but the Pit is free. Send a fit man down here any day for a purse (and you can wager on him too). Just don\'t let darics sit below zero for 3 days.', {dom:'[data-a="gate"][data-v="pit"]'}); }
   if(S.darics>=30) S.flags.lowWarned=false;
   if((S.food<=0||S.water<=0) && !S.flags.starveWarned){ S.flags.starveWarned=true; AU.sfx('warn'); toast('Your men hunger and thirst — buy food & water at the Market (the Gate).'); }
   if(S.food>alive.length && S.water>alive.length) S.flags.starveWarned=false;
@@ -1003,8 +1011,8 @@ function drawLudusFx(){ CTX.font='10px VT323';
 /* ---- subtle danger warnings ---- */
 function ludusDanger(){
   const alive=S.roster.filter(f=>!f.dead).length, list=[];
-  if(S.darics<0) list.push({t:`In debt — the deed is forfeit in ${Math.max(1,3-(S.flags.brokeDays||0))} day(s)! Fight for coin.`,c:'#C0392B'});
-  else if(S.darics<18) list.push({t:'Darics low — win a Pit fight (Gate) or the Games to earn',c:'#E3B93C'});
+  if(S.darics<0) list.push({t:`In debt — deed forfeit in ${Math.max(1,3-(S.flags.brokeDays||0))} day(s)! Take a FREE Pit fight (Gate) now.`,c:'#C0392B'});
+  else if(S.darics<18) list.push({t:'Darics low — a Pit fight (Gate) is free and pays. Use it before debt.',c:'#E3B93C'});
   if(S.food<=0) list.push({t:'No food! Your men starve — buy at the Market (Gate)',c:'#C0392B'});
   else if(S.food<alive) list.push({t:'Food running short — top up at the Market',c:'#E3B93C'});
   if(S.water<=0) list.push({t:'No water! Your men thirst — buy at the Market (Gate)',c:'#C0392B'});
@@ -1368,9 +1376,9 @@ function openGatePanel(tab){
   }
   if(tab==='pit'){
     const used=S.pitDay===S.day;
-    html+=`<p>The pits under the old bathhouse. Quick coin, no glory — and you never see the other man until the torches go up. Blood is allowed. Fee ${B.pitFee} darics.</p>
-    ${used?'<p class="tag bad">The pit has had its fight today.</p>':
-      `<div class="rowflex">${S.roster.filter(fit).map(f=>`<button class="pixbtn small" data-a="pitpick" data-fid="${f.id}">${esc(f.name)} (${B.classes[f.cls].n})</button>`).join('')||'<span class="muted">No one fit to fight.</span>'}</div>`}`;
+    html+=`<p>The pits under the old bathhouse. Quick coin, no glory — and you never see the other man until the torches go up. Blood is allowed. <b>Free to enter</b> — this is your reliable purse when times are lean. One fight a day.</p>
+    ${used?'<p class="tag bad">The pit has had its fight today. Come back tomorrow.</p>':
+      `<div class="rowflex">${S.roster.filter(fit).map(f=>`<button class="pixbtn small" data-a="pitpick" data-fid="${f.id}">Send ${esc(f.name)} (${B.classes[f.cls].n})</button>`).join('')||'<span class="muted">No fit fighter — heal someone first (Rest, or the Hakim).</span>'}</div>`}`;
   }
   if(tab==='ledger'){
     html+=`<p>Day ${S.day} of ${B.YEAR_DAYS} · Farr <b>${Math.floor(S.farr)}</b> (the Grand Tournament admits houses of ${B.finaleFameNeed}+)</p>
@@ -1412,9 +1420,10 @@ function syncBars(){
     <span class="res" title="Farr — glory. ${B.finaleFameNeed}+ admits you to the Grand Tournament"><span class="ic" data-ic="farr"></span> ${Math.floor(S.farr)}</span>
     <span class="res">${next}</span>
     <span class="spacer"></span>
-    <button class="pixbtn small speedbtn ${S.speed===0?'on':''}" data-a="speed" data-v="0" title="pause">❚❚</button>
-    <button class="pixbtn small speedbtn ${S.speed===1?'on':''}" data-a="speed" data-v="1">▶</button>
-    <button class="pixbtn small speedbtn ${S.speed===3?'on':''}" data-a="speed" data-v="3">▶▶</button>
+    <button class="pixbtn small speedbtn ${S.speed===0?'on':''}" data-a="speed" data-v="0" title="pause (Spacebar)">❚❚</button>
+    <button class="pixbtn small speedbtn ${S.speed===1?'on':''}" data-a="speed" data-v="1" title="normal speed">1×</button>
+    <button class="pixbtn small speedbtn ${S.speed===2?'on':''}" data-a="speed" data-v="2" title="double speed">2×</button>
+    <button class="pixbtn small speedbtn ${S.speed===3?'on':''}" data-a="speed" data-v="3" title="triple speed">3×</button>
     <button class="pixbtn small" data-a="settings" title="Settings, volume & tutorial">MENU</button>`;
   tb.querySelectorAll('.ic').forEach(el=>el.appendChild(miniIcon(el.dataset.ic)));
   const ch=$('chips'); ch.innerHTML='';
@@ -1484,17 +1493,16 @@ function startGamesFight(){
 }
 function startPitFight(fid){
   const f=S.roster.find(x=>x.id===fid); if(!f||!fit(f)) return;
-  if(S.darics<B.pitFee){ toast('The broker wants his fee first.'); return; }
-  S.darics-=B.pitFee; S.pitDay=S.day;
+  S.pitDay=S.day;
   const tier=clamp(.6+S.day/18+(RC(.3)?1.2:0),0.6,7);
   const o=genOppFighter(tier,'A hooded stranger','#2A2A33');
   if(S.flags.fixedPit){ delete S.flags.fixedPit; o.stats.zur=Math.max(2,o.stats.zur-4); o.stats.charkh=Math.max(2,o.stats.charkh-4); }
   if(RC(.3)){ o.gear=newGear(); }   // some pit men arrive with nothing but hands
   closePanel();
-  openModal(`<h2>The pit</h2><div class="story">Torchlight, low ceiling, coins changing hands in the dark. Across the sand: a hooded shape — could be a farm boy, could be a murderer. The broker shrugs, professionally.</div>
+  openModal(`<h2>The pit</h2><div class="story">Torchlight, low ceiling, coins changing hands in the dark. Across the sand: a hooded shape — could be a farm boy, could be a murderer. The broker waves you down; he takes no fee, only a cut of the wagers.</div>
   <div class="rowflex"><label>Wager on ${esc(f.name)}: <input type="number" id="gbet" value="0" min="0" max="${Math.max(0,Math.floor(S.darics))}" style="width:80px;font-family:VT323;font-size:19px"> darics (pays ×2)</label></div>
   <div class="rowflex" style="margin-top:8px"><button class="pixbtn gold" data-a="pitgo" data-fid="${f.id}">Down the steps</button>
-  <button class="pixbtn" data-a="closemodal">Walk away (fee is spent)</button></div>`);
+  <button class="pixbtn" data-a="closemodal">Walk away</button></div>`);
   RT.pitOpp=o;
 }
 /* ---- combatants ---- */
@@ -1961,10 +1969,10 @@ function openSettingsPanel(){
   <div class="rowflex"><button class="pixbtn gold" data-a="tutstart">Replay the tutorial</button></div>
   <div class="muted" style="margin-top:6px">Quick reminders:
     <ul style="margin:4px 0 0 18px;line-height:1.4">
-      <li>1 day ≈ 15 seconds. Pause / ▶ / ▶▶ top-right, or press Spacebar.</li>
+      <li>1 day ≈ 24 seconds at 1×. Use Pause / 1× / 2× / 3× top-right (Spacebar pauses).</li>
       <li>Click a fighter for his sheet; drag him between posts.</li>
       <li>In the sheet, <b>right-click his body</b> to upgrade armour & weapon, piece by piece.</li>
-      <li>Earn darics by winning <b>Games</b> (scheduled — watch the banner) or <b>Pit fights</b> (the Gate, any day).</li>
+      <li>Earn darics by winning <b>Games</b> (scheduled — watch the banner) or <b>free Pit fights</b> (the Gate, any day). The Pit is your safety net — it never costs to enter.</li>
       <li><b>If darics stay below zero for 3 days you lose the house.</b> Keep food &amp; water above your fighter count.</li>
     </ul></div>
   <h3>Run</h3>
@@ -2117,8 +2125,9 @@ document.body.addEventListener('input',e=>{
 document.addEventListener('keydown',e=>{
   if(RT.mode!=='ludus'||!S) return;
   if(e.key===' '&&!RT.panel&&!RT.modal){ e.preventDefault(); S.speed=S.speed===0?1:0; syncBars(); Coach.notify(S.speed===0?'pause':'resume'); }
-  if(e.key==='1') {S.speed=1; syncBars();}
-  if(e.key==='3'||e.key==='2') {S.speed=3; syncBars();}
+  if(e.key==='1') {S.speed=1; syncBars(); Coach.notify('resume');}
+  if(e.key==='2') {S.speed=2; syncBars(); Coach.notify('resume');}
+  if(e.key==='3') {S.speed=3; syncBars(); Coach.notify('resume');}
   if(e.key==='Escape'){ if(RT.panel) closePanel(); }
 });
 /* ---- main loop ---- */
