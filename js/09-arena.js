@@ -338,8 +338,8 @@ function killFx(t){
   // the kill-cam: a freeze, a hard shake, a close cut in slow motion, the stands rising in a wave
   FX.hitstop(180); FX.shake(0.7); FX.flash('#FFF0E0',120);
   t.deadT=F.t; t.sqx=1.3; t.sqy=0.75;
-  if(F.fx){ F.fx.killcam=PREFS.reduce?0:1100; F.fx.kx=t.x; F.fx.ky=t.y; F.fx.wave={t0:F.t,x:t.x}; }
-  if(!PREFS.reduce) RT.letterWant=1;
+  if(F.fx){ F.fx.killcam=GFXPREFS.reduce?0:1100; F.fx.kx=t.x; F.fx.ky=t.y; F.fx.wave={t0:F.t,x:t.x}; }
+  if(!GFXPREFS.reduce) RT.letterWant=1;
 }
 function queueAman(c){
   const F=RT.fight;
@@ -416,16 +416,16 @@ const CROWDROBES=['#7a2424','#2B4C8C','#3F7044','#A4502E','#7A3060','#B7842B','#
 const PITROBES=['#3a2e2a','#4a3a30','#2e3440','#503028','#3a3a2a','#5a4632','#443040'];
 function arenaFxInit(F){
   const pit=!!(F.cfg && F.cfg.kind==='pit');
-  const fx=F.fx={ pit, decal:mkCanvas(LW,LH), crowd:[], front:[], throws:[], coins:[], cam:{z:1,x:0,y:76,hold:0}, intro:1200, killcam:0, wave:null, thrown:false, showQ:null };
+  const fx=F.fx={ pit, decal:mkCanvas(LOGW,LOGH), crowd:[], front:[], throws:[], coins:[], cam:{z:1,x:0,y:76,hold:0}, intro:1200, killcam:0, wave:null, thrown:false, showQ:null };
   fx.dctx=ctxOf(fx.decal);
   if(pit){
-    for(let row=0;row<2;row++) for(let x=5+row*4;x<LW-4;x+=8+Math.floor(rnd()*4)){ if(row===0&&x>208&&x<272) continue;
+    for(let row=0;row<2;row++) for(let x=5+row*4;x<LOGW-4;x+=8+Math.floor(rnd()*4)){ if(row===0&&x>208&&x<272) continue;
       fx.crowd.push({x, y:row?90:84, row, skin:rndi(0,5), robe:rndp(PITROBES), cap:rnd()<.65?3:0, capCol:rndp(['#2a2220','#3a2e28','#4a3a30','#30282a']), ph:rnd()*6.28, thr:rnd()}); }
   } else {
     for(let tier=0;tier<4;tier++){ const y=24+tier*14;
-      for(let x=4+(tier%2)*3;x<LW-3;x+=6+Math.floor(rnd()*3)){ if(tier<2&&x>198&&x<282) continue;
+      for(let x=4+(tier%2)*3;x<LOGW-3;x+=6+Math.floor(rnd()*3)){ if(tier<2&&x>198&&x<282) continue;
         fx.crowd.push({x, y, row:tier, skin:rndi(0,5), robe:rndp(CROWDROBES), cap:rnd()<.45?1:(rnd()<.5?2:0), capCol:rndp(['#EDE3CB','#7a2424','#2B4C8C','#B7842B','#EDE3CB','#3F7044']), ph:rnd()*6.28, thr:rnd()}); } }
-    for(let x=4;x<LW;x+=12+Math.floor(rnd()*6)) fx.front.push({x, h:8+Math.floor(rnd()*5), w:8+Math.floor(rnd()*3), ph:rnd()*6.28, cap:rnd()<.5});
+    for(let x=4;x<LOGW;x+=12+Math.floor(rnd()*6)) fx.front.push({x, h:8+Math.floor(rnd()*5), w:8+Math.floor(rnd()*3), ph:rnd()*6.28, cap:rnd()<.5});
   }
   return fx;
 }
@@ -473,7 +473,7 @@ function fxThrows(F){
   const q=F.crowd>=60?'good':F.crowd<35?'dull':'mid'; fx.showQ=q;
   const win=F.all.filter(c=>!c.dead&&!c.yielded&&((c.side==='L')===!!F.result)), tgt=win.length?win:F.all;
   const n=q==='good'?34:q==='mid'?12:14;
-  for(let i=0;i<n;i++){ const w=rndp(tgt), src=fx.crowd.length?rndp(fx.crowd):{x:rnd()*LW,y:60};
+  for(let i=0;i<n;i++){ const w=rndp(tgt), src=fx.crowd.length?rndp(fx.crowd):{x:rnd()*LOGW,y:60};
     const kind=q==='dull'?'fruit':(rnd()<(q==='good'?0.28:0.15)?'coin':'petal');
     fx.throws.push({kind, x0:src.x, y0:src.y-8, x1:clamp(w.x+(rnd()*2-1)*36,74,406), y1:clamp(w.y+(rnd()*2-1)*14,152,250), t0:F.t+i*(1500/n)+rnd()*80, dur:620+rnd()*420, h:28+rnd()*34}); }
   fFloat(240,64,q==='good'?'Glorious! Glorious!':q==='dull'?'Boo! Dull sport!':'Well fought!',q==='dull'?'#FF9B7B':'#FFE27A','shout');
@@ -486,8 +486,8 @@ function landThrow(fx,th){
 }
 /* ---- the arena camera: frame the action; integer zooms only (snap, never smear) ---- */
 function camZooms(){
-  if(!VIEW.int) return [2,1.5];
-  const K=Math.round(VIEW.K), out=[2]; let best=null;
+  if(!GVIEW.int) return [2,1.5];
+  const K=Math.round(GVIEW.K), out=[2]; let best=null;
   for(let m=K+1;m<2*K;m++){ const z=m/K; if(!best||Math.abs(z-1.5)<Math.abs(best-1.5)) best=z; }
   if(best) out.push(best); return out;
 }
@@ -498,7 +498,7 @@ function arenaCam(F,dt){
   for(const c of set){ x0=Math.min(x0,c.x); x1=Math.max(x1,c.x); y0=Math.min(y0,c.y); y1=Math.max(y1,c.y); }
   x0-=36; x1+=36; y0-=60; y1+=12;
   let cx=(x0+x1)/2, cy=(y0+y1)/2, want=1;
-  for(const z of zs){ if(x1-x0<=LW/z && y1-y0<=(LH-CAMBAND)/z){ want=z; break; } }
+  for(const z of zs){ if(x1-x0<=LOGW/z && y1-y0<=(LOGH-CAMBAND)/z){ want=z; break; } }
   if(fx.intro>0){ fx.intro-=dt; want=1; }
   if(F.aman){ want=zs[0]; cx=F.aman.x; cy=F.aman.y-20; }
   if(fx.killcam>0){ fx.killcam-=dt; want=zs[0]; cx=fx.kx; cy=fx.ky-18; if(fx.killcam<=0) RT.letterWant=0; }
@@ -507,23 +507,23 @@ function arenaCam(F,dt){
   if(want<cam.z || fx.killcam>0 && want!==cam.z){ cam.z=want; snap=true; cam.hold=0; }
   else if(want>cam.z){ cam.hold+=dt; if(cam.hold>650){ cam.z=want; snap=true; cam.hold=0; } }
   else cam.hold=0;
-  const vw=LW/cam.z, vh=(LH-CAMBAND)/cam.z;
-  const tx=clamp(cx-vw/2,0,LW-vw), ty=clamp(cy-vh/2,87,LH-vh);     // the band already shows the wall: start on the sand
+  const vw=LOGW/cam.z, vh=(LOGH-CAMBAND)/cam.z;
+  const tx=clamp(cx-vw/2,0,LOGW-vw), ty=clamp(cy-vh/2,87,LOGH-vh);     // the band already shows the wall: start on the sand
   if(snap||cam.z===1){ cam.x=tx; cam.y=ty; }
   else { const e=Math.min(1,dt*0.006); cam.x+=(tx-cam.x)*e; cam.y+=(ty-cam.y)*e; }
-  const K=VIEW.K*cam.z; cam.x=Math.round(cam.x*K)/K; cam.y=Math.round(cam.y*K)/K;     // whole device pixels
+  const K=GVIEW.K*cam.z; cam.x=Math.round(cam.x*K)/K; cam.y=Math.round(cam.y*K)/K;     // whole device pixels
   RT.camView = cam.z===1 ? null : {z:cam.z, x:cam.x, y:cam.y, band:CAMBAND, bandSrc:86-CAMBAND, split:86};
 }
 /* ---- baked backdrops ---- */
 function bakeArenaBG(){
-  const c=mkCanvas(LW,LH), old=CTX; CTX=ctxOf(c);
+  const c=mkCanvas(LOGW,LOGH), old=CTX; CTX=ctxOf(c);
   try{
-    const r=srng(17);
+    const r=vsrng(17);
     // velarium: a striped awning against the sky
-    px(0,0,LW,12,'#9cc8e6'); for(let x=0;x<LW;x+=12){ px(x,0,6,7,'#A93A3A'); px(x+6,0,6,7,'#EDE3CB'); px(x,7,6,1,'#7a2424'); px(x+6,7,6,1,'#c9bda4'); px(x+1,8,4,1,'#A93A3A'); px(x+7,8,4,1,'#EDE3CB'); }
+    px(0,0,LOGW,12,'#9cc8e6'); for(let x=0;x<LOGW;x+=12){ px(x,0,6,7,'#A93A3A'); px(x+6,0,6,7,'#EDE3CB'); px(x,7,6,1,'#7a2424'); px(x+6,7,6,1,'#c9bda4'); px(x+1,8,4,1,'#A93A3A'); px(x+7,8,4,1,'#EDE3CB'); }
     // four tiers of stone seating
-    for(let k=0;k<4;k++){ const y=12+k*14; px(0,y,LW,11,k%2?'#9a8266':'#8e7760'); px(0,y+11,LW,3,'#cdb690'); px(0,y+11,LW,1,'#e0cca4'); px(0,y+10,LW,1,'#6e5a46');
-      for(let x=(k*17)%23;x<LW;x+=23) px(x,y+1,1,9,'#7e6852'); }
+    for(let k=0;k<4;k++){ const y=12+k*14; px(0,y,LOGW,11,k%2?'#9a8266':'#8e7760'); px(0,y+11,LOGW,3,'#cdb690'); px(0,y+11,LOGW,1,'#e0cca4'); px(0,y+10,LOGW,1,'#6e5a46');
+      for(let x=(k*17)%23;x<LOGW;x+=23) px(x,y+1,1,9,'#7e6852'); }
     // the royal box
     px(198,0,84,40,'#3a1a2a'); px(200,2,80,36,'#5a2a44');
     for(let x=198;x<282;x+=8){ px(x,0,4,9,'#7A3060'); px(x+4,0,4,9,'#E3B93C'); } px(198,9,84,2,'#E3B93C');
@@ -532,13 +532,13 @@ function bakeArenaBG(){
     px(206,30,68,8,'#7a2424'); px(206,30,68,1,'#b8403a'); for(let x=208;x<272;x+=6) px(x,33,3,2,'#E3B93C');
     px(198,38,84,3,'#E3B93C'); px(198,41,84,1,'#8C5A12');
     // the podium wall: tile panels, gold rim, two gates
-    px(0,68,LW,20,'#1B2F66'); px(0,68,LW,2,'#E3B93C'); px(0,70,LW,1,'#8C5A12'); px(0,86,LW,2,'#0f1a3a');
-    for(let x=10;x<LW;x+=40){ px(x,73,30,10,'#2B4C8C'); px(x,73,30,1,'#4F7BC8'); drawStar8(x+15,78,4,'#2FA7A0','#EDE3CB','#15504c'); }
+    px(0,68,LOGW,20,'#1B2F66'); px(0,68,LOGW,2,'#E3B93C'); px(0,70,LOGW,1,'#8C5A12'); px(0,86,LOGW,2,'#0f1a3a');
+    for(let x=10;x<LOGW;x+=40){ px(x,73,30,10,'#2B4C8C'); px(x,73,30,1,'#4F7BC8'); drawStar8(x+15,78,4,'#2FA7A0','#EDE3CB','#15504c'); }
     for(const gx of [22,420]){ for(let x=0;x<38;x++){ const u=x/37*2-1, ay=Math.round(76-10*archH(u)); px(gx+x,ay,1,88-ay,'#140c10'); }
       for(let x=gx+3;x<gx+36;x+=5) px(x,70,1,18,'#4a4e58'); for(let y=74;y<88;y+=5) px(gx+2,y,34,1,'#3a3e48'); px(gx-1,66,40,2,'#E3B93C'); }
     // sand: dithered tones, the wall's shadow, raked rings, the painted boundary
     const SA=[[230,197,132],[218,182,117],[204,165,102],[184,147,90]];
-    CTX.drawImage(bakeCanvas(LW,LH-88,(x,yy)=>{ const y=yy+88;
+    CTX.drawImage(bakeCanvas(LOGW,LOGH-88,(x,yy)=>{ const y=yy+88;
       const n=(Math.sin(x*0.07+y*0.11)+Math.sin(x*0.023-y*0.05)*1.4)*0.5, v=0.5+n*0.25+(r()-0.5)*0.35, b=BAYER4[(y&3)*4+(x&3)]/16;
       if(y<100 && b<(100-y)/13) return SA[3];
       return v>0.72?SA[0]:v>0.42?SA[1]:SA[2]; }),0,88);
@@ -548,20 +548,20 @@ function bakeArenaBG(){
   return c;
 }
 function bakePit(){
-  const c=mkCanvas(LW,LH), old=CTX; CTX=ctxOf(c);
+  const c=mkCanvas(LOGW,LOGH), old=CTX; CTX=ctxOf(c);
   try{
-    const r=srng(29);
-    px(0,0,LW,94,'#241c1a');
-    for(let y=0;y<92;y+=8){ const off=(y/8%2)*8; for(let x=-off;x<LW;x+=16){ const v=r(); px(x,y,15,7,v<.33?'#3a3230':v<.66?'#433a36':'#322a28'); px(x,y,15,1,'#4e4540'); } }
+    const r=vsrng(29);
+    px(0,0,LOGW,94,'#241c1a');
+    for(let y=0;y<92;y+=8){ const off=(y/8%2)*8; for(let x=-off;x<LOGW;x+=16){ const v=r(); px(x,y,15,7,v<.33?'#3a3230':v<.66?'#433a36':'#322a28'); px(x,y,15,1,'#4e4540'); } }
     for(let x=0;x<64;x++){ const u=x/63*2-1, ay=Math.round(40-22*archH(u)); px(208+x,ay,1,94-ay,'#0c0808'); }
     px(206,16,68,2,'#5a4a40');
     for(const tx of [70,160,320,410]){ px(tx-1,40,3,10,'#2e1c0e'); px(tx-3,38,7,3,'#4a3a30'); }
     // the rail
-    px(0,90,LW,4,'#4a2e18'); px(0,90,LW,1,'#6e4a2a'); for(let x=6;x<LW;x+=30) px(x,86,3,8,'#3a2415');
+    px(0,90,LOGW,4,'#4a2e18'); px(0,90,LOGW,1,'#6e4a2a'); for(let x=6;x<LOGW;x+=30) px(x,86,3,8,'#3a2415');
     // packed earth floor with straw
     const PF=[[106,78,50],[122,90,58],[115,84,56]];
-    CTX.drawImage(bakeCanvas(LW,LH-94,(x,yy)=>{ const y=yy+94, v=r(), b=BAYER4[(y&3)*4+(x&3)]/16; return v<0.3?PF[0]:(b<0.5?PF[1]:PF[2]); }),0,94);
-    for(let i=0;i<260;i++){ const x=Math.floor(r()*LW), y=96+Math.floor(r()*170); px(x,y,2,1,r()<.5?'#b8963c':'#9a7a30'); }
+    CTX.drawImage(bakeCanvas(LOGW,LOGH-94,(x,yy)=>{ const y=yy+94, v=r(), b=BAYER4[(y&3)*4+(x&3)]/16; return v<0.3?PF[0]:(b<0.5?PF[1]:PF[2]); }),0,94);
+    for(let i=0;i<260;i++){ const x=Math.floor(r()*LOGW), y=96+Math.floor(r()*170); px(x,y,2,1,r()<.5?'#b8963c':'#9a7a30'); }
     pxEllipse(240,180,190,72,'#5a3e26',false); pxEllipse(240,180,189,71,'#644630',false);
   } finally { CTX=old; }
   return c;
@@ -569,7 +569,7 @@ function bakePit(){
 /* ---- the living crowd ---- */
 function drawSpectator(s,up,arms,dark){
   const x=Math.round(s.x), y=s.y, h=(dark?6:3)+up, top=y-h, sk=SKINS[s.skin];
-  const R=s.R||(s.R=ramp(s.robe)), skD=s.skD||(s.skD=mixHex(sk,'#000000',0.3));
+  const R=s.R||(s.R=colRamp(s.robe)), skD=s.skD||(s.skD=mixHex(sk,'#000000',0.3));
   px(x-2,top,5,h,R[2]); px(x-2,top,1,h,R[3]); px(x+2,top,1,h,R[1]);
   px(x-1,top-3,3,3,sk); px(x+1,top-2,1,1,skD);
   if(s.cap===1){ px(x-2,top-4,5,2,s.capCol); px(x-1,top-5,3,1,s.capCol); }
@@ -599,7 +599,7 @@ function drawStands(F,now){
       const fx0=ax+(ax<240?4:-3); px(fx0,14+fan,1,10,'#8E6538'); px(fx0-2,11+fan*2,5,4,'#2FA7A0'); px(fx0-1,11+fan*2,3,1,'#9ff3ea'); }
     // banners of the rival house and of ours along the wall
     const hc=(F.cfg.opps&&F.cfg.opps[0]&&F.cfg.opps[0].houseCol)||'#7a2424';
-    for(let i=0;i<6;i++){ const bx=70+i*68, col=i%2?hc:'#1f8f86', R=ramp(col), sw=Math.round(Math.sin(now*0.002+i)*1);
+    for(let i=0;i<6;i++){ const bx=70+i*68, col=i%2?hc:'#1f8f86', R=colRamp(col), sw=Math.round(Math.sin(now*0.002+i)*1);
       px(bx,68,10,1,'#3a2415'); px(bx+sw,69,10,13,R[2]); px(bx+sw,69,1,13,R[3]); px(bx+sw,81,3,2,R[2]); px(bx+7+sw,81,3,2,R[2]); px(bx+3+sw,73,4,4,i%2?'#EDE3CB':'#E3B93C'); }
   } else { // torches on the pit walls
     for(const tx of [70,160,320,410]){ const fl=Math.floor(now/100+tx)%3; px(tx-2,33-fl,5,6+fl,'#E3742C'); px(tx-1,34-fl,3,4,'#F6C24A'); px(tx,32-fl,1,2,'#FFF1C0'); }
@@ -607,20 +607,20 @@ function drawStands(F,now){
 }
 function drawFrontRow(F,now){
   const lvl=F.crowd;
-  for(const s of F.fx.front){ const b=lvl>45&&Math.sin(now*0.011+s.ph)>0?1:0, x=s.x, top=LH-s.h-b;
+  for(const s of F.fx.front){ const b=lvl>45&&Math.sin(now*0.011+s.ph)>0?1:0, x=s.x, top=LOGH-s.h-b;
     px(x-Math.floor(s.w/2),top+4,s.w,s.h,'#1c120e'); px(x-2,top,5,5,'#1c120e'); px(x-2,top,5,1,'#3a2618');
     if(s.cap) px(x-3,top-1,7,2,'#2a1c14');
     if(lvl>70 && Math.sin(now*0.009+s.ph*3)>0.4){ px(x-5,top-3+b,1,5,'#1c120e'); px(x+5,top-3,1,5,'#1c120e'); } }
 }
 /* ---- the pit is lit by torches: a multiply light pass ---- */
 function lightPit(now){
-  if(!LB) bakeLightSprites();
-  const L=LCTX; L.globalCompositeOperation='source-over'; L.globalAlpha=1; L.fillStyle='#6a5c70'; L.fillRect(0,0,LW,LH);
+  if(!LSPR) bakeLightSprites();
+  const L=LIGHTCTX; L.globalCompositeOperation='source-over'; L.globalAlpha=1; L.fillStyle='#6a5c70'; L.fillRect(0,0,LOGW,LOGH);
   L.globalCompositeOperation='lighter';
-  for(const tx of [70,160,320,410]){ L.globalAlpha=0.8+0.2*Math.sin(now*0.017+tx); L.drawImage(LB.fire,tx-52,36-39); }
-  L.globalAlpha=0.9; L.drawImage(LB.lamp,240-140,176-56*2,282,226);
+  for(const tx of [70,160,320,410]){ L.globalAlpha=0.8+0.2*Math.sin(now*0.017+tx); L.drawImage(LSPR.fire,tx-52,36-39); }
+  L.globalAlpha=0.9; L.drawImage(LSPR.lamp,240-140,176-56*2,282,226);
   L.globalAlpha=1; L.globalCompositeOperation='source-over';
-  CTX.globalCompositeOperation='multiply'; CTX.drawImage(LIGHT,0,0); CTX.globalCompositeOperation='source-over';
+  CTX.globalCompositeOperation='multiply'; CTX.drawImage(LIGHTCV,0,0); CTX.globalCompositeOperation='source-over';
 }
 /* ---- arena drawing ---- */
 function arenaPose(c,F){
@@ -666,7 +666,7 @@ function drawArena(dt){
     const ox=(pose==='attack'?c.dir*2:0)+(c.hurtT>0&&F.stop>0?stopShake:0);
     const fr=pose==='walk'||pose==='flee'?c.frame:pose==='cheer'?Math.floor(now/260):Math.floor(F.t/620);
     drawBig(c.x+ox,c.y,{skin:c.f.skin,tunic:c.f.tunic,houseCol:c.side==='R'?c.f.houseCol:null,hair:c.f.hair,beard:c.f.beard,
-      cls:c.cls, gear:c.f.gear, pose, frame:fr, dir:c.dir, noWeapon:!c.armed&&!c.temp, temp:c.temp, hideShield:!c.shield, rank:rankIdx(c.f),
+      cls:c.cls, gear:c.f.gear, pose, frame:fr, dir:c.dir, noWeapon:!c.armed&&!c.temp, temp:c.temp, hideShield:!c.shield, rank:gfxRank(c.f),
       sx:c.sqx||1, sy:c.sqy||1, tint:c.flashT>0?'#FFFFFF':null, tintA:0.85, bandage:c.side==='L'&&c.f.wound>0});
     if(c.entangled>0){ for(let i=0;i<3;i++) pxEllipse(c.x,c.y-14-i*5+((Math.floor(now/90)+i)%2),8,2,i%2?'#c9a664':'#9a7a44',false); }
   }
@@ -710,8 +710,8 @@ function drawArena(dt){
   /* ---- HUD: fight plaque, crowd meter, the verdict ---- */
   const kind=F.cfg.kind, label=kind==='pit'?'THE PIT':kind==='finale'?'NOWRUZ — ROUND '+(F.cfg.round||1):(F.cfg.houseName||'THE GAMES').toUpperCase();
   const plaque=RT.letterbox<0.3;
-  hud(()=>{ const w=Math.min(220,Math.round(Math.max(FX.measure(label,8),FX.measure('HONOR MATCH',6)))+16);
-    if(plaque){ px(4,4,w,19,'#1E1410'); px(5,5,w-2,17,'#2a1c12'); px(5,5,w-2,1,HP.gold[2]); px(5,21,w-2,1,HP.gold[1]); }
+  onHud(()=>{ const w=Math.min(220,Math.round(Math.max(FX.measure(label,8),FX.measure('HONOR MATCH',6)))+16);
+    if(plaque){ px(4,4,w,19,'#1E1410'); px(5,5,w-2,17,'#2a1c12'); px(5,5,w-2,1,HPAL.gold[2]); px(5,21,w-2,1,HPAL.gold[1]); }
     const cw=150, cx=Math.round(240-cw/2), lv=clamp(F.crowd/100,0,1);
     px(cx-2,254,cw+4,12,'#1E1410'); px(cx-1,255,cw+2,10,'#2a1c12'); px(cx+36,258,cw-40,5,'#0e0a08');
     const fillW=Math.round((cw-40)*lv), col=lv>0.6?'#FF9B3B':lv>0.3?'#E3B93C':'#8aa0b8';
@@ -723,7 +723,7 @@ function drawArena(dt){
   txt('CROWD',240-75+4,264,{size:8,col:'#F6ECC9'});
   if(verdict){
     const u=clamp((F.endT-250)/260,0,1), w=Math.round(220*u), t=F.result?'VICTORY!':'DEFEAT', y0=98;
-    hud(()=>{ px(240-w/2,y0,w,30,'#1E1410'); px(240-w/2,y0+2,w,26,F.result?'#5a3a08':'#3a0a10'); px(240-w/2,y0+2,w,1,F.result?'#E3B93C':'#b8283c'); px(240-w/2,y0+27,w,1,F.result?'#8C5A12':'#6a1018');
+    onHud(()=>{ px(240-w/2,y0,w,30,'#1E1410'); px(240-w/2,y0+2,w,26,F.result?'#5a3a08':'#3a0a10'); px(240-w/2,y0+2,w,1,F.result?'#E3B93C':'#b8283c'); px(240-w/2,y0+27,w,1,F.result?'#8C5A12':'#6a1018');
       if(u>=1){ for(const s of [-1,1]){ const ex=240+s*(w/2+2); px(ex-(s<0?6:0),y0+4,6,22,'#1E1410'); px(ex-(s<0?5:1),y0+6,4,18,F.result?'#8C5A12':'#6a1018'); } } });
     if(u>0.6) txt(t,240,y0+22,{font:'ps',size:16,col:F.result?'#FFD86A':'#FF6B6B',align:'center',ow:1,shadow:'#05030a',sd:1.5});
   }

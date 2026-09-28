@@ -119,8 +119,8 @@ function openSettingsPanel(){
     <label><input type="checkbox" ${AU.vols.mute?'checked':''} data-a="mutetog"> mute all</label>
   </div>
   <h3>Display</h3>
-  <div class="rowflex"><label><input type="checkbox" ${shakeOn()?'checked':''} ${PREFS.reduce?'disabled':''} data-a="shaketog"> screen shake &amp; flashes in fights</label>
-    ${PREFS.reduce?'<span class="muted">(off — your system asks for reduced motion)</span>':''}</div>
+  <div class="rowflex"><label><input type="checkbox" ${shakeOn()?'checked':''} ${GFXPREFS.reduce?'disabled':''} data-a="shaketog"> screen shake &amp; flashes in fights</label>
+    ${GFXPREFS.reduce?'<span class="muted">(off — your system asks for reduced motion)</span>':''}</div>
   <h3>Help</h3>
   <div class="rowflex"><button class="pixbtn gold" data-a="tutstart">Replay the tutorial</button></div>
   <div class="muted" style="margin-top:6px">Quick reminders:
@@ -293,7 +293,7 @@ let frameErrs=0;
 function frame(ts){
   const dt=clamp(ts-(RT.lastTs||ts),0,50); RT.lastTs=ts;          // never negative (clock hiccups), never huge (tab switches)
   try{
-    setCtx(WCTX); RT.camView=null;
+    setCtx(WORLDCTX); RT.camView=null;
     if(RT.mode==='ludus'&&S&&!S.ending){
       gameTick(dt);
       updateSprites(dt);
@@ -318,22 +318,22 @@ function frame(ts){
     } else if(RT.mode==='title'){
       drawTitleScene(ts);
     }
-    present(dt);
-  }catch(e){ if(frameErrs++<5) console.error('frame:', e && e.stack || e); setCtx(WCTX); }
+    presentFrame(dt);
+  }catch(e){ if(frameErrs++<5) console.error('frame:', e && e.stack || e); setCtx(WORLDCTX); }
   if(Coach.active) Coach.render();
   requestAnimationFrame(frame);
 }
 /* the day plaque: a sun/moon dial, the day, the season, and the day's progress */
 function drawDayHud(){
-  const t=S.t/B.DAY_MS, night=dayLight(t)<0.3, paused=RT.modal||S.speed===0;
-  hud(()=>{
-    px(4,4,76,24,'#1E1410'); px(5,5,74,22,'#2a1c12'); px(5,5,74,1,HP.gold[2]); px(5,26,74,1,HP.gold[1]);
+  const t=S.t/B.DAY_MS, night=hallDaylight(t)<0.3, paused=RT.modal||S.speed===0;
+  onHud(()=>{
+    px(4,4,76,24,'#1E1410'); px(5,5,74,22,'#2a1c12'); px(5,5,74,1,HPAL.gold[2]); px(5,26,74,1,HPAL.gold[1]);
     px(6,6,20,20,'#141a33'); px(7,7,18,18,night?'#1b2350':'#3d6fa8');
     const a=t*Math.PI*2-Math.PI/2, sx=16+Math.round(Math.cos(a+Math.PI)*6), sy=16+Math.round(Math.sin(a+Math.PI)*6);
     if(night){ pxEllipse(sx,sy,3,3,'#EDE3CB'); pxEllipse(sx+1,sy-1,2,2,'#1b2350'); }
     else { pxEllipse(sx,sy,3,3,'#F6C24A'); px(sx-1,sy-1,1,1,'#FFF1A8'); }
     px(7,19,18,6,'#3a2a1a'); px(7,19,18,1,'#5a4028');
-    px(29,21,48,3,'#0e0a08'); px(29,21,Math.round(48*t),3,HP.gold[3]); px(29,21,Math.round(48*t),1,HP.gold[4]);
+    px(29,21,48,3,'#0e0a08'); px(29,21,Math.round(48*t),3,HPAL.gold[3]); px(29,21,Math.round(48*t),1,HPAL.gold[4]);
   });
   txt('DAY '+S.day,29,16,{size:10,col:'#F6ECC9'});
   txt(seasonName(),77,16,{size:7,col:['#9FE2A0','#FFD86A','#F0A060','#BFD8FF'][seasonIdx()],align:'right'});
@@ -344,12 +344,12 @@ let TITLEBG=null;
 /* a glazed-brick panel with a striding lion (after the old frieze style of Susa, drawn fresh) */
 function lionPanel(x0,y0,flip){
   const W=112, H=88, X=v=>flip?x0+W-1-v:x0+v, Y=v=>y0+v;
-  px(x0-4,y0-4,W+8,H+8,'#120c10'); px(x0-3,y0-3,W+6,H+6,HP.gold[1]); px(x0-2,y0-2,W+4,H+4,'#0f3a38');
+  px(x0-4,y0-4,W+8,H+8,'#120c10'); px(x0-3,y0-3,W+6,H+6,HPAL.gold[1]); px(x0-2,y0-2,W+4,H+4,'#0f3a38');
   for(let y=0;y<H;y+=6) for(let x=-((y/6)%2)*6;x<W;x+=12){ const c=((x+y)/6)%3; px(x0+Math.max(0,x),y0+y,Math.min(11,W-Math.max(0,x)),5,c<1?'#1f8f86':c<2?'#23978d':'#1b8279'); }
   for(let y=5;y<H;y+=6) px(x0,y0+y,W,1,'#15504c');
   // a border of rosettes along the foot
-  px(x0,y0+H-12,W,12,'#1B2F66'); px(x0,y0+H-12,W,1,HP.gold[3]);
-  for(let x=x0+7;x<x0+W;x+=14){ pxEllipse(x,y0+H-6,3,3,'#EDE3CB'); px(x-1,y0+H-7,3,3,HP.gold[3]); px(x,y0+H-6,1,1,'#c8481e'); }
+  px(x0,y0+H-12,W,12,'#1B2F66'); px(x0,y0+H-12,W,1,HPAL.gold[3]);
+  for(let x=x0+7;x<x0+W;x+=14){ pxEllipse(x,y0+H-6,3,3,'#EDE3CB'); px(x-1,y0+H-7,3,3,HPAL.gold[3]); px(x,y0+H-6,1,1,'#c8481e'); }
   const P=pts=>pts.map(p=>[X(p[0])+(flip?1:0),Y(p[1])]);
   const shape=(pts,c)=>{ const q=P(pts); for(const d of [[-1,0],[1,0],[0,-1],[0,1]]) pxPoly(q.map(p=>[p[0]+d[0],p[1]+d[1]]),'#2a160c'); pxPoly(q,c); };
   const OCH='#dca24a', OCHD='#b0762c', OCHL='#f2c86a', MANE='#9a5a2a', MANEL='#c07a38';
@@ -375,19 +375,19 @@ function lionPanel(x0,y0,flip){
   pxLine(X(86),Y(13),X(97),Y(13),OCHL); shape([[84,8],[88,8],[88,12],[84,12]],MANE);
 }
 function bakeTitle(){
-  const c=mkCanvas(LW,LH), old=CTX; CTX=ctxOf(c);
+  const c=mkCanvas(LOGW,LOGH), old=CTX; CTX=ctxOf(c);
   try{
     // sky: dithered bands from deep indigo to a dying ember horizon
     const bands=[[0,'#0f1230'],[40,'#1a1a44'],[80,'#2a2352'],[112,'#4a2a52'],[136,'#7a3a48'],[152,'#b0583e']].map(b=>[b[0],hexRGB(b[1])]);
-    CTX.drawImage(bakeCanvas(LW,160,(x,y)=>{ let i=0; while(i<bands.length-2&&y>=bands[i+1][0]) i++; const a=bands[i], b=bands[i+1], f=clamp((y-a[0])/(b[0]-a[0]),0,1);
+    CTX.drawImage(bakeCanvas(LOGW,160,(x,y)=>{ let i=0; while(i<bands.length-2&&y>=bands[i+1][0]) i++; const a=bands[i], b=bands[i+1], f=clamp((y-a[0])/(b[0]-a[0]),0,1);
       return BAYER4[(y&3)*4+(x&3)]/16<f?b[1]:a[1]; }),0,0);
     // the city of Ray on the horizon: terraces, columns, fire temples
-    const r=srng(5);
-    for(let x=0;x<LW;){ const w=10+Math.floor(r()*26), h=6+Math.floor(r()*18); px(x,150-h,w,h+10,'#231a36'); if(r()<.35){ pxEllipse(x+w/2,150-h,Math.floor(w/3),Math.floor(w/4),'#231a36'); } if(r()<.3){ for(let k=0;k<3;k++) px(x+2+k*4,150-h-8,2,8,'#231a36'); } x+=w+Math.floor(r()*6); }
-    px(0,156,LW,4,'#1a1428');
+    const r=vsrng(5);
+    for(let x=0;x<LOGW;){ const w=10+Math.floor(r()*26), h=6+Math.floor(r()*18); px(x,150-h,w,h+10,'#231a36'); if(r()<.35){ pxEllipse(x+w/2,150-h,Math.floor(w/3),Math.floor(w/4),'#231a36'); } if(r()<.3){ for(let k=0;k<3;k++) px(x+2+k*4,150-h-8,2,8,'#231a36'); } x+=w+Math.floor(r()*6); }
+    px(0,156,LOGW,4,'#1a1428');
     // sand floor, lit by the brazier fires
-    const FL=[[58,42,34],[74,54,40],[66,48,36]], fr=srng(3);
-    CTX.drawImage(bakeCanvas(LW,LH-156,(x,yy)=>{ const y=yy+156, f=yy/114; return fr()<0.08?FL[2]:(BAYER4[(y&3)*4+(x&3)]/16<f*0.8?FL[0]:FL[1]); }),0,156);
+    const FL=[[58,42,34],[74,54,40],[66,48,36]], fr=vsrng(3);
+    CTX.drawImage(bakeCanvas(LOGW,LOGH-156,(x,yy)=>{ const y=yy+156, f=yy/114; return fr()<0.08?FL[2]:(BAYER4[(y&3)*4+(x&3)]/16<f*0.8?FL[0]:FL[1]); }),0,156);
     // the zurkhaneh: a great tiled dome over an arcaded drum, moonlight on its right shoulder
     const cx=240;
     const halfDome=(rx,ry,col)=>{ for(let dy=-ry;dy<=0;dy++){ const w=ellW(rx,ry,dy); px(cx-w,134+dy,w*2+1,1,col); } };
@@ -396,7 +396,7 @@ function bakeTitle(){
     for(let y=64;y<134;y++){ const dy=(y-134)/70, w=Math.round(86*Math.sqrt(Math.max(0,1-dy*dy))); for(let k=0;k<3;k++) px(cx+w-6+k*2,y,1,1,k===2?'#6a5a7a':'#54445e'); }
     for(let k=1;k<6;k++){ const rx=86-k*14, ry=70-k*11; for(let dy=-ry;dy<=0;dy++){ const w=ellW(rx,ry,dy), wo=ellW(rx,ry,Math.abs(dy)+1); const a=Math.min(w,wo+1); px(cx-w,134+dy,w-a+1,1,'#46343f'); px(cx+a,134+dy,w-a+1,1,'#46343f'); } }
     for(let i=-4;i<=4;i++) pxLine(cx+i*19,134,cx+i*6,68,'#46343f');
-    px(cx-86,126,173,4,'#1B2F66'); for(let x=cx-84;x<cx+86;x+=6) px(x,127,3,2,x%12?'#2FA7A0':HP.gold[2]);
+    px(cx-86,126,173,4,'#1B2F66'); for(let x=cx-84;x<cx+86;x+=6) px(x,127,3,2,x%12?'#2FA7A0':HPAL.gold[2]);
     px(cx-6,56,12,10,'#3a2a36'); pxEllipse(cx,56,7,4,'#46343f'); px(cx-1,48,2,8,'#46343f');
     for(let i=0;i<9;i++){ const ax=cx-80+i*20; for(let x=0;x<12;x++){ const u=x/11*2-1, ay=Math.round(152-7*archH(u)); px(ax+x,ay,1,172-ay,'#150e16'); } }
     px(cx-90,170,181,4,'#241a26'); px(cx-12,150,24,22,'#140c10');
@@ -417,7 +417,7 @@ function drawTitleScene(ts){
   for(const bx of [104,376]){ const fl=Math.floor(now/110+bx)%3;
     px(bx-5,196,10,3,'#5a3a20'); px(bx-1,199,2,20,'#3a2415'); px(bx-4,218,8,2,'#3a2415');
     px(bx-4,190-fl,8,6+fl,'#E3742C'); px(bx-2,188-fl,4,5,'#F6C24A'); px(bx-1,186-fl,2,3,'#FFF1C0');
-    CTX.globalCompositeOperation='lighter'; if(!LB) bakeLightSprites(); CTX.globalAlpha=0.55+0.1*fl; CTX.drawImage(LB.fire,bx-52,190-39); CTX.globalAlpha=1; CTX.globalCompositeOperation='source-over'; }
+    CTX.globalCompositeOperation='lighter'; if(!LSPR) bakeLightSprites(); CTX.globalAlpha=0.55+0.1*fl; CTX.drawImage(LSPR.fire,bx-52,190-39); CTX.globalAlpha=1; CTX.globalCompositeOperation='source-over'; }
   const f=(now/340|0)%2;
   drawBig(30,246,{skin:2,tunic:1,hair:0,beard:2,cls:'none',gear:{},pose:'trainZur',frame:f,dir:1,rank:3});
   drawBig(64,250,{skin:4,tunic:0,hair:1,beard:1,cls:'pahlevan',gear:{helmet:3,chest:3,shoulderR:3,shoulderL:3,shinR:2,shinL:2,weapon:3,shield:3},pose:f?'attack':'windup',frame:f,dir:1,rank:2});
@@ -425,7 +425,7 @@ function drawTitleScene(ts){
   drawBig(456,246,{skin:3,tunic:6,hair:1,beard:2,cls:'none',pose:'drum',frame:beat,dir:-1,gear:{},robe:'#3a5a3a',hat:'turban',hairCol:'#b8b0a4',rank:4});
   px(436,232,8,2,'#E8D9B0'); px(436,234,8,4,'#8E6538'); px(437,238,6,2,'#6E4A2A'); px(438,240,4,3,'#8E6538');
   // title, crisp
-  hud(()=>{ px(150,98,180,1,HP.gold[2]); px(150,99,180,1,HP.gold[1]); px(236,96,8,5,HP.gold[3]); px(238,95,4,7,HP.gold[3]); px(239,97,2,3,TURQ[2]); });
+  onHud(()=>{ px(150,98,180,1,HPAL.gold[2]); px(150,99,180,1,HPAL.gold[1]); px(236,96,8,5,HPAL.gold[3]); px(238,95,4,7,HPAL.gold[3]); px(239,97,2,3,PAL_TURQ[2]); });
   txt('PERSIA',240,84,{font:'ps',size:28,col:'#E3B93C',outline:'#1E1410',ow:1.5,shadow:'#05030a',sd:2,align:'center'});
   txt('H O U S E   O F   S T R E N G T H',240,116,{size:11,col:'#7DE0D2',align:'center',ow:0.5});
 }

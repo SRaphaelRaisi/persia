@@ -10,7 +10,7 @@ function portraitCanvas(f, h=52){
     px(0,0,PW,PH,'#142352'); px(0,0,PW,2,'#2B4C8C');
     for(let x=0;x<PW;x++){ const u=x/(PW-1)*2-1, ay=Math.round(8-6*archH(u)); px(x,ay,1,PH-ay,'#1B2F66'); px(x,ay,1,1,'#C8901E'); }
     px(0,PH-3,PW,3,'#3a2415'); px(0,PH-3,PW,1,'#6E4A2A');
-    drawBig(12,47,{skin:f.skin,tunic:f.tunic,houseCol:f.houseCol||null,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,pose:'idle',frame:0,dir:1,bandage:f.wound>0,rank:rankIdx(f)});
+    drawBig(12,47,{skin:f.skin,tunic:f.tunic,houseCol:f.houseCol||null,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,pose:'idle',frame:0,dir:1,bandage:f.wound>0,rank:gfxRank(f)});
     if(f.dead){ px(0,0,PW,PH,'rgba(20,16,12,.6)'); px(10,3,2,8,'#C0B8A8'); px(8,5,6,2,'#C0B8A8'); }
   } finally { setCtx(old); }
   const c=mkCanvas(PW*k,PH*k), cg=ctxOf(c); cg.imageSmoothingEnabled=false; cg.drawImage(src,0,0,PW*k,PH*k);
@@ -59,7 +59,7 @@ function drawDoll(f){
     for(let x=4;x<c.width;x+=12) px(x,DOLL.oy+4,6,2,'#6E4A2A');
     g.globalAlpha=0.35; pxEllipse(DOLL.ox+4,DOLL.oy+1,34,5,'#0a0604'); g.globalAlpha=1;
     g.setTransform(DOLL.scale,0,0,DOLL.scale,DOLL.ox,DOLL.oy);
-    drawBig(0,0,{skin:f.skin,tunic:f.tunic,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,pose:'idle',frame:0,dir:1,bandage:f.wound>0,rank:rankIdx(f)});
+    drawBig(0,0,{skin:f.skin,tunic:f.tunic,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,pose:'idle',frame:0,dir:1,bandage:f.wound>0,rank:gfxRank(f)});
     g.setTransform(1,0,0,1,0,0);
     if(RT.dollHover){   // pixel corner brackets around the hovered piece
       const z=DOLLZONES.find(z=>z.p===RT.dollHover);
