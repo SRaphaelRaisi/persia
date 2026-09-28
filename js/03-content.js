@@ -5,19 +5,20 @@
 const C = {};
 C.names=['Rostam','Sohrab','Bahram','Bizhan','Giv','Arash','Farhad','Babak','Shapur','Borzu','Garshasp','Sina','Dara','Hormoz','Faramarz','Tus','Zal','Sam','Qobad','Piruz','Khosrow','Manuchehr','Goudarz','Kaveh','Ardavan','Mehrab'];
 C.epithets=['the Lion of Ray','Hammer of Susa','the Charkh-Dancer','Mountain of Mazandaran','Oak of Hagmatana','the Quiet Storm','the Unbent Bow','Wolf of the Passes'];
+// every line below is what the fight core and the day actually do (js/09-arena.js, js/05-day.js, js/04-state.js)
 C.traits={
-  proud:{n:'Proud',d:'+damage while the crowd roars; sulks if benched.'},
-  gentle:{n:'Gentle Giant',d:'+2 Zur ceiling. Will not finish a downed foe.'},
-  hotblood:{n:'Hot-Blooded',d:'Hits harder early; tires faster.'},
-  cunning:{n:'Cunning',d:'Better at disarming; rarely disarmed.'},
-  ironjaw:{n:'Iron Jaw',d:'Shrugs off stuns and knockdowns.'},
-  glassbones:{n:'Glass Bones',d:'Wounds come easier and linger.'},
-  darling:{n:"Crowd's Darling",d:'The crowd loves him: bigger purses.'},
-  lionheart:{n:'Lion-Heart',d:'Never flees, never panics, fights to the last.'},
-  coward:{n:'Faint-Heart',d:'Kneels early when hurt. Lives long, earns little.'},
-  oldwound:{n:'Old Wound',d:'Some days the old pain slows him.'},
-  poet:{n:'Poet-Soul',d:'Keeps the house’s heart up: +Del for all.'},
-  greedy:{n:'Greedy',d:'Claims a bigger purse share.'}
+  proud:{n:'Proud',d:'Strikes 15% harder while the crowd roars (above 60). Kept from the sand he sulks: −1 Del for every 3 days without a bout.'},
+  gentle:{n:'Gentle Giant',d:'+2 Zur ceiling. Will not kill: a blow that would slay a man only knocks him senseless, and he will not strike one who kneels.'},
+  hotblood:{n:'Hot-Blooded',d:'Strikes 18% harder in the first 10 seconds of a bout; after that his wind goes 40% faster.'},
+  cunning:{n:'Cunning',d:'Better at disarming a foe who blocks him; rarely disarmed himself.'},
+  ironjaw:{n:'Iron Jaw',d:'Never loses his blade to a heavy blow; a rope or a stunning blow holds him half as long, and blows knock him back half as far.'},
+  glassbones:{n:'Glass Bones',d:'Wounds come easier (a third more often) and take two days longer to heal.'},
+  darling:{n:"Crowd's Darling",d:'The crowd warms to him half again as fast — and a roaring crowd pays a richer purse.'},
+  lionheart:{n:'Lion-Heart',d:'Never kneels, never flees: disarmed, he walks through the foe to his blade or fights on with his fists.'},
+  coward:{n:'Faint-Heart',d:'Kneels to yield once he is below a third of his health, long before other men.'},
+  oldwound:{n:'Old Wound',d:'On about one day in three the old pain aches: he moves and gets his wind back 15% slower in that bout.'},
+  poet:{n:'Poet-Soul',d:'Keeps the house’s heart up: +1 Del for every man every 5 days.'},
+  greedy:{n:'Greedy',d:'Claims a bigger share: he pockets a tenth of every purse he fights for.'}
 };
 C.blessings={
   bahram:{n:'Blessing of Bahram',d:'Yazata of Victory: all your fighters strike +15% harder.'},
