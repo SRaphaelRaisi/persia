@@ -67,6 +67,8 @@ Register with `HOOKS.<name>.push(fn)`. `runHooks` calls all; `firstHook` returns
 | `drawCombatant` | `(c, pose) => true` | return true if you drew this combatant yourself (boss sprites) |
 | `staffPanel` | `(staffKey) => html` | extra sections in a staff panel (e.g. the Morshed's teachings) |
 | `settingsPanel` | `() => html` | extra sections in the Settings panel |
+| `drawArenaGround` | `(F)` | arena: after the floor, before fighters (telegraph markers, props) |
+| `drawArenaOverlay` | `(F)` | arena: after fighters & particles (storms, vision masks, boss HUD) |
 
 `ACTIONS['name'] = (el, dataset) => {}` handles `data-a="name"` clicks not handled by the core dispatcher.
 `GATE_TABS.push({key, label, render: () => html})` adds a tab to the Gate panel.

@@ -392,6 +392,7 @@ function drawArena(){
   }
   for(const r of F.ropes){ CTX.strokeStyle='#E3B93C'; CTX.lineWidth=1;
     CTX.beginPath(); CTX.moveTo(r.x1,r.y1); CTX.quadraticCurveTo((r.x1+r.x2)/2,(r.y1+r.y2)/2-8,r.x2,r.y2); CTX.stroke(); }
+  runHooks('drawArenaGround', F);      // ground-level telegraphs, props, markers (under the fighters)
   const sorted=F.all.slice().sort((a,b)=>a.y-b.y);
   for(const c of sorted){
     const pose=c.dead?'dead':(c.kneel||c.yielded)?'kneel':(c.state==='attack')?'attack':(c.state==='block')?'block':(c.state==='flee')?'flee':(c.state==='celebrate')?'trainZur':(c.swingT>120?'windup':(c.state==='approach'&&dist(c,c.target||c)>2?'walk':'idle'));
@@ -408,6 +409,7 @@ function drawArena(){
     }
   }
   for(const p of F.parts){ px(p.x,p.y,2,2,p.col); }
+  runHooks('drawArenaOverlay', F);     // above the fighters: storms, vision masks, boss HUD
   CTX.font='10px VT323';
   for(const fl of F.floats){ CTX.fillStyle='#1E1410'; CTX.fillText(fl.txt,Math.round(fl.x)+1,Math.round(fl.y)+1); CTX.fillStyle=fl.col; CTX.fillText(fl.txt,Math.round(fl.x),Math.round(fl.y)); }
   px(190,254,100,8,'#1E1410'); px(192,256,Math.round(96*F.crowd/100),4,'#E3B93C');

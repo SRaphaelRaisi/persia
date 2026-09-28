@@ -45,6 +45,8 @@ const HOOKS = {
   drawCombatant:[],     // (c, pose) => true           return true if you drew this combatant yourself
   staffPanel:[],        // (staffKey) => html          extra sections in a staff member's panel (morshed/hakim/kaveh/ashpaz)
   settingsPanel:[],     // () => html                  extra sections in the Settings panel
+  drawArenaGround:[],   // (F)                         arena: after the floor, before fighters (telegraph markers, props)
+  drawArenaOverlay:[],  // (F)                         arena: after fighters & particles (storms, vision masks, boss HUD)
 };
 const ACTIONS = {};     // data-a="name" -> fn(el, dataset)   (handled after the built-in actions)
 const GATE_TABS = [];   // extra Gate tabs: {key, label, render: () => html}
