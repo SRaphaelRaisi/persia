@@ -28,7 +28,7 @@ async function play(runIdx) {
       if (ending()) return;
       if (ev('RT.mode') === 'arena') { H.runFight(); continue; }
       const sum = ev('(Alerts.summons&&Alerts.summons().length)?Alerts.summons()[0].id:null');
-      if (sum != null && !H.modalOpen()) { ev(`Alerts.answer(${JSON.stringify(sum)})`); pump(2); continue; }
+      if (sum != null && !H.modalOpen()) { ev(`ACTIONS.alsummon()`); pump(2); continue; }
       const coach = $('#coachbubble.on [data-a="coachskip"], #coachbubble.on [data-a="coachgot"]');
       if (coach) { click(coach); continue; }
       if (!H.modalOpen()) { pump(2); if (!H.modalOpen() && !ev('(Alerts.summons&&Alerts.summons().length)||0')) return; continue; }

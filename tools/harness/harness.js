@@ -144,7 +144,11 @@ async function boot(gameDir, opts = {}) {
       if (w.eval('RT.mode') === 'ending') return true;   // never click through an ending screen
       const coach =w.document.querySelector('#coachbubble.on [data-a="coachskip"], #coachbubble.on [data-a="coachgot"]');
       if (coach) { click(coach); continue; }
-      if (!modalOpen()) return true;
+      if (!modalOpen()) {
+        // a must-answer summons (games day, tax, a khan window) holds time until the player answers it — answer like a player would
+        if (w.eval("!!(RT.mustAnswer && RT.mode==='ludus' && typeof ACTIONS!=='undefined' && ACTIONS.alsummon)")) { w.eval('ACTIONS.alsummon()'); continue; }
+        return true;
+      }
       const pick = w.document.querySelectorAll('#gpick button');
       const go = $('#gfight');
       if (pick.length && go) {
