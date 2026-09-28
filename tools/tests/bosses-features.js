@@ -35,7 +35,7 @@ const check = (name, cond, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + 
   check('Bosses.start(lion) begins a khan fight', ev(`Bosses.start('lion', S.roster.slice(), {purse:100})`) === true);
   check('fight cfg kind/type/purse', ev(`RT.fight.cfg.kind==='khan'&&RT.fight.cfg.khan==='lion'&&RT.fight.cfg.type==='honor'&&RT.fight.cfg.purse===100`));
   check('music scene boss:lion', ev(`RT.fight.music==='boss:lion'`));
-  check('boss HP scaled (pahlevan)', ev(`RT.fight.bs.boss.maxhp===B.bosses.lion.hp`));
+  check('boss HP scaled (pahlevan)', ev(`RT.fight.bs.boss.maxhp===Math.round(B.bosses.lion.hp*((B.bosses.tune&&B.bosses.tune.lion&&B.bosses.tune.lion.hp)||1))`));
   check('action bar shows the Morshed calls', !!H.$('#bosscalls [data-a="bosscall"][data-v="hazar"]') && !!H.$('#bosscalls [data-v="hala"]'));
   check('2 charges at Morshed lvl 1', ev('RT.fight.bs.charges') === 2);
   H.pump(60, 33);  // past intro
@@ -73,7 +73,7 @@ const check = (name, cond, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + 
   // --- difficulty scaling & lethal
   party(2, 13, 3);
   ev(`Bosses.start('peri', S.roster.slice(), {difficulty:'story'})`);
-  check('story HP x0.8', ev(`RT.fight.bs.boss.maxhp===Math.round(B.bosses.peri.hp*0.8)`));
+  check('story HP x0.8', ev(`RT.fight.bs.boss.maxhp===Math.round(B.bosses.peri.hp*0.8*((B.bosses.tune&&B.bosses.tune.peri&&B.bosses.tune.peri.hp)||1))`));
   check('Yazdan call offered vs the peri', !!H.$('#bosscalls [data-v="yazdan"]'));
   H.pump(70, 33);
   const yz = H.$('#bosscalls [data-v="yazdan"]'); if (yz && !yz.disabled) H.click(yz);
@@ -82,7 +82,7 @@ const check = (name, cond, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + 
   endFight();
   party(3, 14, 3);
   ev(`Bosses.start('arzhang', S.roster.slice(), {difficulty:'legend'})`);
-  check('legend HP x1.25 and lethal by default', ev(`RT.fight.bs.boss.maxhp===Math.round(B.bosses.arzhang.hp*1.25)&&RT.fight.cfg.type==='blood'`));
+  check('legend HP x1.25 and lethal by default', ev(`RT.fight.bs.boss.maxhp===Math.round(B.bosses.arzhang.hp*1.25*((B.bosses.tune&&B.bosses.tune.arzhang&&B.bosses.tune.arzhang.hp)||1))&&RT.fight.cfg.type==='blood'`));
   check('Sistan call offered vs Arzhang', !!H.$('#bosscalls [data-v="sistan"]'));
   H.runFight(30000);
   check('legend fight resolves (aman modals handled)', ev('RT.mode') === 'ludus');

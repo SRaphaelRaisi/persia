@@ -12,7 +12,9 @@
 Object.assign(B, { bosses: {
   diffHp: { story:0.8, pahlevan:1, legend:1.25 },
   // per-khan tuning measured against real houses (balance autopilot saves at each window): boss & add health, boss damage
-  tune: { lion:{hp:1,dmg:1}, thirst:{hp:1,dmg:1}, azhdaha:{hp:1,dmg:1}, peri:{hp:1,dmg:1}, owlad:{hp:1,dmg:1}, arzhang:{hp:1,dmg:1}, whitediv:{hp:1,dmg:1} },
+  // measured 2026-09-28 against rested parties from typical autopilot houses (champion ~8-10 avg stats, leather/bronze kit):
+  // lion 7/8, owlad 2/4 with the first pass; the rest adjusted toward ~80/65/55/55/50/45/40 %. Thriving houses clear them all.
+  tune: { lion:{hp:0.8,dmg:0.85}, thirst:{hp:0.6,dmg:0.75}, azhdaha:{hp:0.42,dmg:0.7}, peri:{hp:0.45,dmg:0.7}, owlad:{hp:0.48,dmg:0.75}, arzhang:{hp:0.62,dmg:0.8}, whitediv:{hp:0.4,dmg:0.7} },
   minTell: 600,            // no anticipation is ever shorter than this (fight-clock ms)
   introMs: 1700,
   recoverMul: 1.25,        // damage taken by a boss in its recovery (punish) window
