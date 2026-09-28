@@ -164,21 +164,32 @@ function topDrills(f){
 
 /* ---------------- perks ---------------- */
 function perkPool(f, row, excl){ return Object.keys(PERKS).filter(id => PERKS[id].row === row && (!PERKS[id].cls || PERKS[id].cls === f.cls) && !excl.has(id)); }
+function perkRow(lvl){ return lvl >= 10 ? 3 : lvl >= 6 ? 2 : 1; }
 function rollPerks(f, lvl, keep){
-  const excl = new Set(f.perks);
-  (f.perkPend || []).forEach(p => (p.opts || []).forEach(o => excl.add(o)));   // don't offer what another level already offers
-  const out = (keep || []).slice(0, 2);
-  out.forEach(o => excl.add(o));
-  const row = lvl >= 10 ? 3 : lvl >= 6 ? 2 : 1;
-  const draw = pool => { while(out.length < 2 && pool.length){ const id = pool.splice(Math.floor(R() * pool.length), 1)[0]; out.push(id); excl.add(id); } };
-  draw(perkPool(f, row, excl));
-  for(let r = row - 1; out.length < 2 && r >= 1; r--) draw(perkPool(f, r, excl));
-  if(out.length < 2) draw(Object.keys(PERKS).filter(id => !f.perks.includes(id) && !out.includes(id) && (!PERKS[id].cls || PERKS[id].cls === f.cls)));
+  const owned = new Set(f.perks);
+  const out = (keep || []).filter(id => PERKS[id] && !owned.has(id)).slice(0, 2);
+  // what another waiting level already offers is avoided while this row has other perks to give — but never
+  // at the price of dropping to a lower row: row II holds only two perks per school, so an L6 and an L8 choice
+  // waiting together may offer the same pair (whatever L6 leaves is still there for L8)
+  const soft = new Set();
+  (f.perkPend || []).forEach(p => { if(p.lvl !== lvl) (p.opts || []).forEach(o => soft.add(o)); });
+  const taken = () => new Set([...owned, ...out]);
+  const draw = pool => { while(out.length < 2 && pool.length){ const id = pool.splice(Math.floor(R() * pool.length), 1)[0]; out.push(id); } };
+  for(let r = perkRow(lvl); out.length < 2 && r >= 1; r--){
+    draw(perkPool(f, r, taken()).filter(id => !soft.has(id)));
+    draw(perkPool(f, r, taken()));
+  }
+  if(out.length < 2) draw(Object.keys(PERKS).filter(id => !owned.has(id) && !out.includes(id) && (!PERKS[id].cls || PERKS[id].cls === f.cls)));
   return out;
 }
 function validOpts(f, pend){
-  const ok = (pend.opts || []).filter(id => PERKS[id] && !f.perks.includes(id));
-  if(ok.length < 2){ pend.opts = rollPerks(f, pend.lvl, ok); }
+  const row = perkRow(pend.lvl);
+  let ok = (pend.opts || []).filter(id => PERKS[id] && !f.perks.includes(id));
+  // an option from a lower row goes back in the bag while a perk of this level's own row is still unowned and
+  // unoffered (e.g. the L8 choice, once the L6 choice beside it has been made)
+  const spare = perkPool(f, row, new Set([...f.perks, ...ok]));
+  if(spare.length && ok.some(id => PERKS[id].row < row)){ ok = ok.filter(id => PERKS[id].row >= row); pend.opts = rollPerks(f, pend.lvl, ok); }
+  else if(ok.length < 2){ pend.opts = rollPerks(f, pend.lvl, ok); }
   return pend.opts.filter(id => PERKS[id] && !f.perks.includes(id));
 }
 function choosePerk(f, id, lvl){

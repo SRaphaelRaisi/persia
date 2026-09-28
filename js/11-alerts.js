@@ -564,6 +564,9 @@ function detect(){
     if(AL.released[id]) delete AL.released[id];
     else if(!sn.dead.includes(id)) farman({tier:'warn', title:`${nm} is gone`, cat:'house', icon:'man', key:'gone:'+id,
       body:`${esc(nm)}’s bed is empty and his belt is gone from its peg. No one saw him leave; everyone knew he might.`}); }
+  // a release click only counts if the man really left: one the master kept (the confirm was cancelled) is
+  // still here, and his later disappearance is news again
+  for(const id in AL.released) if(ids.includes(id)) delete AL.released[id];
   sn.roster=ids; const names={}; S.roster.forEach(f=>{ if(f) names[f.id]=f.name; }); sn.names=names;
   for(const k in (S.staff||{})){ const h=!!(S.staff[k]&&S.staff[k].hired);
     if(sn.staff[k]&&!h) farman({tier:'warn', title:`${cap1(staffName(k))} has left the house`, cat:'house', icon:'drum', jump:'staff:'+k, key:'staff:'+k+':'+S.day,
@@ -1015,7 +1018,8 @@ document.addEventListener('keydown', e=>{
     if(RT.panel&&RT.gateTab==='journal'&&$('panel')&&$('panel').querySelector('.al-journal')) closePanel(); else openGatePanel('journal'); }
   if(e.key==='Enter'&&AL.summons.length&&!RT.modal&&!RT.panel&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){ e.preventDefault(); answerSummons(); }
 });
-// releasing a man by choice is not news; remember whom the master let go
+// releasing a man by choice is not news; remember whom the master let go (tentatively: the confirm may still
+// be cancelled — detect() forgets the mark as soon as it sees him still on the roster)
 document.addEventListener('click', e=>{ const el=e.target&&e.target.closest&&e.target.closest('[data-a="release"]'); if(el&&el.dataset.fid) AL.released[el.dataset.fid]=1; }, true);
 // after every click (purchases, hires, orders) the alerts answer at once
 window.addEventListener('click', ()=>{ if(S&&RT.mode==='ludus') refresh(); });
