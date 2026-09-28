@@ -1,1 +1,126 @@
-/* 14-campaign styles — see docs/ARCHITECTURE.md */
+/* 14-campaign styles — the Haft Khan (Tumar panel, khan scrolls, relics, Nazr, Nowruz lamps). See docs/ARCHITECTURE.md */
+
+/* ---- top bar: seven pips + the active vow ---- */
+#topbar .camp-top{cursor:pointer;gap:6px;}
+#topbar .camp-top:hover{filter:brightness(1.1);}
+.camp-pips{display:inline-flex;gap:2px;align-items:center;}
+.camp-pips i{display:inline-block;width:9px;height:9px;border:2px solid var(--ink);background:#C9B27D;}
+.camp-pips i.p-won{background:var(--gold);box-shadow:inset -1px -1px 0 #B7842B;}
+.camp-pips i.p-missed{background:#8A7A64;opacity:.55;}
+.camp-pips i.p-soon{background:#E8D9B0;border-color:#7A5230;}
+.camp-pips i.p-open{background:var(--turq);animation:camppip 1s steps(2) infinite;}
+.camp-pips i.p-rest{background:#C0563C;}
+@keyframes camppip{50%{background:#F6ECC9;}}
+.camp-vowtag{font-size:17px;background:var(--ink);color:#F6ECC9;padding:0 5px 2px;}
+
+/* ---- action bar button ---- */
+.camp-btn.camp-pulse{animation:camppulse 1.2s ease-in-out infinite;}
+@keyframes camppulse{0%,100%{box-shadow:inset -2px -2px 0 #B7842B, inset 2px 2px 0 #F6E27A, 0 0 0 0 rgba(227,185,60,.0);}50%{box-shadow:inset -2px -2px 0 #B7842B, inset 2px 2px 0 #F6E27A, 0 0 0 3px rgba(227,185,60,.55);}}
+
+/* ---- the Tumar: a parchment scroll with a road of seven medallions ---- */
+.camp-tumar h2 .muted{font-size:19px;letter-spacing:0;}
+.camp-scroll{
+  position:relative;margin:6px 0 4px;padding:10px 8px 8px;
+  background:#EFE2BC;border:3px solid var(--ink);
+  box-shadow:inset 0 6px 0 #D9C28C, inset 0 -6px 0 #D9C28C, 0 3px 0 rgba(0,0,0,.25);
+  background-image:repeating-linear-gradient(0deg, rgba(122,82,48,.05) 0 2px, transparent 2px 6px);
+}
+.camp-scroll::before,.camp-scroll::after{content:'';position:absolute;top:-7px;bottom:-7px;width:10px;background:#A0703F;border:3px solid var(--ink);}
+.camp-scroll::before{left:-9px;} .camp-scroll::after{right:-9px;}
+.camp-road{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 0;}
+.camp-link{flex:0 0 14px;height:4px;background:repeating-linear-gradient(90deg,#7A5230 0 4px,transparent 4px 7px);margin-top:-30px;}
+.camp-node{
+  font-family:'VT323',monospace;color:var(--ink);background:none;border:none;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;width:78px;padding:2px 0;line-height:1.05;
+}
+.camp-node:hover .camp-med{filter:brightness(1.12);transform:translateY(-1px);}
+.camp-node .cn-ord{font-size:14px;color:#5C4A2E;text-transform:uppercase;letter-spacing:1px;}
+.camp-med{
+  position:relative;display:block;width:56px;height:56px;margin:2px 0;
+  background:#2B2640;border:3px solid var(--ink);
+  clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%);
+  box-shadow:inset 0 0 0 3px #B7842B;
+}
+.camp-med canvas{position:absolute;left:4px;top:4px;width:48px;height:48px;image-rendering:pixelated;}
+.camp-node .cn-seal{position:absolute;right:3px;bottom:0;color:var(--gold);font-size:22px;text-shadow:1px 1px 0 var(--ink);}
+.camp-node .cn-name{font-size:17px;font-weight:bold;}
+.camp-node .cn-when{font-size:14px;color:#5C4A2E;}
+.camp-node .cn-st{font-size:14px;margin-top:1px;padding:0 3px 1px;background:#C9B27D;border:2px solid var(--ink);max-width:78px;}
+.camp-node.st-won .camp-med{background:#5C4226;box-shadow:inset 0 0 0 3px var(--gold);}
+.camp-node.st-won .cn-st{background:var(--gold);}
+.camp-node.st-open .camp-med{background:#1F4F4C;box-shadow:inset 0 0 0 3px var(--turq);animation:campmed 1s ease-in-out infinite;}
+.camp-node.st-open .cn-st{background:var(--turq);color:#10240E;}
+.camp-node.st-rest .cn-st{background:#C0563C;color:#FFF1DC;}
+.camp-node.st-soon .camp-med{background:#39425F;}
+.camp-node.st-sealed .camp-med canvas{opacity:.55;filter:saturate(.4);}
+.camp-node.st-missed .camp-med canvas{opacity:.35;filter:grayscale(1);}
+.camp-node.st-missed .cn-st{background:#8A7A64;color:#F6ECC9;}
+@keyframes campmed{50%{box-shadow:inset 0 0 0 3px #9FE2DD;}}
+
+.camp-invite{padding:3px 8px 4px;border:2px solid var(--ink);background:#DCC994;margin:2px 0 6px;}
+.camp-invite.ok{background:#C9E0B8;}
+.camp-lampsrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.camp-lampsrow canvas{width:240px;height:84px;image-rendering:pixelated;border:3px solid var(--ink);flex:none;}
+.camp-tally{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:16px;color:#3E2F1C;}
+.camp-tally span{white-space:nowrap;}
+.camp-relics{display:flex;flex-wrap:wrap;gap:6px;}
+.camp-relic{display:flex;gap:6px;align-items:center;width:calc(50% - 3px);min-width:240px;flex:1 1 240px;
+  border:2px solid var(--ink);background:#DCC994;padding:3px 6px;line-height:1.1;}
+.camp-relic canvas{width:42px;height:45px;image-rendering:pixelated;flex:none;background:#BE9456;border:2px solid #7A5230;}
+.camp-vowbox{border:2px solid var(--ink);background:#E3D7AE;padding:4px 8px;}
+.camp-prog{height:10px;border:2px solid var(--ink);background:#B89B5E;margin:3px 0;}
+.camp-prog i{display:block;height:100%;background:var(--green);}
+.camp-fk{margin-top:3px;}
+
+/* ---- the khan scroll (modal) ---- */
+/* the decision buttons are first in the DOM but shown last, under the party picker */
+.khanscroll{display:flex;flex-direction:column;}
+.khanscroll > .ks-block{order:9;}
+.khanscroll > .ks-go{order:10;}
+#modal .khanscroll h2{font-size:26px;}
+.khanscroll h3{font-size:21px;margin:8px 0 3px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;gap:8px;}
+.ks-head{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;}
+.ks-port{flex:none;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #B7842B, 0 3px 0 rgba(0,0,0,.3);line-height:0;}
+.ks-port canvas{width:192px;height:160px;image-rendering:pixelated;display:block;}
+.ks-port.st-missed canvas{filter:grayscale(.8);}
+.ks-leg{flex:1;min-width:220px;font-size:18px;}
+.ks-legend{font-style:italic;margin-bottom:4px;line-height:1.2;}
+.ks-status{display:inline-block;margin-top:4px;padding:0 6px 2px;border:2px solid var(--ink);background:#C9B27D;}
+.ks-status.st-open{background:var(--turq);color:#10240E;}
+.ks-status.st-won{background:var(--gold);}
+.ks-status.st-rest{background:#C0563C;color:#FFF1DC;}
+.ks-status.st-missed{background:#8A7A64;color:#F6ECC9;}
+.ks-tells{margin:2px 0 0 20px;font-size:18px;line-height:1.2;}
+.ks-tells li{margin-bottom:2px;}
+.ks-check{list-style:none;font-size:18px;line-height:1.2;}
+.ks-check li{padding:1px 4px;}
+.ks-check li b{display:inline-block;width:18px;text-align:center;}
+.ks-check li.ok b{color:#2F6A2A;} .ks-check li.no b{color:#9E1F1F;} .ks-check li.na b{color:#8A6A3A;}
+.ks-check li.no{color:#5C3A2E;}
+.ks-reck{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px;padding:3px 8px;border:2px solid var(--ink);background:#DCC994;font-size:18px;}
+.ks-bar{position:relative;flex:1;min-width:90px;height:12px;border:2px solid var(--ink);background:#B89B5E;}
+.ks-bar i{position:absolute;left:0;top:0;bottom:0;background:#8A6A3A;}
+.ks-bar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);}
+.ks-verdict{padding:0 6px 1px;border:2px solid var(--ink);}
+.ks-reck.v-grim .ks-bar i,.ks-reck.v-grim .ks-verdict{background:#C0563C;color:#FFF1DC;}
+.ks-reck.v-even .ks-bar i,.ks-reck.v-even .ks-verdict{background:#E3A23C;}
+.ks-reck.v-fav .ks-bar i,.ks-reck.v-fav .ks-verdict{background:#6FA065;}
+.ks-party{display:flex;flex-wrap:wrap;gap:5px;}
+.ks-party .pixbtn{text-align:left;}
+.ks-skins{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.ks-block{margin:6px 0 0;padding:2px 8px 3px;background:#E8C9A0;border:2px dashed #7A5230;font-size:18px;}
+.ks-go{margin-top:8px;}
+
+.pixbtn.red[data-a="campowlad"] .muted{color:#FBE3C8;}
+
+/* ---- Nowruz lamps on the ending card ---- */
+.camp-lamps{display:flex;flex-direction:column;align-items:center;gap:2px;margin:2px 0 8px;}
+.camp-lamps canvas{width:min(100%,400px);height:auto;aspect-ratio:160/56;image-rendering:pixelated;border:3px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.35);}
+#modal .camp-tally{margin:-2px 0 8px;}
+
+@media (max-width:700px){
+  .camp-node{width:66px;} .camp-med{width:46px;height:46px;} .camp-med canvas{left:3px;top:3px;width:40px;height:40px;}
+  .camp-link{flex-basis:6px;} .ks-port canvas{width:144px;height:120px;}
+  .camp-tumar h2 .muted{display:none;} #modal .khanscroll h2{font-size:22px;}
+  .camp-relic{width:100%;}
+}
