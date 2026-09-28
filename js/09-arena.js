@@ -569,9 +569,9 @@ function bakePit(){
 /* ---- the living crowd ---- */
 function drawSpectator(s,up,arms,dark){
   const x=Math.round(s.x), y=s.y, h=(dark?6:3)+up, top=y-h, sk=SKINS[s.skin];
-  const R=ramp(s.robe);
+  const R=s.R||(s.R=ramp(s.robe)), skD=s.skD||(s.skD=mixHex(sk,'#000000',0.3));
   px(x-2,top,5,h,R[2]); px(x-2,top,1,h,R[3]); px(x+2,top,1,h,R[1]);
-  px(x-1,top-3,3,3,sk); px(x+1,top-2,1,1,mixHex(sk,'#000000',0.3));
+  px(x-1,top-3,3,3,sk); px(x+1,top-2,1,1,skD);
   if(s.cap===1){ px(x-2,top-4,5,2,s.capCol); px(x-1,top-5,3,1,s.capCol); }
   else if(s.cap===2){ px(x-1,top-4,3,1,s.capCol); }
   else if(s.cap===3){ px(x-2,top-4,5,3,s.capCol); px(x-2,top-1,1,2,s.capCol); px(x+2,top-1,1,2,s.capCol); px(x-1,top-2,2,1,'#0c0808'); }
@@ -688,7 +688,8 @@ function drawArena(dt){
     if(th.kind==='petal') px(x,y,sp?2:1,sp?1:2,'#f08aa0'); else if(th.kind==='coin') px(x,y,sp?2:1,2,'#E3B93C'); else { px(x-1,y-1,3,3,'#6a7a2a'); px(x,y-1,1,1,'#8a9a3a'); } }
   if(fx.pit) lightPit(now); else drawFrontRow(F,now);
   /* ---- crisp layer: name tags, HP bars with a ghost drain, floating numbers ---- */
-  for(const c of F.all){ if(c.dead||c.noTag) continue;
+  const verdict=F.over && F.endT>250;
+  for(const c of F.all){ if(c.dead||c.noTag||verdict) continue;
     const ours=c.side==='L', hp=clamp(c.hp/c.maxhp,0,1), gh=clamp((c.ghost==null?c.hp:c.ghost)/c.maxhp,0,1), st=clamp(c.sta/100,0,1);
     FX.ui((D,X,Y,K)=>{ const w=Math.round(24*K), h=Math.max(2,Math.round(2.5*K)), x=X-Math.round(w/2), y=Y-Math.round(5*K), u=Math.max(1,Math.round(K/2));
       D.fillStyle='#120a08'; D.fillRect(x-u,y-u,w+2*u,h+2*u+u*2);
@@ -700,7 +701,7 @@ function drawArena(dt){
     txt(c.name.length>12?c.name.slice(0,11)+'.':c.name, c.x, c.y-41, {size:7, align:'center', col:ours?'#9ff3ea':'#ffb0b8', world:true, dy:-7});
   }
   for(const fl of F.floats){
-    const age=fl.life-fl.t, a=clamp(fl.t/(fl.life*0.35),0,1);
+    const age=clamp(fl.life-fl.t,0,fl.life), a=clamp(fl.t/(fl.life*0.35),0,1);
     let sc=age<140?0.4+age/140*0.95:age<260?1.35-(age-140)/120*0.35:1;
     const rise=16*(1-Math.pow(1-clamp(age/800,0,1),2)), size=fl.kind==='crit'?15:fl.kind==='dmg'?12:fl.kind==='shout'?8:9;
     if(fl.kind==='shout'){ sc=1; }
@@ -720,9 +721,10 @@ function drawArena(dt){
   if(plaque){ txt(label,12,15,{size:8,col:'#F6ECC9'});
     txt(F.cfg.type==='blood'?'BLOOD MATCH':'HONOR MATCH',12,21,{size:6,col:F.cfg.type==='blood'?'#FF7B6B':'#7DE0D2'}); }
   txt('CROWD',240-75+4,264,{size:8,col:'#F6ECC9'});
-  if(F.over && F.endT>250){
-    const u=clamp((F.endT-250)/260,0,1), w=Math.round(220*u), t=F.result?'VICTORY!':'DEFEAT';
-    hud(()=>{ px(240-w/2,112,w,30,'#1E1410'); px(240-w/2,114,w,26,F.result?'#5a3a08':'#3a0a10'); px(240-w/2,114,w,1,F.result?'#E3B93C':'#b8283c'); px(240-w/2,139,w,1,F.result?'#8C5A12':'#6a1018'); });
-    if(u>0.6) txt(t,240,134,{font:'ps',size:16,col:F.result?'#FFD86A':'#FF6B6B',align:'center',ow:1,shadow:'#05030a',sd:1.5});
+  if(verdict){
+    const u=clamp((F.endT-250)/260,0,1), w=Math.round(220*u), t=F.result?'VICTORY!':'DEFEAT', y0=98;
+    hud(()=>{ px(240-w/2,y0,w,30,'#1E1410'); px(240-w/2,y0+2,w,26,F.result?'#5a3a08':'#3a0a10'); px(240-w/2,y0+2,w,1,F.result?'#E3B93C':'#b8283c'); px(240-w/2,y0+27,w,1,F.result?'#8C5A12':'#6a1018');
+      if(u>=1){ for(const s of [-1,1]){ const ex=240+s*(w/2+2); px(ex-(s<0?6:0),y0+4,6,22,'#1E1410'); px(ex-(s<0?5:1),y0+6,4,18,F.result?'#8C5A12':'#6a1018'); } } });
+    if(u>0.6) txt(t,240,y0+22,{font:'ps',size:16,col:F.result?'#FFD86A':'#FF6B6B',align:'center',ow:1,shadow:'#05030a',sd:1.5});
   }
 }

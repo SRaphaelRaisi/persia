@@ -29,10 +29,14 @@ function fitDisplay(force){
   if(!force && now-VIEW.lastCheck<300) return;
   VIEW.lastCheck=now;
   const dpr=window.devicePixelRatio||1, iw=window.innerWidth||1024, ih=window.innerHeight||768;
-  const key=iw+'x'+ih+'@'+dpr;
+  // room for the top & bottom bars: measured while they are shown, remembered while they are hidden (title)
+  const tb=$('topbar'), bb=$('bottombar');
+  if(tb && bb && !tb.hidden && !bb.hidden){ const h=(tb.offsetHeight||0)+(bb.offsetHeight||0)+22; if(h>60) VIEW.bars=Math.ceil(h/4)*4; }
+  const bars=VIEW.bars||150;
+  const key=iw+'x'+ih+'@'+dpr+'/'+bars;
   if(!force && key===VIEW.key) return;
   VIEW.key=key;
-  const availW=Math.max(LW, iw-22), availH=Math.max(LH, ih-22-150);     // room for the top & bottom bars
+  const availW=Math.max(160, iw-22), availH=Math.max(90, ih-22-bars);
   const dev=Math.min(availW, availH*LW/LH)*dpr;
   let K=Math.floor(dev/LW), int=true;
   if(K<1 || K*LW<dev*0.86){ K=dev/LW; int=false; }
@@ -41,7 +45,8 @@ function fitDisplay(force){
   if(cv.width!==bw) cv.width=bw;
   if(cv.height!==bh) cv.height=bh;
   cv.style.width=VIEW.cssW+'px'; cv.style.height=VIEW.cssH+'px';
-  const game=$('game'); if(game) game.style.width=Math.round(Math.max(VIEW.cssW, Math.min(availW,760))+6)+'px';
+  // #game (and so the bars) stays at least 1100px wide, so bar wrapping never feeds back into the canvas size
+  const game=$('game'); if(game) game.style.width=Math.round(Math.max(VIEW.cssW+6, Math.min(availW+6,1100)))+'px';
   DCTX.imageSmoothingEnabled=false;
 }
 window.addEventListener('resize',()=>fitDisplay(true));
@@ -114,23 +119,27 @@ function textSprite(s,fp,font,col,ol,ow){
   if(TXC.size>420){ const k=TXC.keys().next().value; TXC.delete(k); }
   return c;
 }
+/* labels rendered before VT323 / Press Start 2P arrive would keep the fallback face: re-render once fonts load */
+try{ if(document.fonts){ const clear=()=>TXC.clear();
+  document.fonts.ready.then(clear); if(document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',clear);
+  if(document.fonts.load){ document.fonts.load('20px VT323').then(clear,()=>{}); document.fonts.load('16px "Press Start 2P"').then(clear,()=>{}); } } }catch(e){}
 function drawTextOp(D,s,X,Y,o,K){
   X+=(o.dx||0)*K; Y+=(o.dy||0)*K;                    // dx/dy: offsets in display units (not zoomed by the camera)
-  const font=o.font==='ps'?'ps':'vt', fp=fxFontPx((o.size||10),K,font);
+  // a "pop" scale is applied to the font size itself, so even animated text is rasterised crisply
+  const sc=clamp(o.scale||1,0.25,3), font=o.font==='ps'?'ps':'vt', fp=sc===1?fxFontPx((o.size||10),K,font):Math.max(6,Math.round((o.size||10)*K*sc));
   const ol=o.outline===false?'':(o.outline||'#1E1410'), ow=ol?Math.max(1,Math.round(K*(o.ow||0.5))):0;
   const c=textSprite(s,fp,font,o.col||'#F6ECC9',ol,ow);
-  const sc=o.scale||1, w=c.width*sc, h=c.height*sc;
-  let lx=X-(ow+1)*sc;
-  if(o.align==='center') lx=X-c.tw*sc/2; else if(o.align==='right') lx=X-(c.tw-ow-1)*sc;
-  let ty=Y-c.base*sc;
-  if(o.base==='middle') ty=Y-c.height*sc/2; else if(o.base==='top') ty=Y-(ow+1)*sc;
+  let lx=X-(ow+1);
+  if(o.align==='center') lx=X-c.tw/2; else if(o.align==='right') lx=X-(c.tw-ow-1);
+  let ty=Y-c.base;
+  if(o.base==='middle') ty=Y-c.height/2; else if(o.base==='top') ty=Y-(ow+1);
   D.setTransform(1,0,0,1,0,0);
-  D.globalAlpha=o.alpha==null?1:clamp(o.alpha,0,1);
-  D.imageSmoothingEnabled=sc!==1;
-  if(o.shadow){ const d=Math.max(1,Math.round(K*(o.sd||1))); const sc2=textSprite(s,fp,font,o.shadow===true?'#0a0608':o.shadow,'',0);
-    D.globalAlpha*=0.6; D.drawImage(sc2,Math.round(lx+ow*sc+d),Math.round(ty+ow*sc+d),sc2.width*sc,sc2.height*sc); D.globalAlpha=o.alpha==null?1:clamp(o.alpha,0,1); }
-  D.drawImage(c,Math.round(lx),Math.round(ty),Math.round(w),Math.round(h));
-  D.globalAlpha=1; D.imageSmoothingEnabled=false;
+  const a=o.alpha==null?1:clamp(o.alpha,0,1);
+  D.imageSmoothingEnabled=false;
+  if(o.shadow){ const d=Math.max(1,Math.round(K*(o.sd||1))); const c2=textSprite(s,fp,font,o.shadow===true?'#0a0608':o.shadow,'',0);
+    D.globalAlpha=a*0.6; D.drawImage(c2,Math.round(lx+ow+d),Math.round(ty+ow+d)); }
+  D.globalAlpha=a; D.drawImage(c,Math.round(lx),Math.round(ty));
+  D.globalAlpha=1;
 }
 function flushFX(){
   const D=DCTX, K=VIEW.K;
@@ -401,7 +410,7 @@ function paintFighter(x,y,o){
     const len=cls==='dotigh'?8:12, curve=cls==='dotigh'?1.6:2.4;
     // shamshir: the blade sweeps back toward the tip
     let prev=null;
-    for(let i=1;i<=len;i++){ const t=i/len, bx=h[0]+cx*i - px_*curve*t*t*(dir>0?1:1), by=h[1]+cy*i - py_*curve*t*t;
+    for(let i=1;i<=len;i++){ const t=i/len, bx=h[0]+cx*i - px_*curve*t*t, by=h[1]+cy*i - py_*curve*t*t;
       const X=Math.round(bx), Y=Math.round(by);
       if(prev && prev[0]===X && prev[1]===Y) continue; prev=[X,Y];
       D1(X,Y,i>len-2?R[3]:R[2]);
@@ -483,7 +492,8 @@ function paintFighter(x,y,o){
     else {
       const top=ht===2?2:3;
       for(let i=0;i<top;i++){ L(-1-i,hy-1-(top-i)+1,2+i*2,1,R[2]); }
-      L(-4,hy-1,8,2,R[2]); L(-5,hy+1,10,1,R[1]); L(-5,hy+2,10,1,R[2]); L(-4,hy-1,2,1,R[3]); D1(-3,hy,R[4]); L(-5,hy+1,1,2,R[3]);
+      L(-4,hy-1,8,2,R[2]); L(-5,hy+1,10,1,R[0]); L(-5,hy+2,10,1,R[2]); L(-4,hy-1,2,1,R[3]); D1(-3,hy,R[4]); D1(-2,hy-1,R[4]); L(-5,hy+2,1,1,R[3]);
+      for(let i=0;i<top;i++) D1(-1,hy-1-i,R[3]);                                                   // a polished ridge up to the spike
       D1(0,hy-top,R[3]); D1(0,hy-top-1,R[ht>=3?4:3]);                       // spike
       if(ht>=3){ // mail aventail over the nape and cheek
         for(let yy=hy+3;yy<=hy+8;yy++) for(let xx=-5;xx<=-2;xx++){ if(xx===-2&&yy>hy+6) continue; D1(xx,yy,((xx+yy)&1)?R[1]:R[3]); }

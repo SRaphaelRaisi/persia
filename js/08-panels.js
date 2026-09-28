@@ -42,7 +42,7 @@ const DOLLZONES=[
   {p:'chest',     r:[-6,-26,12,8]},
   {p:'shinR',     r:[0,-10,5,9]},
   {p:'shinL',     r:[-5,-10,5,9]},
-  {p:'weapon',    r:[5,-40,11,24]},
+  {p:'weapon',    r:[5,-46,12,30]},
   {p:'shield',    r:[-14,-25,10,12]}
 ];
 function drawDoll(f){

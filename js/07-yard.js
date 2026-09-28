@@ -185,9 +185,10 @@ function bakeGowd(cx,cy,rx,ry){
 const LIGHT=mkCanvas(LW,LH), LCTX=ctxOf(LIGHT);
 let LB=null;   // baked light sprites
 function bakeLightSprites(){
+  const GREY=Array.from({length:12},(_,i)=>{ const q=Math.round(Math.min(1,i/10)*255); return [q,q,q,255]; });
   LB={ lamp:bakeGlow(70,[255,176,96],6,0.85,0.8), fire:bakeGlow(52,[255,120,50],6,0.95,0.75), small:bakeGlow(22,[255,196,120],4,0.9,1),
     occ:bakeCanvas(LW,LH,(x,y)=>{ const ex=Math.abs(x-240)/240, top=y<90?(1-y/90)*0.35:0, v=1-0.38*Math.pow(ex,2.2)-top-(y>230?(y-230)/40*0.12:0);
-      const q=Math.floor(clamp(v,0,1)*10+BAYER4[(y&3)*4+(x&3)]/16)/10*255; return [q,q,q,255]; }),
+      return GREY[Math.floor(clamp(v,0,1)*10+BAYER4[(y&3)*4+(x&3)]/16)]; }),
     shaft:bakeCanvas(150,190,(x,y)=>{ const hw=10+y*0.33, dx=Math.abs(x-75); if(dx>hw) return null;
       const v=Math.pow(1-dx/hw,0.8)*(0.55+0.45*(1-y/190)), q=Math.floor(v*6+BAYER4[(y&3)*4+(x&3)]/16)/6; return q>0?[255,238,200,Math.round(q*255)]:null; }),
     spot:bakeGlow(56,[255,236,196],5,0.9,0.28) };
@@ -289,10 +290,13 @@ function drawBuildings(){
     if(b.id==='sardamB'){ // the zang bell on its chain
       const bx=b.x+b.w-14; px(bx+2,100,1,10,'#3A2415'); px(bx,110,5,4,HP.gold[2]); px(bx-1,113,7,1,HP.gold[3]); px(bx+2,114,1,1,HP.gold[1]); }
   }
-  // station plaques (crisp labels)
-  for(const b of BUILDINGS){ const cx=b.x+b.w/2, lab=STNAME[b.id], w=Math.max(20,Math.round(FX.measure(lab,8))+8);
-    px(Math.round(cx-w/2),150,w,7,HP.ink); px(Math.round(cx-w/2)+1,150,w-2,1,HP.gold[2]);
-    txt(lab,cx,156,{size:8,align:'center',col:'#F6ECC9',outline:false,world:true}); }
+  // station plaques (crisp labels); the hovered station's arch lights up
+  for(const b of BUILDINGS){ const cx=b.x+b.w/2, lab=STNAME[b.id], w=Math.max(20,Math.round(FX.measure(lab,8))+8), hot=RT.hoverB===b.id&&!RT.drag;
+    if(hot){ const x0=b.x, x1=b.x+b.w-1, top=b.y-2, spring=b.y+10, col=Math.floor(now/250)%2?HP.gold[4]:HP.gold[3];
+      for(let x=x0;x<=x1;x++){ const u=(x-x0)/(b.w-1)*2-1; px(x,Math.round(spring-(spring-top)*archH(u))-1,1,1,col); }
+      px(x0-1,spring,1,150-spring,col); px(x1+1,spring,1,150-spring,col); }
+    px(Math.round(cx-w/2),150,w,7,hot?'#5a3a08':HP.ink); px(Math.round(cx-w/2)+1,150,w-2,1,HP.gold[2]);
+    txt(lab,cx,156,{size:8,align:'center',col:hot?'#FFF1A8':'#F6ECC9',outline:false,world:true}); }
 }
 function drawSeasonDecor(t,now){
   const s=seasonIdx();
@@ -325,7 +329,7 @@ function updateLudusFx(dt){
 }
 function drawLudusFx(){
   for(const p of (RT.ludusParts||[])){ CTX.globalAlpha=clamp(p.t/(p.life||400),0,1); px(p.x,p.y,p.s||1,p.s||1,p.col); } CTX.globalAlpha=1;
-  for(const fx of RT.ludusFx){ const age=1300-fx.t, a=clamp(fx.t/450,0,1), sc=age<140?0.5+age/140*0.7:(age<260?1.2-(age-140)/120*0.2:1);
+  for(const fx of RT.ludusFx){ const age=clamp(1300-fx.t,0,1300), a=clamp(fx.t/450,0,1), sc=age<140?0.5+age/140*0.7:(age<260?1.2-(age-140)/120*0.2:1);
     txt(fx.txt,fx.x,fx.y,{size:10,align:'center',col:fx.col,alpha:a,scale:sc,world:true}); }
 }
 function ludusBurst(x,y,kind){
@@ -393,7 +397,7 @@ function beatClock(){ const tempo=AU.tempo||82; const tt=AU.ctx?AU.ctx.currentTi
 /* the Ashpaz's rounds at meal times: kitchen → every post → kitchen, driven by the day clock */
 function ashpazRoute(t){
   const wins=[[0.2,0.34],[0.7,0.84]], w=wins.find(w=>t>=w[0]&&t<w[1]); if(!w) return null;
-  const pts=[[248,160]]; RT.sprites.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(sp=>{ const f=S.roster.find(x=>x.id===sp.fid); if(f&&f.post>=0) pts.push([POSTS[f.post].x+13,POSTS[f.post].y+2]); }); pts.push([248,160]);
+  const pts=[[262,160]]; RT.sprites.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(sp=>{ const f=S.roster.find(x=>x.id===sp.fid); if(f&&f.post>=0) pts.push([POSTS[f.post].x+13,POSTS[f.post].y+2]); }); pts.push([262,160]);
   let len=0; const seg=[]; for(let i=1;i<pts.length;i++){ const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); seg.push(d); len+=d; }
   let d=(t-w[0])/(w[1]-w[0])*len;
   for(let i=0;i<seg.length;i++){ if(d<=seg[i]){ const f=seg[i]?d/seg[i]:0; const a=pts[i], b=pts[i+1]; return {x:lerp(a[0],b[0],f), y:lerp(a[1],b[1],f), dir:b[0]>=a[0]?1:-1}; } d-=seg[i]; }
@@ -410,16 +414,17 @@ function drawSpritesLudus(){
     if(hit && (beat*2%1)<0.3){ px(dx-2,dy-3,1,1,'#FFF1A8'); px(dx+9,dy-2,1,1,'#FFF1A8'); }
   }
   if(S.staff.kaveh.hired){ const fb=BUILDINGS.find(b=>b.id==='forge'), kf=Math.floor(now/420)%2;
-    list.push({y:158,draw:()=>{ px(fb.x+14,153,12,3,'#3a3f4a'); px(fb.x+16,151,8,2,'#5a6479'); px(fb.x+16,151,8,1,'#96a1b4'); px(fb.x+18,156,4,2,'#2e1c0e');   // anvil
-      drawBig(fb.x+34,158,{skin:4,tunic:6,hair:0,beard:2,cls:'none',pose:'hammer',frame:kf,dir:-1,gear:{},apron:'#5a3a20'}); }});
-    if(kf && !RT.kavehHit){ RT.kavehHit=true; ludusBurst(fb.x+20,150,'spark'); } if(!kf) RT.kavehHit=false; }
+    const ax=fb.x+53;   // the anvil stands right of the FORGE plaque, Kaveh beyond it
+    list.push({y:160,draw:()=>{ px(ax-6,155,12,3,'#3a3f4a'); px(ax-4,153,8,2,'#5a6479'); px(ax-4,153,8,1,'#96a1b4'); px(ax-2,158,4,2,'#2e1c0e');
+      drawBig(ax+13,161,{skin:4,tunic:6,hair:0,beard:2,cls:'none',pose:'hammer',frame:kf,dir:-1,gear:{},apron:'#5a3a20'}); }});
+    if(kf && !RT.kavehHit){ RT.kavehHit=true; ludusBurst(ax,152,'spark'); } if(!kf) RT.kavehHit=false; }
   if(S.staff.ashpaz.hired){ const kb=BUILDINGS.find(b=>b.id==='kitchen'), rt=ashpazRoute(t);
-    const x=rt?rt.x:kb.x+40, y=rt?rt.y:157, dir=rt?rt.dir:-1;
+    const x=rt?rt.x:kb.x+50, y=rt?rt.y:160, dir=rt?rt.dir:-1;
     list.push({y,draw:()=>{ drawBig(x,y,{skin:2,tunic:1,hair:3,beard:0,cls:'none',pose:rt?'carry':'idle',frame:Math.floor(now/260),dir,gear:{},apron:'#E9E0CC',hat:'cap'});
       if(rt){ const hx=Math.round(x+dir*11); px(hx-4,y-24,8,5,'#8a4a2a'); px(hx-5,y-25,10,2,'#b8703a'); const k=Math.floor(now/200)%3; px(hx-1+k-1,y-28-k,2,2,'rgba(240,236,226,.45)'); } }}); }
   if(S.staff.hakim.hired){ const hb=BUILDINGS.find(b=>b.id==='hakim');
     const hurt=RT.sprites.map(sp=>({sp,f:S.roster.find(x=>x.id===sp.fid)})).find(o=>o.f&&(o.f.wound>0));
-    const tx=hurt?hurt.sp.x-14:hb.x+16, ty=hurt?hurt.sp.y+1:157;
+    const tx=hurt?hurt.sp.x-14:hb.x+48, ty=hurt?hurt.sp.y+1:160;
     const hp=RT.hakimPos||(RT.hakimPos={x:tx,y:ty}); const d=Math.hypot(tx-hp.x,ty-hp.y);
     if(d>1){ const sp=Math.min(d,0.03*16); hp.x+=(tx-hp.x)/d*sp; hp.y+=(ty-hp.y)/d*sp; }
     const at=d<3;
@@ -462,13 +467,13 @@ function fighterAt(p){
 }
 cv.addEventListener('mousemove',e=>{
   const p=canvasPos(e); RT.mx=p.x; RT.my=p.y;
-  if(RT.mode!=='ludus'){ $('hoverlabel').style.display='none'; return; }
+  if(RT.mode!=='ludus'){ $('hoverlabel').style.display='none'; RT.hoverB=null; return; }
   if(RT.press && !RT.drag && dist(p,RT.press)>8){ RT.drag={fid:RT.press.fid}; }
-  let label='', fid=null;
+  let label='', fid=null, bid=null;
   const f=fighterAt(p);
   if(f){ label=`${f.name} — ${f.wound>0?'wounded ('+f.wound+'d)':({zur:'training strength',tab:'training endurance',charkh:'training speed',fan:'sparring',rest:'resting',idle:'idle'})[f.training]}`; fid=f.id; }
-  else for(const b of BUILDINGS){ if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){ label=b.label; } }
-  RT.hoverFid=fid;
+  else for(const b of BUILDINGS){ if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){ label=b.label; bid=b.id; } }
+  RT.hoverFid=fid; RT.hoverB=bid;
   const hl=$('hoverlabel');
   if(label&&!RT.drag){ hl.textContent=label; hl.style.display='block';
     const st=$('stage'), r=(st||cv).getBoundingClientRect();
@@ -476,6 +481,7 @@ cv.addEventListener('mousemove',e=>{
     cv.style.cursor='pointer';
   } else { hl.style.display='none'; cv.style.cursor=RT.drag?'grabbing':'default'; }
 });
+cv.addEventListener('mouseleave',()=>{ RT.hoverB=null; RT.hoverFid=null; $('hoverlabel').style.display='none'; });
 cv.addEventListener('mousedown',e=>{
   AU.init();
   if(RT.mode!=='ludus'||RT.modal||RT.panel) return;

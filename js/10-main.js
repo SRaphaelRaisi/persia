@@ -291,7 +291,7 @@ document.addEventListener('keydown',e=>{
 /* ---- main loop ---- */
 let frameErrs=0;
 function frame(ts){
-  const dt=Math.min(50, ts-(RT.lastTs||ts)); RT.lastTs=ts;
+  const dt=clamp(ts-(RT.lastTs||ts),0,50); RT.lastTs=ts;          // never negative (clock hiccups), never huge (tab switches)
   try{
     setCtx(WCTX); RT.camView=null;
     if(RT.mode==='ludus'&&S&&!S.ending){
@@ -414,16 +414,16 @@ function drawTitleScene(ts){
   const beat=Math.floor(now/(60000/56)*2)%2;
   pxEllipse(240,58,4,2,beat?'#FFD27A':'#E3A04A'); px(229,152,22,20,beat?'#8a4a22':'#7a3e1c'); px(233,156,14,16,beat?'#c46a2a':'#a8561f');
   // braziers
-  for(const bx of [150,330]){ const fl=Math.floor(now/110+bx)%3;
+  for(const bx of [104,376]){ const fl=Math.floor(now/110+bx)%3;
     px(bx-5,196,10,3,'#5a3a20'); px(bx-1,199,2,20,'#3a2415'); px(bx-4,218,8,2,'#3a2415');
     px(bx-4,190-fl,8,6+fl,'#E3742C'); px(bx-2,188-fl,4,5,'#F6C24A'); px(bx-1,186-fl,2,3,'#FFF1C0');
     CTX.globalCompositeOperation='lighter'; if(!LB) bakeLightSprites(); CTX.globalAlpha=0.55+0.1*fl; CTX.drawImage(LB.fire,bx-52,190-39); CTX.globalAlpha=1; CTX.globalCompositeOperation='source-over'; }
   const f=(now/340|0)%2;
-  drawBig(62,246,{skin:2,tunic:1,hair:0,beard:2,cls:'none',gear:{},pose:'trainZur',frame:f,dir:1,rank:3});
-  drawBig(108,250,{skin:4,tunic:0,hair:1,beard:1,cls:'pahlevan',gear:{helmet:3,chest:3,shoulderR:3,shoulderL:3,shinR:2,shinL:2,weapon:3,shield:3},pose:f?'attack':'windup',frame:f,dir:1,rank:2});
-  drawBig(376,250,{skin:1,tunic:3,hair:2,beard:2,cls:'dotigh',gear:{helmet:2,chest:2,shoulderR:2,shoulderL:2,shinR:2,shinL:2,weapon:2,shield:0},pose:f?'block':'idle',frame:f,dir:-1,rank:1});
-  drawBig(424,246,{skin:3,tunic:6,hair:1,beard:2,cls:'none',pose:'drum',frame:beat,dir:-1,gear:{},robe:'#3a5a3a',hat:'turban',hairCol:'#b8b0a4',rank:4});
-  px(404,232,8,2,'#E8D9B0'); px(404,234,8,4,'#8E6538'); px(405,238,6,2,'#6E4A2A'); px(406,240,4,3,'#8E6538');
+  drawBig(30,246,{skin:2,tunic:1,hair:0,beard:2,cls:'none',gear:{},pose:'trainZur',frame:f,dir:1,rank:3});
+  drawBig(64,250,{skin:4,tunic:0,hair:1,beard:1,cls:'pahlevan',gear:{helmet:3,chest:3,shoulderR:3,shoulderL:3,shinR:2,shinL:2,weapon:3,shield:3},pose:f?'attack':'windup',frame:f,dir:1,rank:2});
+  drawBig(416,250,{skin:1,tunic:3,hair:2,beard:2,cls:'dotigh',gear:{helmet:2,chest:2,shoulderR:2,shoulderL:2,shinR:2,shinL:2,weapon:2,shield:0},pose:f?'block':'idle',frame:f,dir:-1,rank:1});
+  drawBig(456,246,{skin:3,tunic:6,hair:1,beard:2,cls:'none',pose:'drum',frame:beat,dir:-1,gear:{},robe:'#3a5a3a',hat:'turban',hairCol:'#b8b0a4',rank:4});
+  px(436,232,8,2,'#E8D9B0'); px(436,234,8,4,'#8E6538'); px(437,238,6,2,'#6E4A2A'); px(438,240,4,3,'#8E6538');
   // title, crisp
   hud(()=>{ px(150,98,180,1,HP.gold[2]); px(150,99,180,1,HP.gold[1]); px(236,96,8,5,HP.gold[3]); px(238,95,4,7,HP.gold[3]); px(239,97,2,3,TURQ[2]); });
   txt('PERSIA',240,84,{font:'ps',size:28,col:'#E3B93C',outline:'#1E1410',ow:1.5,shadow:'#05030a',sd:2,align:'center'});
