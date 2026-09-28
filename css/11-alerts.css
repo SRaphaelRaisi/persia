@@ -1,1 +1,170 @@
-/* 11-alerts styles — see docs/ARCHITECTURE.md */
+/* 11-alerts — alert stack, letters (farmans), omen strip, summons, journal, whispers, modal queue badge.
+   All crisp DOM text (VT323) over the pixel hall; only the alert rows and icons take clicks. */
+:root{ --al-crit:#E0492F; --al-warn:#E3B93C; --al-info:#2FA7A0; --al-good:#6FA065; }
+
+/* ---------- the alert stack (top-right of the hall) ---------- */
+#alertstack{
+  position:absolute; top:8px; right:8px; z-index:8;
+  display:flex; flex-direction:column; align-items:flex-end; gap:4px;
+  max-width:min(46%,340px); pointer-events:none; line-height:1.1;
+  font-family:'VT323',monospace;
+}
+.al-rows{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; max-width:100%; }
+.al-row{
+  --al-c:var(--al-info);
+  position:relative; pointer-events:auto; cursor:pointer; max-width:100%;
+  display:flex; align-items:center; gap:5px;
+  padding:1px 7px 2px 4px; font-size:18px; white-space:nowrap; color:#F6ECC9;
+  background:rgba(30,20,16,.9); border:2px solid #1E1410; border-left:5px solid var(--al-c);
+  box-shadow:inset 1px 1px 0 rgba(246,236,201,.16), inset -1px -1px 0 rgba(0,0,0,.35), 0 2px 0 rgba(0,0,0,.45);
+  text-shadow:1px 1px 0 #000;
+}
+.al-row .al-ic{ flex:none; display:block; width:20px; height:20px; padding:1px; background:#D9C28C;
+  box-shadow:inset -1px -1px 0 #B89B5E, inset 1px 1px 0 #F6ECC9, 0 0 0 1px #000; }
+.al-row .al-ic .al-svg{ width:18px; height:18px; display:block; }
+.al-row.crit .al-ic{ background:#F0D2C4; }
+.al-row .al-lbl{ overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.al-row .al-n{ flex:none; background:var(--al-c); color:#1E1410; font-size:15px; line-height:15px; padding:0 4px 1px; min-width:16px; text-align:center; text-shadow:none; }
+.al-row:hover{ filter:brightness(1.2); transform:translateX(-2px); }
+.al-row:active{ transform:translateX(-1px) translateY(1px); }
+.al-row.warn{ --al-c:var(--al-warn); }
+.al-row.info{ --al-c:var(--al-info); background:rgba(28,26,36,.84); color:#E8D9B0; font-size:17px; }
+.al-row.crit{ --al-c:var(--al-crit); background:linear-gradient(90deg,rgba(120,20,14,.95),rgba(46,14,12,.93)); color:#FFF1DC; }
+.al-row.crit::after{ content:''; position:absolute; inset:0; pointer-events:none; background:rgba(224,73,47,.28); animation:alPulse 1.6s ease-in-out infinite; }
+.al-row.more{ --al-c:#8a7a5a; background:rgba(30,20,16,.75); color:#CFC39D; font-size:16px; }
+.al-row.al-gone{ opacity:.55; }
+.al-row.al-in{ animation:alIn .5s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes alIn{ 0%{ transform:translateX(22px); opacity:0; } 55%{ transform:translateX(-4px); opacity:1; } 100%{ transform:none; } }
+@keyframes alPulse{ 0%,100%{ opacity:.1; } 50%{ opacity:.75; } }
+
+/* letters (farmans): scrolls under the alerts, sealed in their tier's colour */
+.al-letters{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:3px; max-width:196px; }
+.al-letter{
+  position:relative; pointer-events:auto; cursor:pointer; width:30px; height:30px;
+  display:flex; align-items:center; justify-content:center;
+  background:#D9C28C; border:2px solid #1E1410;
+  box-shadow:inset -2px -2px 0 #B89B5E, inset 2px 2px 0 #F6ECC9, 0 2px 0 rgba(0,0,0,.45);
+}
+.al-letter .al-lsc .al-svg{ width:18px; height:22px; display:block; }
+.al-letter .al-lbi{ position:absolute; left:-3px; bottom:-3px; width:13px; height:13px; background:#1E1410; padding:1px; }
+.al-letter .al-lbi .al-svg{ width:11px; height:11px; display:block; }
+.al-letter.unread::after{ content:''; position:absolute; top:-3px; right:-3px; width:7px; height:7px; background:var(--al-warn); border:2px solid #1E1410; }
+.al-letter.unread.crit::after{ background:var(--al-crit); animation:alPulse 1.2s ease-in-out infinite; }
+.al-letter.unread.good::after{ background:var(--al-good); }
+.al-letter.read{ background:#C9B27D; filter:saturate(.75); }
+.al-letter:hover{ filter:brightness(1.12); transform:translateY(-1px); }
+.al-letter.al-in{ animation:alDrop .55s cubic-bezier(.2,.9,.3,1.25); }
+@keyframes alDrop{ 0%{ transform:translateY(-16px) rotate(-8deg); opacity:0; } 60%{ transform:translateY(2px) rotate(2deg); opacity:1; } 100%{ transform:none; } }
+
+/* a panel is open: fold the stack to icons along the right edge so it never sits on the panel */
+#alertstack.al-compact{ max-width:none; }
+#alertstack.al-compact .al-lbl{ display:none; }
+#alertstack.al-compact .al-row{ padding:1px 3px 2px 2px; }
+#alertstack.al-compact .al-letters{ flex-direction:column; max-width:34px; }
+
+/* ---------- the shared tooltip ---------- */
+#altip{
+  position:fixed; z-index:75; pointer-events:none; display:none; left:0; top:0;
+  max-width:300px; padding:6px 9px 7px; color:#1E1410;
+  background:#E8D9B0; border:3px solid #1E1410;
+  box-shadow:inset -2px -2px 0 #B89B5E, inset 2px 2px 0 #F6ECC9, 0 4px 0 rgba(0,0,0,.45);
+  font:17px/1.18 'VT323',monospace;
+}
+#altip.on{ display:block; }
+#altip .h{ display:flex; align-items:center; gap:5px; font-size:20px; border-bottom:2px solid #1E1410; margin-bottom:3px; padding-bottom:1px; }
+#altip .h .al-svg{ width:16px; height:16px; flex:none; }
+#altip .h.crit{ color:#9E1F1F; } #altip .h.warn{ color:#7A5212; } #altip .h.good{ color:#3F7044; }
+#altip .f{ margin:2px 0; }
+#altip .f .al-svg{ width:13px; height:13px; vertical-align:-2px; }
+#altip .x{ margin:4px 0 2px; color:#2B4C8C; }
+#altip .m{ margin-top:5px; color:#5C4A2E; font-style:italic; }
+#altip .k{ margin-top:4px; font-size:15px; color:#7A6240; border-top:1px dashed #B89B5E; padding-top:2px; }
+#altip .muted{ font-size:inherit; }
+
+/* ---------- the omen strip: seven days foretold, under the top bar ---------- */
+#omenstrip{
+  display:flex; align-items:center; gap:6px; margin:-2px 0 6px; padding:3px 6px;
+  background:#241C2E; color:#E8D9B0; border:3px solid #1E1410;
+  box-shadow:inset 2px 2px 0 #3B3149, inset -2px -2px 0 #15101C, 0 3px 0 rgba(0,0,0,.4);
+  font-family:'VT323',monospace; line-height:1;
+}
+#omenstrip.al-dim{ opacity:.55; pointer-events:none; }
+.al-omens{ display:flex; gap:3px; flex:none; }
+.al-omen{
+  position:relative; width:50px; height:26px; padding:0 3px 0 4px; cursor:default;
+  display:flex; align-items:center; justify-content:space-between; gap:1px;
+  background:#D9C28C; color:#1E1410; border:2px solid #1E1410; font-size:17px;
+  box-shadow:inset -2px -2px 0 #B89B5E, inset 2px 2px 0 #EFE3BF;
+}
+.al-omen .al-od{ min-width:15px; }
+.al-omen .al-oi{ display:flex; gap:1px; }
+.al-omen .al-oi .al-svg{ width:14px; height:14px; display:block; }
+.al-omen.has{ cursor:pointer; }
+.al-omen.has:hover{ filter:brightness(1.1); transform:translateY(-1px); }
+.al-omen.today{ background:#E3B93C; box-shadow:inset -2px -2px 0 #B7842B, inset 2px 2px 0 #F6E27A; }
+.al-omen.today::before{ content:''; position:absolute; left:50%; top:-5px; margin-left:-3px; border:3px solid transparent; border-top-color:#E3B93C; border-bottom:0; }
+.al-omen.rain::after{ content:''; position:absolute; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(112deg,transparent 0 6px,rgba(43,76,140,.3) 6px 7px); }
+.al-omen.khan{ border-color:#9E1F1F; box-shadow:inset 0 0 0 2px #C0392B; }
+.al-omen.bad .al-od{ color:#9E1F1F; }
+.al-omen.off{ opacity:.3; }
+.al-whisper{ flex:1; min-width:0; font-size:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#CFC39D; padding:0 4px; cursor:default; }
+.al-whisper b{ color:#F6ECC9; font-weight:normal; }
+.al-whisper .p{ color:#9FE2A0; } .al-whisper .n{ color:#FF9C8A; } .al-whisper .q{ color:#9a8f76; }
+.al-whisper.pos b{ color:#C9F2B8; } .al-whisper.neg b{ color:#FFC0B2; }
+.al-jbtn{ flex:none; }
+
+/* ---------- the summons: speed buttons give way to "Answer the summons" ---------- */
+#topbar .al-sumwrap{ display:inline-flex; align-items:center; gap:6px; }
+#topbar .al-summons{ background:#9E1F1F; color:#FFF1DC; box-shadow:inset -2px -2px 0 #5E1010, inset 2px 2px 0 #D0584A; animation:alSum 1.4s ease-in-out infinite; }
+#topbar.al-summoning .speedbtn{ display:none; }
+#topbar.al-summoning .al-sumwrap{ order:2; }
+#topbar.al-summoning [data-a="settings"]{ order:3; }
+@keyframes alSum{ 0%,100%{ filter:none; } 50%{ filter:brightness(1.3); } }
+
+/* ---------- letters & herald notices (modal) ---------- */
+#modal.al-lettermodal{ position:relative; max-width:540px; background:#EFE3BF;
+  background-image:repeating-linear-gradient(0deg,transparent 0 27px,rgba(184,155,94,.18) 27px 28px); }
+#modal.al-lettermodal h2{ padding-right:44px; }
+#modal .al-ltseal{ position:absolute; top:10px; right:12px; width:36px; height:36px; }
+#modal .al-ltseal .al-svg{ width:36px; height:36px; display:block; }
+#modal .al-ltkicker{ font-size:16px; color:#5C4A2E; letter-spacing:1px; text-transform:uppercase; margin-bottom:2px; padding-right:44px; }
+#modal.al-t-crit{ border-color:#7E1414; } #modal.al-t-crit .al-ltkicker{ color:#9E1F1F; }
+#modal.al-t-good .al-ltkicker{ color:#3F7044; }
+#modal .al-ltbtns{ margin-top:10px; }
+/* the modal queue's "+N waiting" tab */
+#modal .mq-badge{ float:right; margin:-6px -8px 4px 8px; background:#1E1410; color:#E3B93C; font-size:16px; padding:1px 7px 2px; }
+
+/* ---------- journal (Gate ▸ Journal) ---------- */
+.al-jfil{ display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
+.al-jfil .al-jc{ font-size:14px; opacity:.7; }
+.al-journal{ max-height:52vh; overflow-y:auto; border:2px solid #1E1410; background:#EFE3BF; padding:0 6px 4px; }
+.al-jday{ position:sticky; top:0; z-index:1; background:#EFE3BF; font-size:17px; color:#5C4A2E; border-bottom:2px solid #B89B5E; padding-top:5px; }
+.al-je{ display:flex; gap:6px; align-items:flex-start; font-size:18px; line-height:1.15; padding:2px 0 2px 5px; border-left:4px solid transparent; }
+.al-je .al-jic{ flex:none; padding-top:1px; }
+.al-je .al-jic .al-svg{ width:14px; height:14px; display:block; }
+.al-je.crit{ border-left-color:#C0392B; } .al-je.warn{ border-left-color:#E3B93C; } .al-je.good{ border-left-color:#6FA065; }
+.al-je.dawn{ color:#6B5A3C; font-size:16px; }
+
+/* ---------- settings ---------- */
+.al-set .al-setrow{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:4px 0; }
+.al-set .al-setrow > span:first-child{ min-width:250px; }
+.al-c-crit{ color:#9E1F1F; } .al-c-warn{ color:#9A6A10; }
+
+/* ---------- whispers (toast) ---------- */
+.toast.al-wh{ transition:opacity .4s; }
+.toast.al-wh.al-fade{ opacity:0; }
+.toast.al-t-crit{ border-color:var(--al-crit); } .toast.al-t-warn{ border-color:var(--al-warn); } .toast.al-t-good{ border-color:var(--al-good); } .toast.al-t-info{ border-color:var(--al-info); }
+
+@media (max-width:760px){
+  #alertstack{ max-width:58%; top:5px; right:5px; }
+  .al-row{ font-size:15px; } .al-row.info{ font-size:14px; }
+  .al-row .al-ic,.al-row .al-ic .al-svg{ width:14px; height:14px; }
+  .al-letter{ width:24px; height:24px; } .al-letter .al-lsc .al-svg{ width:14px; height:18px; }
+  .al-omen{ width:38px; font-size:15px; } .al-omen .al-oi .al-svg{ width:11px; height:11px; }
+  .al-whisper{ display:none; }
+  #omenstrip{ justify-content:space-between; }
+}
+@media (prefers-reduced-motion:reduce){
+  .al-row,.al-row.crit::after,.al-letter,.al-letter.unread::after,#topbar .al-summons{ animation:none !important; }
+}

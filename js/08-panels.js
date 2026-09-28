@@ -20,9 +20,88 @@ function openPanel(html){
   cv.classList.add('blur');
 }
 function closePanel(){ RT.panel=null; RT.panelFid=null; $('panelwrap').hidden=true; cv.classList.remove('blur'); syncBars(); Coach.notify('closePanel'); }
-function openModal(html){ RT.modal=true; $('modal').innerHTML=html; $('modalwrap').hidden=false; }
-function closeModal(){ RT.modal=null; $('modalwrap').hidden=true;
-  if(RT.queue.length){ const fn=RT.queue.shift(); fn(); } }
+/* ---- modals: one at a time, the rest wait in line (owner: alerts workstream) ----
+   openModal(html, opts) -> true if shown now, false if it was QUEUED behind the open one.
+     html : a string, or a function returning one (rendered fresh at the moment it is shown).
+     opts : { cls:'extra classes for #modal', onShow:(modalEl)=>{}, replace:true (drop the open one),
+              front:true (next in line), arena:true (may appear during a fight) }
+   A queued string is rendered at once into a detached holder, so code that wires the modal up
+   right after openModal() with $('id') still finds its own elements (a getElementById shim that
+   lasts until the next click/frame). New code should prefer opts.onShow.
+   closeModal() hides the open modal; the next in line appears once the current click has been
+   handled (at once outside a click) and never over a fight unless it was opened during one. */
+const ModalQueue={
+  items:[], clicks:0, pending:false, holders:[], shim:false, cls:'',
+  get length(){ return this.items.length; },
+  clear(){ this.items.length=0; this.pending=false; this.shimOff(); this.badge(); },
+  shimOn(holder){
+    this.holders.push(holder);
+    if(this.shim) return; this.shim=true;
+    const orig=Document.prototype.getElementById, hs=this.holders;
+    document.getElementById=function(id){
+      const sel='[id="'+String(id).replace(/["\\]/g,'\\$&')+'"]';
+      for(let i=hs.length-1;i>=0;i--){ const el=hs[i].querySelector(sel); if(el) return el; }
+      return orig.call(document,id);
+    };
+  },
+  shimOff(){ if(!this.shim) return; this.shim=false; this.holders.length=0; try{ delete document.getElementById; }catch(e){} },
+  badge(){
+    const m=$('modal'); if(!m) return;
+    let b=null; for(const c of m.children) if(c.classList.contains('mq-badge')) b=c;
+    const n=RT.modal?this.items.length:0;
+    if(!n){ if(b) b.remove(); return; }
+    if(!b){ b=document.createElement('div'); b.className='mq-badge'; m.insertBefore(b,m.firstChild); }
+    b.textContent='+'+n+' waiting';
+    b.title=n===1?'Another matter waits behind this one':n+' more matters wait behind this one';
+  },
+  show(item){
+    this.shimOff();
+    const m=$('modal'), o=item.opts||{};
+    if(this.cls) m.classList.remove(...this.cls.split(' ').filter(Boolean));
+    this.cls=o.cls?String(o.cls):''; if(this.cls) m.classList.add(...this.cls.split(' ').filter(Boolean));
+    if(item.holder){ m.innerHTML=''; while(item.holder.firstChild) m.appendChild(item.holder.firstChild); }
+    else m.innerHTML=String((typeof item.html==='function'?item.html():item.html)||'');
+    RT.modal=true; $('modalwrap').hidden=false; m.scrollTop=0;
+    this.badge();
+    if(o.onShow){ try{ o.onShow(m); }catch(e){ console.error('modal onShow:', e&&e.stack||e); } }
+  },
+  next(){
+    this.pending=false;
+    if(RT.modal) return false;
+    const i=this.items.findIndex(it=>RT.mode!=='arena'||it.arena);
+    if(i>=0){ this.show(this.items.splice(i,1)[0]); return true; }
+    if(RT.queue.length && RT.mode!=='arena'){ const fn=RT.queue.shift(); fn(); return true; }
+    return false;
+  },
+  tick(){ this.clicks=0; this.shimOff(); if(!RT.modal && (this.pending||this.items.length||RT.queue.length)) this.next(); }
+};
+function openModal(html, opts){
+  opts=opts||{};
+  const over=RT.mode==='ending'||RT.mode==='title';
+  if(over) ModalQueue.items.length=0;
+  if(RT.modal && !$('modalwrap').hidden && !opts.replace && !over){
+    const item={html:null, holder:null, opts, arena:RT.mode==='arena'||!!opts.arena};
+    if(typeof html==='function') item.html=html;
+    else { item.holder=document.createElement('div'); item.holder.innerHTML=String(html==null?'':html); ModalQueue.shimOn(item.holder); }
+    if(opts.front) ModalQueue.items.unshift(item); else ModalQueue.items.push(item);
+    ModalQueue.badge();
+    return false;
+  }
+  ModalQueue.show({html, opts});
+  return true;
+}
+function closeModal(){
+  ModalQueue.shimOff();
+  const m=$('modal');
+  RT.modal=null; $('modalwrap').hidden=true;
+  if(ModalQueue.cls){ m.classList.remove(...ModalQueue.cls.split(' ').filter(Boolean)); ModalQueue.cls=''; }
+  if(RT.mode==='ending'||RT.mode==='title'||!S) ModalQueue.items.length=0;
+  if(ModalQueue.clicks>0) ModalQueue.pending=true; else ModalQueue.next();
+}
+window.addEventListener('click',()=>{ ModalQueue.clicks++; ModalQueue.shimOff(); },true);
+window.addEventListener('click',()=>{ ModalQueue.clicks=Math.max(0,ModalQueue.clicks-1);
+  if(!ModalQueue.clicks && !RT.modal && (ModalQueue.pending||ModalQueue.items.length)) ModalQueue.next(); });
+HOOKS.frame.push(()=>ModalQueue.tick());
 function statRowHTML(lbl,val,cap,tip){
   const pct=clamp(val/20*100,0,100), cpct=cap?clamp(cap/20*100,0,100):null;
   return `<div class="statrow" title="${tip||''}"><span class="lbl">${lbl}</span>
