@@ -284,12 +284,7 @@ document.body.addEventListener('click',e=>{
     case 'paytax': Econ.payTax(); break;             // tax, arrears, the Sarraf's note — js/12-economy.js
     case 'defaulttax': Econ.deferTax(); break;       // arrears at 110%; unpaid next tax → a 3-day ultimatum
     case 'ev': closeModal(); resolveEvent(+el.dataset.i); break;
-    case 'aman': { const Ft=RT.fight; const c=Ft.aman; Ft.aman=null; closeModal();
-      if(v==='spare'){ c.yielded=true; S.mercies++; Ft.crowd=clamp(Ft.crowd+(Ft.crowd>55?10:-6),0,100);
-        fFloat(c.x,c.y-46,'SPARED','#9FE2A0'); log('Mercy shown in the arena. The city talks of it warmly.'); }
-      else if(v==='kill'){ c.dead=true; c.kneel=false; S.killsOrdered++; killFx(c);
-        Ft.crowd=clamp(Ft.crowd+(Ft.crowd>55?-8:9),0,100); log('No mercy. The crowd got its blood.'); }
-      else { c.yielded=true; fFloat(c.x,c.y-46,'yields'); } } break;
+    case 'aman': resolveAman(v); break;               // spare / kill (kill tracking, a Gentle Giant refuses) — js/09-arena.js
     case 'fightdone': closeModal();
       if(RT.fight&&RT.fight.cfg.kind==='finale'){
         const Ft=RT.fight;
@@ -312,6 +307,7 @@ document.body.addEventListener('input',e=>{
   if(el.dataset&&el.dataset.vol){ AU.vols[el.dataset.vol]=parseFloat(el.value); AU.apply(); }
 });
 document.addEventListener('keydown',e=>{
+  if(RT.mode==='arena' && arenaKey(e)) return;       // in the arena: 1/2/3 = fight speed 1×/2×/4×, Space pauses, R resolves (js/09-arena.js)
   if(RT.mode!=='ludus'||!S) return;
   if(e.key===' '&&!RT.panel&&!RT.modal){ e.preventDefault(); S.speed=S.speed===0?1:0; syncBars(); Coach.notify(S.speed===0?'pause':'resume'); }
   if(e.key==='1') {S.speed=1; syncBars(); Coach.notify('resume');}

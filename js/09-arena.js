@@ -77,21 +77,53 @@ function goPitFight(fid){
     woundChance: blood?null:B.econ.pitWound, hpFloor: blood?0:B.econ.honorHpFloor});
   RT.econPitMatch=null;
 }
+/* ---- the fight's own dice ----
+   Every gameplay roll in a bout (who blocks, dodges, crits, kneels, is roped or disarmed) comes from F.rng,
+   seeded from the house RNG (S.rng) when the bout begins, so the same save replays the same fight.
+   rnd() stays for purely visual randomness (blood spray, crowd, dust). */
+function mkFightRng(){
+  const seed=Math.floor(R()*4294967296)>>>0; let s=seed;
+  const f=()=>{ const r=mulberry(s); s=r.s; return r.v; };
+  f.seed=seed; return f;
+}
+function FR(){ if(RT._frng) return RT._frng(); const F=RT.fight; return F&&F.rng? F.rng() : rnd(); }   // _frng: the bout being built
+/* the name on a man's tag: the whole name if it fits, else the first name ("Kohzad", not "Kohzad of t.") */
+function arenaTag(name){
+  name=String(name||'');
+  const fits=s=>{ try{ return FX.measure? FX.measure(s,7)<=44 : s.length<=12; }catch(e){ return s.length<=12; } };
+  if(fits(name)) return name;
+  const art=/^(a|an|the)\s+/i.test(name);
+  let s=name.replace(/^(a|an|the)\s+/i,'').split(/,|\s+(?:of|from|the)\s+/i)[0].trim();
+  const w=s.split(/\s+/); s=art? w[w.length-1] : w[0];
+  s=s.charAt(0).toUpperCase()+s.slice(1);
+  return fits(s)? s : s.slice(0,10)+'.';
+}
+function isBossC(c){ return !!(c && (c.boss || (c.f && c.f.boss))); }
 /* ---- combatants ---- */
 function mkCombatant(f, side, i, n){
+  const tr=f.traits||[], T=B.traits||{};
   const c = {
-    f, side, name:f.name, cls:f.cls,
+    f, side, name:f.name, tag:arenaTag(f.name), cls:f.cls,
     x: side==='L'? 130-(i*30) : 350+(i*30), y: 185+(i*30) - (n>1?14:0),
     dir: side==='L'?1:-1,
     hp: side==='L'? f.hp : maxHp(f), maxhp: maxHp(f),
     sta: 100, wTier: f.gear.weapon, wcond: side==='L'? f.wcond : 100, armed:true, temp:null,
     armor: armorRed(f), shield: B.classes[f.cls].shield && true, shieldT: f.gear.shield,
-    state:'approach', cool: 700+rnd()*700, swingT:0, frame:0, ft:0,
-    throwT:0, kneel:false, dead:false, yielded:false, entangled:0, lassoT: 3000+rnd()*2500,
-    target:null, speed: 0.017+f.stats.charkh*0.0011,
-    dmgMul:(side==='L'&&S.blessings.includes('bahram')?1.15:1)*(f.traits.includes('hotblood')?1.18:1),
-    firstHit: side==='L'&&S.blessings.includes('atar')
+    state:'approach', cool: 700+FR()*700, swingT:0, frame:0, ft:0,
+    throwT:0, kneel:false, dead:false, yielded:false, entangled:0, lassoT: 3000+FR()*2500,
+    target:null, speed: 0.017+f.stats.charkh*0.0011, staMul:1,
+    dmgMul:(side==='L'&&S.blessings.includes('bahram')?1.15:1),
+    firstHit: side==='L'&&S.blessings.includes('atar'),
+    // traits the fight core honours (C.traits describes each one)
+    hot: tr.includes('hotblood'), proud: tr.includes('proud'), gentle: tr.includes('gentle'),
+    ironjaw: tr.includes('ironjaw'), lionheart: tr.includes('lionheart'), coward: tr.includes('coward')
   };
+  // Old Wound: some days the old pain slows him — rolled once per bout
+  if(tr.includes('oldwound') && FR()<(T.oldwoundChance||0.35)){ c.aches=true; const m=T.oldwoundMul||0.85; c.speed*=m; c.staMul*=m; }
+  // a seasoned rival's charms: a little more health and bite (genOppFighter sets f.oppEdge)
+  if(side==='R' && f.oppEdge && !f.boss){
+    const hp=Math.round(c.maxhp*(1+(f.oppEdge.hp||0))); c.hp+=hp-c.maxhp; c.maxhp=hp; c.dmgMul*=1+(f.oppEdge.dmg||0);
+    c.guardCh=clamp(f.oppEdge.guard||0,0,0.25); }                 // a warded arm-band: turns aside a share of landing blows
   runHooks('combatantInit', c, f, side);
   return c;
 }
@@ -110,12 +142,19 @@ function cReach(c){
 function beginFight(cfg){
   RT.mode='arena';
   closePanel();
-  const Ls=cfg.mine.map((f,i)=>mkCombatant(f,'L',i,cfg.mine.length));
-  const Rs=cfg.opps.map((f,i)=>mkCombatant(f,'R',i,cfg.opps.length));
+  const rng=mkFightRng();
+  let Ls, Rs;
+  RT._frng=rng;
+  try{
+    Ls=cfg.mine.map((f,i)=>mkCombatant(f,'L',i,cfg.mine.length));
+    Rs=cfg.opps.map((f,i)=>mkCombatant(f,'R',i,cfg.opps.length));
+  } finally { RT._frng=null; }
   RT.fight={
     cfg, all:[...Ls,...Rs], items:[], parts:[], stains:[], floats:[], ropes:[], pending:[],
-    t:0, over:false, slowmo:0, crowd:30, shoutT:1500, result:null, endT:0
+    t:0, over:false, slowmo:0, crowd:30, shoutT:1500, result:null, endT:0,
+    rng, seed:rng.seed, kills:[], paused:false
   };
+  for(const c of RT.fight.all) if(c.f && S && S.roster.includes(c.f)) c.f.idle=0;   // a bout is action: the proud stop sulking
   runHooks('fightStart', RT.fight);
   AU.music(RT.fight.music||'fight'); Crowd.ensure(); Crowd.set(.18); AU.sfx('roarup'); Rain.set(0); RT.rainWant=-1;
   syncBars();
@@ -147,10 +186,30 @@ function fFloat(x,y,txt,col,kind){
   const life=kind==='crit'?1300:kind==='shout'?1500:1100;
   F.floats.push({x,y,txt,col:col||FLOATCOL[kind]||'#F6ECC9',t:life,life,kind,vx:(rnd()*2-1)*0.006});
 }
-function enemiesOf(c){ return RT.fight.all.filter(o=>o.side!==c.side && !o.dead && !o.yielded); }
+// a man on his knees (begging aman) is no longer a target
+function enemiesOf(c){ return RT.fight.all.filter(o=>o.side!==c.side && !o.dead && !o.yielded && !o.kneel); }
+/* ---- arena speed (1× / 2× / 4×, pause) — the fight clock only; the frame, camera, music and crowd run in real time ---- */
+function fightSpeed(){
+  if(RT.fightSpeed==null){ const v=+Store.get('persia_fightspeed'); RT.fightSpeed=(B.fightSpeeds||[1,2,4]).includes(v)?v:1; }
+  return RT.fightSpeed;
+}
+function setFightSpeed(v){
+  if(!(B.fightSpeeds||[1,2,4]).includes(v)) return;
+  RT.fightSpeed=v; Store.set('persia_fightspeed', String(v));
+  const F=RT.fight; if(F) F.paused=false;
+}
+function toggleFightPause(){ const F=RT.fight; if(!F||F.over||RT.modal) return; F.paused=!F.paused; AU.sfx('click'); }
 function updateFight(dt){
   const F=RT.fight; if(!F) return;
   if(!F.fx) arenaFxInit(F);
+  if(F.paused) return;                                  // everything holds, the frame still draws
+  const n=F.resolving?1:fightSpeed();
+  for(let i=0;i<n;i++){                                 // 2× and 4× run whole extra steps: the same rules, only faster
+    fightStep(F,dt);
+    if(RT.fight!==F || RT.modal || F.aman || F.resultShown) break;
+  }
+}
+function fightStep(F,dt){
   if(F.stop>0){ F.stop=Math.max(0,F.stop-dt); fxTickFloats(F,dt); return; }   // hitstop: the world holds its breath
   const sim=dt*(F.slowmo>0?0.35:1);
   F.slowmo=Math.max(0,F.slowmo-dt);
@@ -175,41 +234,53 @@ function updateFight(dt){
     const due=F.pending.filter(h=>h.at<=F.t);
     if(due.length){ F.pending=F.pending.filter(h=>h.at>F.t); for(const h of due){ resolveHit(F,h.a,h.t,h.strikes); if(F.over) break; } }
   }
+  const rng=F.rng||rnd, TR=B.traits||{};
   for(const c of F.all){
     if(c.dead) continue;
     c.ft+=sim; if(c.ft>240){ c.ft=0; c.frame++; }
     if(c.kneel||c.yielded) continue;
-    if(c.entangled>0){ c.entangled-=sim; continue; }
+    // roped or stunned (c.entangled, from a lasso or a boss's blow): an Iron Jaw shakes it off twice as fast
+    if(c.entangled>0){ c.entangled-=sim*(c.ironjaw?1/((B.traits&&B.traits.ironjawMul)||0.5):1); continue; }
     if(firstHook('combatantAI', c, F, sim)) continue;   // e.g. bosses run their own behaviour
-    c.sta=clamp(c.sta + sim*0.006*(S.blessings.includes('rakhsh')&&c.side==='L'?2:1), 0, 100);
+    c.sta=clamp(c.sta + sim*0.006*(c.staMul||1)*(S.blessings.includes('rakhsh')&&c.side==='L'?2:1), 0, 100);
     c.cool-=sim;
+    // trait tells, once each: the old pain today, hot blood cooling
+    if(c.aches && !c._achesSaid && F.t>1900){ c._achesSaid=true; fFloat(c.x,c.y-50,'old wound aches','#FF9B7B','info'); }
+    if(c.hot && !c._hotSaid && F.t>(TR.hotWindow||10000)){ c._hotSaid=true; fFloat(c.x,c.y-50,'hot blood cools','#9FD7FF','info'); }
     const foes=enemiesOf(c);
     if(!foes.length) continue;
-    c.target=foes.reduce((a,b)=>dist(c,a||b)<dist(c,b)?a:b, c.target&&!c.target.dead&&!c.target.yielded?c.target:foes[0]);
+    c.target=foes.reduce((a,b)=>dist(c,a||b)<dist(c,b)?a:b, c.target&&foes.includes(c.target)?c.target:foes[0]);
     const T=c.target, d=dist(c,T);
     c.dir=T.x>c.x?1:-1;
-    const brave=c.f.traits.includes('lionheart'), craven=c.f.traits.includes('coward');
-    if(c.hp<c.maxhp*(craven?.3:.14) && !brave && c.state!=='flee' && c.state!=='pickup' && RC(.0035)){
+    // a badly hurt man may kneel and yield (per fight-clock second, so frame rate and arena speed don't change the odds)
+    if(c.hp<c.maxhp*(c.coward?.3:.14) && !c.lionheart && c.state!=='flee' && c.state!=='pickup'
+       && rng()<1-Math.pow(1-clamp((B.kneelPerSec||0.2)/duelPace(c,c.target),0,0.99), sim/1000)){
       c.kneel=true; AU.sfx('scream'); Crowd.burst();
       if(F.cfg.type==='blood'){ queueAman(c); } else { c.yielded=true; fFloat(c.x,c.y-44,'yields!'); }
       continue;
     }
-    // disarmed logic: recover own weapon, or flee and beg the crowd
+    // disarmed: recover his own blade, or flee and beg the crowd — a Lion-Heart never flees: he walks
+    // through the foe to his blade, or fights on with his fists
     if(!c.armed && !c.temp){
       const own=F.items.find(it=>it.owner===c&&!it.air);
       const foeNearOwn=own?foes.some(o=>dist(o,own)<36):true;
-      if(own && !foeNearOwn && c.state!=='pickup'){ c.state='pickup'; }
-      else if(c.state!=='pickup' || !own){
-        c.state='flee';
+      if(c.lionheart){ if(own && c.state!=='pickup') c.state='pickup'; }
+      else if(own && !foeNearOwn && c.state!=='pickup'){ c.state='pickup'; }
+      else if(c.state!=='pickup' || !own) c.state='flee';
+      if(c.state!=='pickup'){
         c.throwT+=sim;
         if(c.throwT>3300+(c.crowdAsked?2600:0)){ c.throwT=0; c.crowdAsked=true;
-          if(F.crowd>25||rnd()<.5){
-            const fromX=rnd()<.5?20+rnd()*80:380+rnd()*80;
-            const kind=rnd()<.35?'dagger':'club';
-            F.items.push({x:fromX,y:46,gy:190+rnd()*44,vx:(c.x-fromX)*0.00045,vy:-.04,air:true,kind,thrown:true});
+          if(F.crowd>25||rng()<.5){
+            const fromX=rng()<.5?20+rng()*80:380+rng()*80;
+            const kind=rng()<.35?'dagger':'club';
+            F.items.push({x:fromX,y:46,gy:190+rng()*44,vx:(c.x-fromX)*0.00045,vy:-.04,air:true,kind,thrown:true});
             fFloat(fromX,52,rndp(C.shouts.throwin),'#E3B93C'); AU.sfx('whoosh'); Crowd.burst();
           }
         }
+      }
+      if(c.lionheart && c.state!=='pickup'){   // bare hands: grab a thrown-in club or dagger if he stands on one
+        const near=F.items.find(it=>!it.air&&it.kind&&dist(c,it)<12);
+        if(near){ c.temp=near.kind; F.items.splice(F.items.indexOf(near),1); fFloat(c.x,c.y-44,'armed again!','#9FE2A0'); Crowd.burst(); }
       }
     }
     if(c.state==='flee'){
@@ -237,10 +308,10 @@ function updateFight(dt){
     if(c.cls==='kamandgir' && c.armed && !T.entangled){
       c.lassoT-=sim;
       if(c.lassoT<=0 && d<34 && d>12){
-        c.lassoT=5200+rnd()*2600;
-        T.entangled=1100+c.f.stats.fan*25;
+        c.lassoT=5200+rng()*2600;
+        T.entangled=1100+c.f.stats.fan*25;                 // (an Iron Jaw works free twice as fast — see above)
         F.ropes.push({x1:c.x,y1:c.y-24,x2:T.x,y2:T.y-18,t:700});
-        fFloat(T.x,T.y-44,'ROPED!','#E3B93C'); AU.sfx('whoosh'); Crowd.burst();
+        fFloat(T.x,T.y-44,T.ironjaw?'roped — shrugs!':'ROPED!','#E3B93C'); AU.sfx('whoosh'); Crowd.burst();
         F.crowd=clamp(F.crowd+5,0,100);
       }
     }
@@ -254,7 +325,7 @@ function updateFight(dt){
     } else if(c.cool<=0){
       doAttack(c,T);
     } else {
-      c.state = (T.swingT>0 && (c.shield||c.armed) && rnd()<.55)?'block':'circle';
+      c.state = (T.swingT>0 && (c.shield||c.armed) && rng()<.55)?'block':'circle';
       if(c.state==='circle'){ c.y+=Math.sin(F.t*.002+c.x)*0.008*sim; }
     }
   }
@@ -263,64 +334,89 @@ function updateFight(dt){
   const Rup=F.all.some(c=>c.side==='R'&&!c.dead&&!c.yielded);
   if(!Lup||!Rup){ endFight(Lup); }
 }
+/* ---- the duel pace (B.duelPace): ordinary bouts run about that many times longer than the raw blow maths.
+   Part comes from longer recoveries between blows (B.duelCdShare), the rest from each landed blow taking a
+   smaller bite. Bosses are never paced — their builder tunes them on their own terms. ---- */
+function duelPace(a,t){ return (isBossC(a)||isBossC(t)) ? 1 : Math.max(1, +B.duelPace||1); }
+function duelCd(a,t){ return Math.pow(duelPace(a,t), clamp(+B.duelCdShare||0,0,1)); }
+function duelBite(a,t){ return Math.pow(duelPace(a,t), -(1-clamp(+B.duelCdShare||0,0,1))); }
 function doAttack(a,t){
-  const F=RT.fight;
+  const F=RT.fight, TR=B.traits||{};
   a.state='attack'; a.swingT=260;
-  a.sta=Math.max(0,a.sta-10*(S.blessings.includes('rakhsh')&&a.side==='L'?.5:1));
-  a.cool=cCd(a)*(1.35-a.f.stats.charkh*0.02)*(a.sta<25?1.5:1);
+  // Hot-Blooded: after the first rush his wind goes 40% faster
+  const hotTire=(a.hot && F.t>(TR.hotWindow||10000)) ? (TR.hotSta||1.4) : 1;
+  a.sta=Math.max(0,a.sta-10*hotTire*(S.blessings.includes('rakhsh')&&a.side==='L'?.5:1));
+  a.cool=cCd(a)*(1.35-a.f.stats.charkh*0.02)*(a.sta<25?1.5:1)*duelCd(a,t);
   const strikes = (a.cls==='dotigh'&&a.armed)? 2 : 1;
   for(let s=0;s<strikes;s++) F.pending.push({at:F.t+180+s*150, a, t, strikes});
 }
 function resolveHit(F,a,t,strikes){
-      if(!RT.fight||RT.fight!==F||F.over||t.dead||a.dead||a.yielded||a.kneel) return;
+      // a blow queued before the target knelt, yielded or was spared never lands — nor one from a man who is down
+      if(!RT.fight||RT.fight!==F||F.over||t.dead||t.kneel||t.yielded||a.dead||a.yielded||a.kneel) return;
       if(dist(a,t)>cReach(a)+6){ AU.sfx('whoosh'); return; }
-      const blocking = t.state==='block' && !t.entangled;
+      const rng=F.rng||rnd, TR=B.traits||{}, k=duelBite(a,t);   // k < 1 in paced duels: per-hit wear, crowd & disarm odds shrink with the bite
+      const blocking = !t.entangled && (t.state==='block' || (t.guardCh>0 && rng()<t.guardCh));
       const dodge = t.entangled?0:clamp((t.f.stats.charkh-a.f.stats.charkh)*0.02+0.08+(t.cls==='dotigh'?.05:0),0.03,0.32);
-      if(rnd()<dodge && !blocking){ fFloat(t.x,t.y-44,'dodge!',null,'info'); t.kbv=(t.kbv||0)+a.dir*0.025; arenaBurst(t.x,t.y,'dust'); return; }
+      if(rng()<dodge && !blocking){ fFloat(t.x,t.y-44,'dodge!',null,'info'); t.kbv=(t.kbv||0)+a.dir*0.025; arenaBurst(t.x,t.y,'dust'); return; }
       if(blocking){
         AU.sfx('clang'); fSpawnSpark((a.x+t.x)/2,(a.y+t.y)/2);
         FX.hitstop(45); FX.shake(0.1); t.sqx=1.08; t.sqy=0.94; t.kbv=(t.kbv||0)+a.dir*0.015;
-        F.crowd=clamp(F.crowd+1,0,100);
-        const aFan=a.f.stats.fan+(a.f.traits.includes('cunning')?4:0);
-        const tFan=t.f.stats.fan+(t.f.traits.includes('cunning')?4:0);
-        if(t.armed&&rnd()<clamp(.05+(aFan-tFan)*.008 - (t.shield?0.02:0),.015,.18)) return disarm(t);
-        if(a.armed&&rnd()<.025) return disarm(a);
-        a.wcond=Math.max(20,a.wcond-1);
+        F.crowd=clamp(F.crowd+1*k,0,100);
+        const aFan=a.f.stats.fan+((a.f.traits||[]).includes('cunning')?4:0);
+        const tFan=t.f.stats.fan+((t.f.traits||[]).includes('cunning')?4:0);
+        if(t.armed&&rng()<clamp(.05+(aFan-tFan)*.008 - (t.shield?0.02:0),.015,.18)*k) return disarm(t);
+        if(a.armed&&rng()<.025*k) return disarm(a);
+        a.wcond=Math.max(20,a.wcond-1*k);
         return;
       }
-      let dmg=(cWdmg(a)*a.dmgMul + a.f.stats.zur*0.35 + rnd()*3)*(strikes===2?0.62:0.85);
+      let dmg=(cWdmg(a)*a.dmgMul + a.f.stats.zur*0.35 + rng()*3)*(strikes===2?0.62:0.85);
+      if(a.hot && F.t<(TR.hotWindow||10000)) dmg*=1+(TR.hotDmg||0.18);         // Hot-Blooded: the first rush
+      if(a.proud && F.crowd>(TR.proudCrowd||60)) dmg*=1+(TR.proudDmg||0.15);    // Proud: the crowd roars for him
       if(a.firstHit){ dmg*=1.6; a.firstHit=false; fFloat(t.x,t.y-48,'ATAR BURNS!','#F6A24A','info'); arenaBurst(t.x,t.y-24,'spark'); }
-      const helm=t.f.gear?t.f.gear.helmet:0;
-      let crit=rnd()<clamp(0.05+a.f.stats.fan*0.008 - helm*0.008, 0.01, 0.3);
-      if(crit){ dmg*=1.8; }
+      const helm=t.f.gear?(t.f.gear.helmet|0):0;
+      let crit=rng()<clamp(0.05+a.f.stats.fan*0.008 - helm*0.008, 0.01, 0.3);
+      if(crit){ dmg*=Math.max(1.3, 1.8-helm*(B.helmCritCut||0)); }               // a good helm takes the edge off a crit
       if(t.entangled){ dmg*=1.3; }
       // hooks may change dmg (pre-armour), armour (e.g. piercing) or crit
       const hc={F, a, t, dmg, crit, armor: t.armor + (t.shield?t.shieldT*0.4:0)};
       runHooks('modifyHit', hc);
       crit=hc.crit; if(crit) AU.sfx('bell');
-      dmg=Math.max(hc.dmg>0?1:0, Math.round(hc.dmg - hc.armor));
-      hc.dmg=dmg;
+      const raw=Math.max(0, hc.dmg - hc.armor);                                // what the blow would take unpaced
+      dmg=Math.max(hc.dmg>0?1:0, Math.round(raw*k));
+      hc.dmg=dmg; hc.raw=raw;
       t.hp-=dmg;
+      if(dmg>0 && a.side!==t.side) t.lastHitBy=a;
       runHooks('afterHit', hc);
-      fxHit(a,t,dmg,crit);            // knockback, squash, flash, hitstop, shake, blood, impact star, damage number
+      // the effects follow the blow's full weight, so a paced duel still hits hard; the number shows what it took
+      fxHit(a,t,dmg,crit, dmg>0?Math.max(dmg,Math.round(raw)):0);
       AU.sfx('hit'); if(crit){ Crowd.burst(); F.slowmo=300; }
-      F.crowd=clamp(F.crowd+(crit?5:2)*(S.blessings.includes('mithra')?1.4:1)*(a.f.traits.includes('darling')?1.5:1),0,100);
+      F.crowd=clamp(F.crowd+(crit?5:2)*k*(S.blessings.includes('mithra')?1.4:1)*((a.f.traits||[]).includes('darling')?1.5:1),0,100);
       Crowd.set(.15+F.crowd*.004);
-      if(a.armed) a.wcond=Math.max(20,a.wcond-(0.8+rnd()*0.8));
-      if(dmg>15&&rnd()<.3&&t.armed&&!t.f.traits.includes('ironjaw')) disarm(t);
+      if(a.armed) a.wcond=Math.max(20,a.wcond-(0.8+rng()*0.8)*k);
+      if(raw>15&&rng()<.3*k&&t.armed&&!t.ironjaw) disarm(t);                  // an Iron Jaw never loses his blade to a big hit
       if(t.hp<=0){
         t.hp=0;
-        if(F.cfg.type==='blood'){ t.dead=true; killFx(t); }
-        else { t.yielded=true; t.kneel=true; fFloat(t.x,t.y-46,'knocked out!',null,'info'); AU.sfx('scream');
+        if(F.cfg.type==='blood' && !a.gentle){ t.dead=true; recordKill(F,a,t); killFx(t); }
+        else { t.yielded=true; t.kneel=true;                                   // honor bouts — and a Gentle Giant never kills
+          fFloat(t.x,t.y-46,F.cfg.type==='blood'?'stays his hand!':'knocked out!',F.cfg.type==='blood'?'#9FE2A0':null,'info'); AU.sfx('scream');
           FX.hitstop(150); FX.shake(0.45); if(F.fx) F.fx.wave={t0:F.t,x:t.x}; }
       }
 }
-function fxHit(a,t,dmg,crit){
-  t.kbv=(t.kbv||0)+a.dir*clamp(0.018+dmg*0.0016,0.018,0.06)*(crit?1.3:1);
+/* who killed whom: the killer's record (f.kills, shown in his sheet), c.killedBy and F.kills[] for the result */
+function recordKill(F,a,t){
+  if(!F||!t) return;
+  t.killedBy=a||null;
+  if(a && a.f && !a.f.boss) a.f.kills=(a.f.kills|0)+1;
+  (F.kills||(F.kills=[])).push({ t:Math.round(F.t), by:a?a.name:null, byId:a&&a.f?a.f.id:null, bySide:a?a.side:null,
+    victim:t.name, victimId:t.f?t.f.id:null, side:t.side });
+}
+function fxHit(a,t,dmg,crit,imp){
+  imp=imp==null?dmg:imp;
+  t.kbv=(t.kbv||0)+a.dir*clamp(0.018+imp*0.0016,0.018,0.06)*(crit?1.3:1)*(t.ironjaw?((B.traits||{}).ironjawMul||0.5):1);
   t.sqx=crit?1.26:1.18; t.sqy=crit?0.8:0.86; t.flashT=crit?110:80; t.hurtT=220;
-  FX.hitstop(clamp(40+dmg*4,40,140)+(crit?40:0));
-  FX.shake(crit?0.42:clamp(0.12+dmg*0.008,0.12,0.3));
-  fSpawnBlood(t.x,t.y,Math.min(16,3+dmg),crit,a.dir);
+  FX.hitstop(clamp(40+imp*4,40,140)+(crit?40:0));
+  FX.shake(crit?0.42:clamp(0.12+imp*0.008,0.12,0.3));
+  fSpawnBlood(t.x,t.y,Math.min(16,3+imp),crit,a.dir);
   arenaBurst((a.x+t.x)/2+a.dir*3, t.y-22, 'star');
   fFloat(t.x,t.y-46,'-'+dmg+(crit?'!':''), crit?FLOATCOL.crit:(t.side==='L'?FLOATCOL.hurt:FLOATCOL.dmg), crit?'crit':'dmg');
   if(crit) FX.flash('#FFF6DC',90);
@@ -340,8 +436,9 @@ function knockAndSeparate(F,sim){
 }
 function disarm(c){
   const F=RT.fight;
-  if(!c.armed) return;
-  F.items.push({x:c.x,y:c.y-12,gy:188+rnd()*46,vx:(rnd()*2-1)*.05,vy:-.06,air:true,owner:c,tier:c.wTier,cls:c.cls});
+  if(!c.armed||!F) return;
+  const rng=F.rng||rnd;                  // where the blade lands decides the scramble for it: the fight's dice
+  F.items.push({x:c.x,y:c.y-12,gy:188+rng()*46,vx:(rng()*2-1)*.05,vy:-.06,air:true,owner:c,tier:c.wTier,cls:c.cls});
   c.armed=false; c.temp=null;
   AU.sfx('clang'); AU.sfx('scream'); Crowd.burst();
   fFloat(c.x,c.y-48,'DISARMED!','#FFD23E','crit');
@@ -359,18 +456,41 @@ function killFx(t){
   if(F.fx){ F.fx.killcam=GFXPREFS.reduce?0:1100; F.fx.kx=t.x; F.fx.ky=t.y; F.fx.wave={t0:F.t,x:t.x}; }
   if(!GFXPREFS.reduce) RT.letterWant=1;
 }
+/* the man who would strike the kneeling one down: whoever last cut him, else the nearest foe still standing */
+function amanExecutioner(F,c){
+  const up=o=>o && !o.dead && !o.yielded && !o.kneel && o.side!==c.side;
+  if(up(c.lastHitBy)) return c.lastHitBy;
+  const foes=F.all.filter(up);
+  return foes.length? foes.reduce((a,b)=>dist(a,c)<=dist(b,c)?a:b) : null;
+}
 function queueAman(c){
   const F=RT.fight;
   F.aman=c;
-  const mercyCrowd=F.crowd>55;
+  const mercyCrowd=F.crowd>55, ex=amanExecutioner(F,c), gentle=!!(ex&&ex.gentle);
   openModal(`<h2>AMAN! — the plea for mercy</h2>
   <div class="story">${esc(c.name)} ${c.side==='L'?'<b>of your house</b>':''} kneels in the bloody sand, one finger raised to the crowd. ${mercyCrowd?'The stands chant <b>"AMAN!"</b> — spare the brave!':'The stands howl <b>"TAMOOM KON!"</b> — finish it!'}</div>
+  ${c.side==='R'&&gentle?`<div class="story muted">${esc(ex.name)} lowers his blade. A Gentle Giant does not strike a kneeling man, whatever the stands howl.</div>`:''}
   <div class="choices">
   ${c.side==='R'?`
     <button class="pixbtn gold" data-a="aman" data-v="spare">Spare him <span class="muted">(javanmardi — the city remembers mercy${mercyCrowd?', the crowd approves':''})</span></button>
-    <button class="pixbtn red" data-a="aman" data-v="kill">Death <span class="muted">(${mercyCrowd?'the crowd wanted mercy':'the crowd wants blood'})</span></button>`
+    ${gentle?'':`<button class="pixbtn red" data-a="aman" data-v="kill">Death <span class="muted">(${mercyCrowd?'the crowd wanted mercy':'the crowd wants blood'})</span></button>`}`
   :`<button class="pixbtn" data-a="aman" data-v="accept">Accept his surrender — better shamed than dead</button>`}
   </div>`);
+}
+/* the answer to the plea (dispatcher case 'aman' in js/10-main.js) */
+function resolveAman(v){
+  const F=RT.fight, c=F&&F.aman;
+  if(!c){ closeModal(); return; }
+  F.aman=null; closeModal();
+  const ex=amanExecutioner(F,c);
+  if(v==='kill' && ex && ex.gentle) v='spare';                    // he will not do it
+  if(v==='spare'){ c.yielded=true; S.mercies++; F.crowd=clamp(F.crowd+(F.crowd>55?10:-6),0,100);
+    fFloat(c.x,c.y-46,'SPARED','#9FE2A0'); log('Mercy shown in the arena. The city talks of it warmly.'); }
+  else if(v==='kill'){ c.dead=true; c.kneel=false; S.killsOrdered++; recordKill(F,ex,c); killFx(c);
+    F.crowd=clamp(F.crowd+(F.crowd>55?-8:9),0,100); log('No mercy. The crowd got its blood.'); }
+  else { c.yielded=true; fFloat(c.x,c.y-46,'yields'); }
+  // blows already in the air at the kneeling man fall on empty sand (resolveHit checks), so drop them now
+  F.pending=F.pending.filter(h=>h.t!==c && h.a!==c);
 }
 function endFight(playerWon){
   const F=RT.fight;
@@ -383,18 +503,35 @@ function endFight(playerWon){
 function showFightResult(){
   const F=RT.fight, cfg=F.cfg, won=F.result;
   let lines=[];
+  const TR=B.traits||{};
   for(const c of F.all.filter(x=>x.side==='L')){
     const f=c.f;
     f.hp=Math.max(c.dead?0:6, Math.round(c.hp));
     f.wcond=Math.round(clamp(c.wcond-RI(4,10),15,100));
-    if(c.dead){ f.dead=true; lines.push(`<b>${esc(f.name)}</b> died on the sand. The drum will play the long farewell.`); S.roster.filter(x=>!x.dead).forEach(x=>x.stats.del=Math.max(1,x.stats.del-2)); }
-    else if(c.yielded){ f.losses++; if(RC(cfg.woundChance!=null?cfg.woundChance:.5)){ wound(f,0); lines.push(`<b>${esc(f.name)}</b> yielded, and limps home (${f.wound} days hurt).`); } else lines.push(`<b>${esc(f.name)}</b> yielded with bones intact.`); f.stats.del=Math.max(1,f.stats.del-1); }
+    if(c.dead){ f.dead=true; const by=c.killedBy&&c.killedBy.name;
+      lines.push(`<b>${esc(f.name)}</b> died on the sand${by?` at the hands of ${esc(by)}`:''}. The drum will play the long farewell.`); S.roster.filter(x=>!x.dead).forEach(x=>x.stats.del=Math.max(1,x.stats.del-2)); }
+    else if(c.yielded){ f.losses++;
+      const wc=(cfg.woundChance!=null?cfg.woundChance:.5)*((f.traits||[]).includes('glassbones')?(TR.glassWound||1.3):1);   // Glass Bones: wounds come easier
+      if(RC(Math.min(1,wc))){ wound(f,0); lines.push(`<b>${esc(f.name)}</b> yielded, and limps home (${f.wound} days hurt).`); } else lines.push(`<b>${esc(f.name)}</b> yielded with bones intact.`); f.stats.del=Math.max(1,f.stats.del-1); }
     else if(won){ f.wins++; f.fame+=3; f.stats.del=Math.min(20,f.stats.del+1);
       if(f.fame>=8&&!f.epithet){ f.epithet=RP(C.epithets); lines.push(`The crowd names <b>${esc(f.name)}</b>: "${f.epithet}"!`); } }
   }
+  // the blood on our blades (progression pays the kill XP; the record lives in f.kills)
+  const slain={};
+  for(const k of (F.kills||[])) if(k.bySide==='L' && k.by){ (slain[k.byId||k.by]=slain[k.byId||k.by]||{by:k.by, id:k.byId, v:[]}).v.push(k.victim); }
+  for(const key in slain){ const s=slain[key], f=S.roster.find(x=>x.id===s.id), n=f?f.kills|0:s.v.length;
+    lines.push(`<b>${esc(s.by)}</b> slew ${s.v.map(esc).join(' and ')}${n>s.v.length?` — ${n} men have fallen to his blade`:n>1?'':' — his first kill'}.`); }
   // purses, wagers, Farr, the record and the games "heat" — all through the ledger (js/12-economy.js)
   const pay=Econ.settleFight(F, won, lines);
-  const gold=pay.gold, farr=pay.farr;
+  let gold=pay.gold; const farr=pay.farr;
+  // Greedy: he takes a tenth of every purse he fights for (never of the wager winnings)
+  const purse=Math.max(0, gold-(won&&cfg.bet?cfg.bet*2:0));
+  if(purse>0) for(const c of F.all){
+    const f=c.f; if(!f || c.dead || !(f.traits||[]).includes('greedy') || !S.roster.includes(f)) continue;
+    const cut=Math.max(1, Math.round(purse*(TR.greedyShare||0.1)));
+    Econ.spend('wages', cut, `${f.name}'s share of the purse`); gold-=cut;
+    lines.push(`<b>${esc(f.name)}</b> pockets his share of the purse: ${cut} darics.`);
+  }
   F.gold=gold; F.farrGain=farr;
   runHooks('fightResult', F, lines, won);
   log(pay.log);
@@ -404,8 +541,128 @@ function showFightResult(){
   <button class="pixbtn gold" data-a="fightdone">Back to the house</button>`);
   save();
 }
+/* ============================================================
+   ARENA CONTROLS — speed 1×/2×/4×, pause, and "Resolve" for pit & exhibition bouts.
+   Pixel buttons on the HUD layer (top right), hit-tested in logical 480×270 space so they work at
+   every canvas scale; keys 1/2/3, Space and R do the same. The chosen speed is remembered (Store).
+   ============================================================ */
+const ACTRL={ x:401, y:4, w:75, h:19 };
+function canResolve(F){ return !!(F && !F.over && !F.aman && !F.resolving && F.cfg && ['pit','exhibition','spar'].includes(F.cfg.kind)); }
+function arenaButtons(F){
+  const out=[], y=ACTRL.y+3, h=13; let x=ACTRL.x+3;
+  out.push({id:'pause', x, y, w:14, h, tip:F&&F.paused?'go on (space)':'pause (space)'}); x+=17;
+  (B.fightSpeeds||[1,2,4]).forEach((s,i)=>{ out.push({id:'speed', v:s, x, y, w:16, h, tip:`fight speed ${s}× (key ${i+1})`}); x+=18; });
+  if(canResolve(F)) out.push({id:'resolve', x:ACTRL.x, y:ACTRL.y+ACTRL.h+2, w:ACTRL.w, h:14, tip:'tell the bout at once (R)'});
+  return out;
+}
+function arenaCtrlShown(F){ return !!(F && !F.over && RT.letterbox<0.3 && !RT.modal); }
+function arenaButtonAt(x,y){
+  const F=RT.fight; if(!arenaCtrlShown(F)) return null;
+  return arenaButtons(F).find(b=>x>=b.x-1&&x<=b.x+b.w+1&&y>=b.y-1&&y<=b.y+b.h+1)||null;
+}
+function arenaPress(b){
+  if(!b) return;
+  if(b.id==='pause') toggleFightPause();
+  else if(b.id==='speed'){ setFightSpeed(b.v); AU.sfx('click'); }
+  else if(b.id==='resolve') resolveFight();
+}
+function arenaKey(e){
+  const F=RT.fight; if(!F||RT.modal||e.ctrlKey||e.metaKey||e.altKey) return false;
+  if(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'')) return false;
+  const sp=B.fightSpeeds||[1,2,4];
+  if(e.key==='1'||e.key==='2'||e.key==='3'){ setFightSpeed(sp[+e.key-1]); AU.sfx('click'); return true; }
+  if(e.key===' '){ if(e.preventDefault) e.preventDefault(); toggleFightPause(); return true; }
+  if((e.key==='r'||e.key==='R') && canResolve(F)){ resolveFight(); return true; }
+  return false;
+}
+try{ cv.addEventListener('click',e=>{
+  if(RT.mode!=='arena'||!RT.fight||RT.modal) return;
+  const r=cv.getBoundingClientRect(); if(!r.width||!r.height) return;
+  const b=arenaButtonAt((e.clientX-r.left)/r.width*LOGW, (e.clientY-r.top)/r.height*LOGH);
+  if(b){ AU.init(); arenaPress(b); }
+}); }catch(e){ console.error('arena controls:', e); }
+/* Resolve: run the same simulation to its end in one go — fixed fight-clock steps, sound muted, no hitstop or
+   slow motion — stopping early if a man begs for aman (the plea still waits for you). The verdict and the
+   result then play as usual. */
+function resolveFight(){
+  const F=RT.fight; if(!canResolve(F)||RT.modal) return false;
+  const step=B.resolveStep||33, max=B.resolveMaxSteps||30000;
+  const sfx=AU.sfx, burst=Crowd.burst, cset=Crowd.set;
+  F.resolving=true; F.paused=false;
+  AU.sfx=function(){}; Crowd.burst=function(){}; Crowd.set=function(){};
+  let n=0;
+  try{
+    for(; n<max; n++){
+      if(RT.fight!==F || F.over || F.aman || RT.modal) break;
+      F.stop=0; F.slowmo=0;
+      fightStep(F, step);
+    }
+  } finally { AU.sfx=sfx; Crowd.burst=burst; Crowd.set=cset; F.resolving=false; }
+  F.resolvedSteps=(F.resolvedSteps||0)+n;
+  // back to rest: no leftover shake, flash, kill-cam or stale numbers from the told part of the bout
+  RT.trauma=0; RT.flash=null; RT.letterWant=0; RT.letterbox=0; F.stop=0; F.slowmo=0;
+  if(F.fx){ F.fx.killcam=0; F.fx.intro=0; if(F.fx.cam){ F.fx.cam.z=1; F.fx.cam.hold=0; } }   // the camera cuts wide, no drift
+  RT.camView=null;
+  F.floats=[];
+  if(Array.isArray(F._progFix)) F._progFix.length=0;   // (progression's cosmetic fix-ups point at floats that are gone)
+  AU.sfx(F.over?'thud':'whoosh'); Crowd.set(.15+F.crowd*.004); if(F.over) Crowd.burst();
+  return true;
+}
+/* draw the controls (called at the end of drawArena) */
+function drawArenaControls(F){
+  if(!arenaCtrlShown(F)){ return; }
+  const bs=arenaButtons(F), mx=RT.mx, my=RT.my, sp=fightSpeed();
+  const hov=(mx!=null&&my!=null)? bs.find(b=>mx>=b.x-1&&mx<=b.x+b.w+1&&my>=b.y-1&&my<=b.y+b.h+1) : null;
+  const want=hov?'pointer':'default'; try{ if(cv.style.cursor!==want) cv.style.cursor=want; }catch(e){}
+  onHud(()=>{
+    px(ACTRL.x,ACTRL.y,ACTRL.w,ACTRL.h,'#1E1410'); px(ACTRL.x+1,ACTRL.y+1,ACTRL.w-2,ACTRL.h-2,'#2a1c12');
+    px(ACTRL.x+1,ACTRL.y+1,ACTRL.w-2,1,HPAL.gold[2]); px(ACTRL.x+1,ACTRL.y+ACTRL.h-2,ACTRL.w-2,1,HPAL.gold[1]);
+    for(const b of bs){
+      const on=(b.id==='speed'&&b.v===sp&&!F.paused)||(b.id==='pause'&&F.paused), h=b===hov;
+      if(b.id==='resolve'){
+        px(b.x,b.y,b.w,b.h,'#1E1410'); px(b.x+1,b.y+1,b.w-2,b.h-2,h?'#23978d':'#1b6f68');
+        px(b.x+1,b.y+1,b.w-2,1,h?'#9ff3ea':'#2fd4c4'); px(b.x+1,b.y+b.h-2,b.w-2,1,'#0f3a38');
+        for(let k=0;k<2;k++){ const ax=b.x+b.w-15+k*5, ay=b.y+4; for(let r=0;r<3;r++){ px(ax+r,ay+r,1,6-2*r,'#F6ECC9'); } }   // ▸▸
+        continue;
+      }
+      px(b.x,b.y,b.w,b.h,'#120a08');
+      px(b.x+1,b.y+1,b.w-2,b.h-2, on?(b.id==='pause'?'#9E1F1F':HPAL.gold[3]):(h?'#4a3624':'#34261a'));
+      px(b.x+1,b.y+1,b.w-2,1, on?(b.id==='pause'?'#e0485a':HPAL.gold[4]):(h?'#6a5038':'#4a3828'));
+      if(b.id==='pause'){ const c=on?'#FFF1C0':'#E3CFA0', cx=b.x+Math.floor(b.w/2), cy=b.y+3;
+        if(F.paused){ for(let r=0;r<4;r++) px(cx-2+r,cy+r,1,7-2*r,c); }             // ▶ : press to go on
+        else { px(cx-3,cy,2,7,c); px(cx+1,cy,2,7,c); } }                           // ❚❚
+    }
+  });
+  for(const b of bs){
+    if(b.id==='speed'){ const on=b.v===sp&&!F.paused;
+      txt(b.v+'×', b.x+b.w/2, b.y+10, {size:8, align:'center', col:on?'#1E1410':'#E3CFA0', outline:on?false:'#120a08'}); }
+    else if(b.id==='resolve') txt('RESOLVE', b.x+5, b.y+10.5, {size:8, col:'#F6ECC9'});
+  }
+  if(hov) txt(hov.tip, ACTRL.x+ACTRL.w, (bs.some(b=>b.id==='resolve')?ACTRL.y+ACTRL.h+26:ACTRL.y+ACTRL.h+9), {size:7, align:'right', col:'#F6ECC9'});
+  if(F.paused){
+    onHud(()=>{ CTX.globalAlpha=0.8; px(170,124,140,26,'#120a08'); CTX.globalAlpha=1; px(170,124,140,1,HPAL.gold[3]); px(170,149,140,1,HPAL.gold[1]); });
+    txt('PAUSED',240,138,{font:'ps',size:10,col:'#FFE27A',align:'center',ow:1});
+    txt('space or the button to go on',240,147,{size:7,col:'#E3CFA0',align:'center'});
+  }
+}
+/* the proud sulk when kept from the sand: −1 Del for every few days without a bout (never below 5) */
+HOOKS.dayEnd.push(()=>{
+  if(!S||S.ending) return;
+  const every=(B.traits&&B.traits.proudIdle)||3;
+  for(const f of S.roster){
+    if(f.dead) continue;
+    if(f.wound>0) continue;                         // a man mending his wounds is not being kept from the sand
+    f.idle=(f.idle|0)+1;
+    if((f.traits||[]).includes('proud') && f.idle>=every && f.idle%every===0 && f.stats.del>5){
+      f.stats.del=Math.max(5,f.stats.del-1);
+      log(`${f.name} sulks: ${f.idle} days without a bout. A proud man needs the sand (−1 Del).`);
+    }
+  }
+});
+HOOKS.load.push(S=>{ for(const f of (S.roster||[])) if(typeof f.idle!=='number') f.idle=0; });
 function leaveArena(){
   RT.fight=null; RT.mode='ludus';
+  try{ cv.style.cursor='default'; }catch(e){}
   AU.music('ludus'); Crowd.set(0);
   assignPosts(); RT.sprites=[];
   if(!S.nextGamesDay && S.day<B.YEAR_DAYS-8) scheduleNextGames();
@@ -707,11 +964,12 @@ function drawArena(dt){
       D.fillStyle='rgba(255,255,255,.35)'; D.fillRect(x,y,Math.round(w*hp),u);
       D.fillStyle='#2FA7A0'; D.fillRect(x,y+h+u,Math.round(w*st),u);
     }, c.x, c.y-41, true);
-    txt(c.name.length>12?c.name.slice(0,11)+'.':c.name, c.x, c.y-41, {size:7, align:'center', col:ours?'#9ff3ea':'#ffb0b8', world:true, dy:-7});
+    txt(c.tag||arenaTag(c.name), c.x, c.y-41, {size:7, align:'center', col:ours?'#9ff3ea':'#ffb0b8', world:true, dy:-7});
   }
   for(const fl of F.floats){
     const age=clamp(fl.life-fl.t,0,fl.life), a=clamp(fl.t/(fl.life*0.35),0,1);
-    let sc=age<140?0.4+age/140*0.95:age<260?1.35-(age-140)/120*0.35:1;
+    // the pop in four fixed steps, so the text-sprite cache holds a handful of sizes instead of one per frame
+    let sc=age<60?0.75:age<130?1.125:age<200?1.375:age<260?1.25:1;
     const rise=16*(1-Math.pow(1-clamp(age/800,0,1),2)), size=fl.kind==='crit'?15:fl.kind==='dmg'?12:fl.kind==='shout'?8:9;
     if(fl.kind==='shout'){ sc=1; }
     txt(fl.txt, fl.x+fl.vx*age, fl.y-rise, {size, align:'center', col:fl.col, alpha:a, scale:sc, world:true, ow:fl.kind==='crit'?1:0.5});
@@ -732,11 +990,12 @@ function drawArena(dt){
   txt('CROWD',240-75+4,264,{size:8,col:'#F6ECC9'});
   // the opening card: who stands on the sand, then the signal to begin
   if(!F.over && F.t<1700){
-    const L=F.all.filter(c=>c.side==='L').map(c=>c.name.split(' ')[0].toUpperCase()).join(' & '), R=F.all.filter(c=>c.side==='R').map(c=>c.name.split(' ')[0].toUpperCase()).join(' & ');
+    const L=F.all.filter(c=>c.side==='L').map(c=>(c.tag||arenaTag(c.name)).toUpperCase()).join(' & '), R=F.all.filter(c=>c.side==='R').map(c=>(c.tag||arenaTag(c.name)).toUpperCase()).join(' & ');
     const a=F.t<1150?clamp(F.t/200,0,1):clamp(1-(F.t-1150)/300,0,1);
     if(a>0 && F.t<1150){ onHud(()=>{ CTX.globalAlpha=a*0.85; px(90,100,300,22,'#120a08'); px(90,100,300,1,HPAL.gold[3]); px(90,121,300,1,HPAL.gold[1]); CTX.globalAlpha=1; });
       txt(L,232,115,{size:10,col:'#9ff3ea',align:'right',alpha:a}); txt('vs',240,115,{size:8,col:'#E3B93C',align:'center',alpha:a}); txt(R,248,115,{size:10,col:'#ffb0b8',alpha:a}); }
-    if(F.t>=1150){ const u=(F.t-1150)/550; txt(F.cfg.type==='blood'?'TO THE DEATH!':'BEGIN!',240,120,{font:'ps',size:12,col:'#FFE27A',align:'center',alpha:clamp(1.4-u*1.4,0,1),scale:1+Math.max(0,0.3-u)*1.5,ow:1}); }
+    if(F.t>=1150){ const u=(F.t-1150)/550, sc=u<0.075?1.375:u<0.15?1.25:u<0.225?1.125:1;   // three pop steps (text cache)
+      txt(F.cfg.type==='blood'?'TO THE DEATH!':'BEGIN!',240,120,{font:'ps',size:12,col:'#FFE27A',align:'center',alpha:clamp(1.4-u*1.4,0,1),scale:sc,ow:1}); }
   }
   if(verdict){
     const u=clamp((F.endT-250)/260,0,1), w=Math.round(220*u), t=F.result?'VICTORY!':'DEFEAT', y0=98;
@@ -744,4 +1003,5 @@ function drawArena(dt){
       if(u>=1){ for(const s of [-1,1]){ const ex=240+s*(w/2+2); px(ex-(s<0?6:0),y0+4,6,22,'#1E1410'); px(ex-(s<0?5:1),y0+6,4,18,F.result?'#8C5A12':'#6a1018'); } } });
     if(u>0.6) txt(t,240,y0+22,{font:'ps',size:16,col:F.result?'#FFD86A':'#FF6B6B',align:'center',ow:1,shadow:'#05030a',sd:1.5});
   }
+  drawArenaControls(F);
 }

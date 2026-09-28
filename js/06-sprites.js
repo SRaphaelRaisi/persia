@@ -80,9 +80,10 @@ function blitView(src,sx,sy,sw,sh,dx,dy,dw,dh,ox,oy){
 }
 
 /* ---- FX state: shake (trauma), flash, letterbox; queued crisp text / widgets ---- */
-const GFXPREFS={ reduce:false };
+const GFXPREFS={ reduce:false, shake:true };
 try{ GFXPREFS.reduce=!!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
-function shakeOn(){ return !GFXPREFS.reduce && Store.get('persia_shake')!=='0'; }
+try{ GFXPREFS.shake=Store.get('persia_shake')!=='0'; }catch(e){}      // read once; ACTIONS.shaketog keeps it current
+function shakeOn(){ return !GFXPREFS.reduce && GFXPREFS.shake; }
 RT.trauma=0; RT.shk={x:0,y:0}; RT.shakeClock=0; RT.flash=null; RT.letterbox=0; RT.letterWant=0; RT.camView=null;
 const FXQ=[];
 const GFXFONTS={ vt:'VT323, monospace', ps:'"Press Start 2P", monospace' };
@@ -126,8 +127,9 @@ try{ if(document.fonts){ const clear=()=>TEXTCACHE.clear();
   if(document.fonts.load){ document.fonts.load('20px VT323').then(clear,()=>{}); document.fonts.load('16px "Press Start 2P"').then(clear,()=>{}); } } }catch(e){}
 function drawTextOp(D,s,X,Y,o,K){
   X+=(o.dx||0)*K; Y+=(o.dy||0)*K;                    // dx/dy: offsets in display units (not zoomed by the camera)
-  // a "pop" scale is applied to the font size itself, so even animated text is rasterised crisply
-  const sc=clamp(o.scale||1,0.25,3), font=o.font==='ps'?'ps':'vt', fp=sc===1?fxFontPx((o.size||10),K,font):Math.max(6,Math.round((o.size||10)*K*sc));
+  // a "pop" scale is applied to the font size itself, so even animated text is rasterised crisply;
+  // it is quantised to eighths so a smoothly animated scale can't mint a new cached sprite every frame
+  const sc=Math.round(clamp(o.scale||1,0.25,3)*8)/8, font=o.font==='ps'?'ps':'vt', fp=sc===1?fxFontPx((o.size||10),K,font):Math.max(6,Math.round((o.size||10)*K*sc));
   const ol=o.outline===false?'':(o.outline||'#1E1410'), ow=ol?Math.max(1,Math.round(K*(o.ow||0.5))):0;
   const c=textSprite(s,fp,font,o.col||'#F6ECC9',ol,ow);
   let lx=X-(ow+1);
@@ -169,7 +171,7 @@ Object.assign(FX,{
   burst(x,y,kind){ if(RT.fight && typeof arenaBurst==='function') arenaBurst(x,y,kind); else if(typeof ludusBurst==='function') ludusBurst(x,y,kind); },
 });
 function txt(str,x,y,o){ FX.text(str,x,y,o); }
-ACTIONS.shaketog=(el)=>{ Store.set('persia_shake', el.checked?'1':'0'); if(!el.checked){ RT.trauma=0; RT.flash=null; } };
+ACTIONS.shaketog=(el)=>{ GFXPREFS.shake=!!el.checked; Store.set('persia_shake', el.checked?'1':'0'); if(!el.checked){ RT.trauma=0; RT.flash=null; } };
 const FLOATCOL={dmg:'#F6ECC9', hurt:'#FF6B6B', crit:'#FFD23E', heal:'#8FE388', info:'#F6ECC9', gold:'#FFD86A', xp:'#9FD7FF', good:'#9FE2A0', bad:'#FF8B6B'};
 
 /* compose the frame: world (through the arena camera) → HUD layer → flash → crisp queue → letterbox */

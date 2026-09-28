@@ -12,8 +12,8 @@ const PIECES=['helmet','shoulderR','shoulderL','chest','shinR','shinL','weapon',
 function newGear(){ return {helmet:0,shoulderR:0,shoulderL:0,chest:0,shinR:0,shinL:0,weapon:0,shield:0}; }
 function newFighter(o){
   o=o||{};
-  const base=o.base||5;
-  const v=()=>clamp(base+RI(-2,3),2,16);
+  const base=o.base||5, ceil=o.ceil||16;          // rivals of higher tiers may pass a higher ceiling (genOppFighter)
+  const v=()=>clamp(base+RI(-2,3),2,ceil);
   const f={
     id:uid(), name:o.name||RP(C.names),
     skin:RI(0,SKINS.length-1), tunic:RI(0,TUNICS.length-1), hair:RI(0,HAIRS.length-1), beard:RI(0,2),
@@ -27,7 +27,7 @@ function newFighter(o){
     treatedDay:0,
     origin:o.origin||'village', freedman:o.freed||false, indentured:false
   };
-  for(const k of ['zur','tab','charkh','fan']) f.caps[k]=clamp(Math.max(f.stats[k]+RI(1,5),9+RI(0,8))+(o.capB||0),9,20);
+  for(const k of ['zur','tab','charkh','fan']) f.caps[k]=Math.max(clamp(Math.max(f.stats[k]+RI(1,5),9+RI(0,8))+(o.capB||0),9,20), Math.ceil(f.stats[k]));
   const pool=Object.keys(C.traits);
   f.traits.push(RP(pool));
   if(RC(.35)){ const t=RP(pool); if(!f.traits.includes(t)) f.traits.push(t); }
@@ -38,7 +38,9 @@ function newFighter(o){
 }
 function maxHp(f){ return Math.round(70+(f.stats.zur+f.stats.tab)*3.4); }
 function gearSum(f){ const g=f.gear; return g.helmet+g.shoulderR+g.shoulderL+g.chest+g.shinR+g.shinL; }
-function armorRed(f){ const g=f.gear; return clamp(g.chest*1.4 + (g.shoulderR+g.shoulderL)*0.45 + (g.shinR+g.shinL)*0.4, 0, 10); }
+/* armour points subtracted from every blow that lands; the helm counts (≈ 0.6 of the chest) and also softens crits (js/09-arena.js) */
+function armorRed(f){ const g=f.gear||{}, W=B.armorW||{chest:1.4,helmet:0,shoulder:0.45,shin:0.4,max:10};
+  return clamp((g.chest|0)*W.chest + (g.helmet|0)*W.helmet + ((g.shoulderR|0)+(g.shoulderL|0))*W.shoulder + ((g.shinR|0)+(g.shinL|0))*W.shin, 0, W.max); }
 function fpow(f){ return f.stats.zur+f.stats.tab+f.stats.charkh+f.stats.fan + f.gear.weapon*2 + gearSum(f)*0.6 + (B.classes[f.cls].shield?f.gear.shield:0); }
 function fit(f){ return !f.dead && f.wound<=0 && f.hp>maxHp(f)*0.35 && (!f.benched||f.benched<S.day); }
 function wound(f, hpLoss){
@@ -57,13 +59,28 @@ function genCandidate(){
   if(kind.k==='gada') f.name='Vikrama';
   return { f, kind:kind.k, kindName:kind.n, price:RI(kind.price[0],kind.price[1]), story:RP(kind.story), hidden: kind.k!=='hero' };
 }
+/* a rival fighter of a given tier (pit strangers, rival houses, sparring partners, the Nowruz champions).
+   His stats follow base 3+1.6·tier — the pit broker (Econ.pitTier) inverts exactly this to match your man.
+   Men of the rival HOUSES (the Games, and the Nowruz champions, who come dressed in a rival house's colours)
+   are trained like ours: past tier lateFrom they climb faster and carry charms — a little more health and bite
+   per level — so late Games and Nowruz keep pace with levelled stars (B.opp). Every rival's stat ceiling rises
+   with the tier (16 + tier/2, hard 24), and he carries a level (cosmetic rank; progression reads f._oppLv). */
 function genOppFighter(tier, name, houseCol){
-  const f=newFighter({base:3+tier*1.6, name, cls: RC(.55)?'pahlevan':(RC(.5)?'dotigh':'kamandgir')});
+  const O=B.opp||{};
+  const house=!!houseCol && (C.rivalHouses||[]).some(h=>h.col===houseCol);
+  const late=house? Math.max(0, tier-(O.lateFrom!=null?O.lateFrom:99))*(O.lateK||0) : 0;
+  const ceil=clamp((O.capBase||16)+tier*(O.capPerTier||0), 16, O.capHard||24);
+  const f=newFighter({base:3+tier*1.6+late, name, cls: RC(.55)?'pahlevan':(RC(.5)?'dotigh':'kamandgir'), ceil});
   f.houseCol=houseCol||'#3A2B22';
   const t=g=>clamp(Math.floor(tier/2)+g,0,4);
   f.gear.weapon=t(RI(-1,1)); f.gear.chest=t(RI(-1,1)); f.gear.helmet=t(RI(-2,1));
   f.gear.shoulderR=f.gear.shoulderL=t(RI(-2,0)); f.gear.shinR=f.gear.shinL=t(RI(-2,0));
   if(B.classes[f.cls].shield) f.gear.shield=t(RI(-1,1));
+  const lv=clamp(Math.round((O.lvlBase||1)+tier*(O.lvlPerTier||0)), 1, 10);
+  f.level=lv; f._oppLv=1;
+  try{ const r=Prog.rankOf({level:lv}); f.rankIdx=r?clamp(r.idx|0,0,4):0; }catch(e){ f.rankIdx=0; }
+  const e=house? Math.max(0, lv-(O.edgeFrom!=null?O.edgeFrom:99)) : 0;
+  if(e) f.oppEdge={ hp:+(e*(O.edgeHP||0)).toFixed(3), dmg:+(e*(O.edgeDmg||0)).toFixed(3), guard:+(e*(O.edgeGuard||0)).toFixed(3) };
   return f;
 }
 /* ---- save / load ---- */
