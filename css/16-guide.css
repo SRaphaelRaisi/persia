@@ -1,0 +1,45 @@
+/* 16-guide — first-time tips, the unlock pulse, confirmations, the key list, touch & accessibility polish.
+   The coach box/bubble base styles live in style.css; these only add to them. See js/16-guide.js */
+
+/* ---- the Coach bubble: a tip is "a word from the Morshed" ---- */
+#coachbubble .cbk{font-size:16px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;}
+#coachbubble .cbstep{color:#9aa5c4;font-size:16px;white-space:nowrap;}
+#coachbubble .cbhint{white-space:nowrap;}
+#coachbubble.tip .cb{border-color:var(--turq);box-shadow:inset -2px -2px 0 #161B2C,inset 2px 2px 0 #39425F,0 3px 0 #000,0 0 0 3px rgba(47,167,160,.35);}
+#coachbubble.tip .cbhint{color:#7DE0D2;}
+
+/* ---- a button that has just appeared (progressive disclosure) pulses a few times ---- */
+.gd-pulse{animation:gdpulse .5s steps(2,end) 5;}
+@keyframes gdpulse{50%{outline:3px solid #FFF1A8;outline-offset:2px;filter:brightness(1.25);}}
+
+/* ---- confirm modal: the red button is the one that cannot be undone ---- */
+#modal.gd-confirmmodal{max-width:470px;}
+.gd-confirm .choices{margin-top:8px;}
+#modal .gd-confirm .choices .pixbtn{text-align:center;}
+
+/* ---- Settings ▸ Help: the keys ---- */
+.gd-keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 14px;margin:4px 0 4px;}
+.gd-keys span{display:flex;gap:4px;align-items:center;font-size:18px;line-height:1.2;}
+.gd-keys kbd,#panel kbd{font-family:'VT323',monospace;font-size:17px;line-height:1.1;min-width:22px;text-align:center;
+  background:#F6ECC9;color:var(--ink);border:2px solid var(--ink);box-shadow:inset 0 -2px 0 var(--lo);padding:0 5px 1px;}
+.gd-keys kbd + kbd{margin-left:1px;}
+
+/* ---- touch: press-and-hold means right-click here, so no callout menus or text selection ---- */
+#cv,#doll,#alertstack .al-row,#alertstack .al-letter{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+#cv,#doll{touch-action:manipulation;}
+
+/* ---- accessibility: pixel "buttons" that are divs can take keyboard focus ---- */
+[role="button"][data-a]:focus-visible,.chip:focus-visible,.al-omen:focus-visible{outline:3px solid #FFF1A8;outline-offset:2px;}
+#alertstack .al-row:focus-visible,#alertstack .al-letter:focus-visible{outline:3px solid #FFF1A8;outline-offset:1px;}
+
+/* ---- no text under 16px inside panels ---- */
+#panel .camp-node .cn-ord,#panel .camp-node .cn-when,#panel .camp-node .cn-st,#panel .al-jfil .al-jc{font-size:16px;}
+#panel .camp-node .cn-ord{letter-spacing:0;}
+#panel .camp-node{width:84px;}
+#panel .camp-node .cn-st{max-width:84px;}
+
+@media (prefers-reduced-motion:reduce){ .gd-pulse{animation:none;outline:3px solid #FFF1A8;outline-offset:2px;} }
+
+/* ---- progressive disclosure: the other doors to a screen that is not unlocked yet (js/16-guide.js locks()) ---- */
+body.gd-lock-builders #panel [data-a="gatetab"][data-v="builders"]:not(.gold){display:none;}
+body.gd-lock-haftkhan #topbar .camp-top:not(:has(.camp-vowtag)){display:none;}

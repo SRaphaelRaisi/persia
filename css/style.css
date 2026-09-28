@@ -156,5 +156,17 @@ b,strong{font-weight:normal;text-shadow:1px 0 0 currentColor;}
 ::-webkit-scrollbar{width:12px;height:12px;}
 ::-webkit-scrollbar-track{background:var(--panel2);box-shadow:inset 2px 0 0 var(--lo);}
 ::-webkit-scrollbar-thumb{background:var(--wood);border:2px solid var(--ink);}
-@media (max-width:700px){ #topbar{font-size:16px;} .chip{width:60px;} #coachbubble .cb{font-size:16px;} #title .menu{grid-template-columns:1fr;} }
+/* accessibility: a keyboard-focused pixel button gets a bright ring on a dark rim (visible on parchment and night alike) */
+.pixbtn:focus-visible{outline:3px solid #FFF1A8;outline-offset:2px;box-shadow:0 0 0 5px var(--ink);}
+@media (max-width:700px){ #topbar{font-size:16px;} .chip{width:60px;} #coachbubble .cb{font-size:17px;} #title .menu{grid-template-columns:1fr;}
+  /* phones: a panel takes the whole screen instead of squeezing into the short canvas stage */
+  #panelwrap{position:fixed;inset:0;z-index:40;padding:4px;align-items:flex-start;background:rgba(8,10,20,.55);}
+  #panel{width:100%;max-width:none;max-height:calc(100vh - 8px);max-height:calc(100dvh - 8px);padding:10px 10px 12px;}
+  #panel h2{font-size:24px;padding-right:44px;}
+  #panel .closex{font-size:24px;padding:2px 12px 4px;top:4px;right:4px;}
+  #modalwrap{padding:4px;}
+  #modal{max-height:calc(100vh - 8px);max-height:calc(100dvh - 8px);padding:10px 10px 12px;}
+  #modal h2{font-size:24px;}
+  #actions .pixbtn,#modal .pixbtn,#panel .pixbtn{min-height:34px;}      /* a thumb-sized target */
+}
 @media (prefers-reduced-motion: reduce){ #coachbox.on{animation:none;} .toast{animation:none;} }

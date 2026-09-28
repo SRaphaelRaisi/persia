@@ -716,6 +716,7 @@ HOOKS.topbar.push(()=>{
 });
 HOOKS.actionBar.push(()=>{
   if(!S||!S.campaign) return '';
+  if(typeof Guide!=='undefined'&&Guide.unlocked&&!Guide.unlocked('haftkhan')) return '';   // progressive disclosure: js/16-guide.js
   const open=CB.khans.some(d=>statusOf(d.key)==='open');
   return `<div class="row"><button class="pixbtn small camp-btn${open?' gold camp-pulse':''}" data-a="camppanel" title="Tumar-e Haft Khan — the seven trials, relics, Nazr and Nowruz (K)">Haft Khan${open?' ▸':''}</button></div>`;
 });
