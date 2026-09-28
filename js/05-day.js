@@ -4,7 +4,7 @@
    ============================================================ */
 function gameTick(dtMs){
   if(RT.mode!=='ludus' || !S || S.ending) return;
-  if(RT.modal || S.speed===0) return;
+  if(RT.modal || S.speed===0 || RT.mustAnswer) return;   // RT.mustAnswer: set by the alerts module on summons days
   S.t += dtMs*S.speed;
   if(S.t>=B.DAY_MS){ S.t-=B.DAY_MS; endOfDay(); }
 }
