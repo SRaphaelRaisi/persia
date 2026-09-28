@@ -541,7 +541,7 @@ function mhz(deg,alt,fc){ return fin(P.root,261.63)*Math.pow(2,centsOf(fc||P.fc|
 function sessInfo(){ const s=(typeof S!=='undefined')?S:null;
   if(!s||!s.staff) return {on:false,p:0,sp:0,day:0,paused:true,lvl:1,t:0,DAY:24000};
   const m=s.staff.morshed||{}, DAY=(typeof B!=='undefined'&&B.DAY_MS)||24000, rt=(typeof RT!=='undefined')?RT:{};
-  return {on:!!m.hired, p:cl(fin(s.t,0)/DAY,0,1), sp:fin(s.speed,0), day:s.day|0, paused:!s.speed||!!rt.modal||rt.mode!=='ludus',
+  return {on:!!m.hired, p:cl(fin(s.t,0)/DAY,0,1), sp:fin(s.speed,0), day:s.day|0, paused:!s.speed||!!rt.modal||!!rt.mustAnswer||rt.mode!=='ludus',
     lvl:fin(m.lvl,1), t:fin(s.t,0), DAY, humble:!!(s.flags&&s.flags.humbleName)}; }
 /* the Morshed's bout: 72 bpm at dawn rising exponentially to double by dusk (compressed curve, clamped, at 2x/3x) */
 function sessBpm(si){ const base=72+(si.lvl-1)*4+(si.humble?1:0), top=Math.min(160,base*(si.sp>=3?1.6:si.sp>=2?1.8:2));
