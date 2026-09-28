@@ -460,6 +460,7 @@ function fxTick(F,dt,sim){
     if(c.state!=='attack') c._rel=false;
     c._st=c.state;
     if(c.moving && (c.state==='flee'||Math.abs(c.kbv||0)>0.025) && rnd()<0.18) arenaBurst(c.x,c.y,'dust');
+    else if(c.moving && c.state==='approach' && rnd()<0.035) F.parts.push({k:'dust',x:c.x-c.dir*3,y:c.y,vx:-c.dir*0.01,vy:-0.006,g:0,t:360,life:420,col:fx.pit?'#8a6a48':'#E0C48A'});
   }
   if(fx.wave && F.t-fx.wave.t0>1500) fx.wave=null;
   if(F.over) fxThrows(F);
@@ -721,6 +722,14 @@ function drawArena(dt){
   if(plaque){ txt(label,12,15,{size:8,col:'#F6ECC9'});
     txt(F.cfg.type==='blood'?'BLOOD MATCH':'HONOR MATCH',12,21,{size:6,col:F.cfg.type==='blood'?'#FF7B6B':'#7DE0D2'}); }
   txt('CROWD',240-75+4,264,{size:8,col:'#F6ECC9'});
+  // the opening card: who stands on the sand, then the signal to begin
+  if(!F.over && F.t<1700){
+    const L=F.all.filter(c=>c.side==='L').map(c=>c.name.split(' ')[0].toUpperCase()).join(' & '), R=F.all.filter(c=>c.side==='R').map(c=>c.name.split(' ')[0].toUpperCase()).join(' & ');
+    const a=F.t<1150?clamp(F.t/200,0,1):clamp(1-(F.t-1150)/300,0,1);
+    if(a>0 && F.t<1150){ onHud(()=>{ CTX.globalAlpha=a*0.85; px(90,100,300,22,'#120a08'); px(90,100,300,1,HPAL.gold[3]); px(90,121,300,1,HPAL.gold[1]); CTX.globalAlpha=1; });
+      txt(L,232,115,{size:10,col:'#9ff3ea',align:'right',alpha:a}); txt('vs',240,115,{size:8,col:'#E3B93C',align:'center',alpha:a}); txt(R,248,115,{size:10,col:'#ffb0b8',alpha:a}); }
+    if(F.t>=1150){ const u=(F.t-1150)/550; txt(F.cfg.type==='blood'?'TO THE DEATH!':'BEGIN!',240,120,{font:'ps',size:12,col:'#FFE27A',align:'center',alpha:clamp(1.4-u*1.4,0,1),scale:1+Math.max(0,0.3-u)*1.5,ow:1}); }
+  }
   if(verdict){
     const u=clamp((F.endT-250)/260,0,1), w=Math.round(220*u), t=F.result?'VICTORY!':'DEFEAT', y0=98;
     onHud(()=>{ px(240-w/2,y0,w,30,'#1E1410'); px(240-w/2,y0+2,w,26,F.result?'#5a3a08':'#3a0a10'); px(240-w/2,y0+2,w,1,F.result?'#E3B93C':'#b8283c'); px(240-w/2,y0+27,w,1,F.result?'#8C5A12':'#6a1018');
