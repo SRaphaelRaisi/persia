@@ -50,7 +50,7 @@ async function play(runIdx) {
     ev(`window.__keep=(()=>{ const s=Campaign.state&&Campaign.state(); if(!s||!s.khans) return []; const k=s.khans.find(x=>!x.won&&x.status!=='missed'&&S.day>=x.start-3&&S.day<=x.end); if(!k) return [];
         return S.roster.filter(f=>!f.dead&&f.wound<=0).sort((a,b)=>fpow(b)-fpow(a)).slice(0,k.party.max).map(f=>f.id); })()`);
     // ---- the house ----
-    ev(`S.roster.filter(f=>!f.dead).forEach((f,i)=>{ const hurt=f.wound>0||f.hp<maxHp(f)*0.6||window.__keep.includes(f.id); f.training=hurt?'rest':['zur','tab','charkh','fan'].sort((a,b)=>(f.caps[b]-f.stats[b])-(f.caps[a]-f.stats[a]))[0]; })`);
+    ev(`S.roster.filter(f=>!f.dead).forEach((f,i)=>{ const hurt=f.wound>0||f.hp<maxHp(f)*(window.__keep.includes(f.id)?0.9:0.6); f.training=hurt?'rest':['zur','tab','charkh','fan'].sort((a,b)=>(f.caps[b]-f.stats[b])-(f.caps[a]-f.stats[a]))[0]; })`);
     const reserve = ev(`(()=>{ try{ const t=Econ.taxProjection(); const bill=t.bill||B.taxBase; return (t.last?0:(t.daysLeft<=8?bill:bill*0.5)) + ((S.econ&&S.econ.arrears)||0); }catch(e){ return 80; } })()`) || 80;
     ev(`(()=>{ const n=S.roster.filter(f=>!f.dead).length; for(const r of ['food','water']){ if(S[r]<Math.max(6,n*5) && S.darics>Econ.cost(r,10)+10) Econ.buy(r,10); } })()`);
     for (const k of ['hakim', 'ashpaz', 'kaveh']) {
