@@ -19,3 +19,32 @@ function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function uid(){ return 'f'+Math.floor(rnd()*1e9).toString(36); }
 const $=id=>document.getElementById(id);
+
+/* ---- extension points: feature modules register here instead of editing core functions ----
+   Each hook is a list of functions. runHooks() calls all of them (errors are logged, never thrown);
+   firstHook() returns the first truthy result (used for "override" hooks like boss AI / boss sprites). */
+const HOOKS = {
+  newGame:[],           // (S)                         after a new game's state is built, before first save
+  load:[],              // (S)                         after a save is loaded — migrate old saves here
+  newFighter:[],        // (f, opts)                   after a fighter object is created
+  dayStart:[],          // (ctx{alive})                start of endOfDay, after S.day++
+  dayEnd:[],            // (ctx{alive,starved})        end of endOfDay, before loss checks/save
+  frame:[],             // (dt)                        every ludus frame (logic)
+  drawLudusOverlay:[],  // ()                          after ludus sprites are drawn
+  fighterPanel:[],      // (f) => html                 extra sections in the fighter sheet
+  fighterPanelWire:[],  // (f)                         after the fighter sheet is in the DOM
+  topbar:[],            // () => html                  extra items in the top bar
+  actionBar:[],         // () => html                  extra buttons in the bottom action bar
+  fightStart:[],        // (F)                         after a fight object is created
+  combatantInit:[],     // (c, f, side)                after a combatant is built
+  combatantAI:[],       // (c, F, sim) => true         return true to take over this combatant's AI this frame
+  modifyHit:[],         // (hc{F,a,t,dmg,crit})        mutate hc.dmg / hc.crit before damage is applied
+  afterHit:[],          // (hc)                        after damage is applied
+  fightEnd:[],          // (F, playerWon)              the moment a fight ends
+  fightResult:[],       // (F, lines, won)             push extra html lines into the result summary
+  drawCombatant:[],     // (c, pose) => true           return true if you drew this combatant yourself
+};
+const ACTIONS = {};     // data-a="name" -> fn(el, dataset)   (handled after the built-in actions)
+const GATE_TABS = [];   // extra Gate tabs: {key, label, render: () => html}
+function runHooks(name, ...args){ const out=[]; for(const fn of (HOOKS[name]||[])){ try{ out.push(fn(...args)); }catch(e){ console.error('hook '+name+':', e && e.stack || e); } } return out; }
+function firstHook(name, ...args){ for(const fn of (HOOKS[name]||[])){ try{ const r=fn(...args); if(r) return r; }catch(e){ console.error('hook '+name+':', e && e.stack || e); } } return null; }

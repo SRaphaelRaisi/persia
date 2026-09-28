@@ -33,6 +33,7 @@ function newFighter(o){
   if(RC(.35)){ const t=RP(pool); if(!f.traits.includes(t)) f.traits.push(t); }
   if(f.traits.includes('gentle')) f.caps.zur=Math.min(20,f.caps.zur+2);
   f.hp=maxHp(f);
+  runHooks('newFighter', f, o);
   return f;
 }
 function maxHp(f){ return Math.round(70+(f.stats.zur+f.stats.tab)*3.4); }
@@ -69,7 +70,7 @@ const Store=(function(){ let mem={},ok=false; try{ localStorage.setItem('p3t','1
 })();
 function save(){ if(S) Store.set('persia_rt3', JSON.stringify(S)); }
 function load(){ const r=Store.get('persia_rt3'); if(!r) return false;
-  try{ const d=JSON.parse(r); if(d&&d.v===3){ S=d; if(!S.owned) S.owned=S.blessings?S.blessings.slice():[]; if(!S.tipsSeen) S.tipsSeen={}; return true; } }catch(e){} return false; }
+  try{ const d=JSON.parse(r); if(d&&d.v===3){ S=d; if(!S.owned) S.owned=S.blessings?S.blessings.slice():[]; if(!S.tipsSeen) S.tipsSeen={}; runHooks('load', S); return true; } }catch(e){ console.error('load failed:', e); } return false; }
 
 function newGame(houseName, diff){
   const seed=Math.floor(rnd()*1e9);
@@ -97,6 +98,7 @@ function newGame(houseName, diff){
   refreshCandidates();
   scheduleNextGames();
   log(`Day 1. The deed of the late Pahlevan Piruz is yours — and so is his debt. The Satrap's tax falls every ${B.taxEvery} days. The Grand Tournament of Nowruz: day ${B.YEAR_DAYS}.`);
+  runHooks('newGame', S);
   save();
 }
 function log(t){ if(!S)return; S.log.push({d:S.day,t}); if(S.log.length>200)S.log.splice(0,S.log.length-200); }

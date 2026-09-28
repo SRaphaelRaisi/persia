@@ -12,6 +12,7 @@ function endOfDay(){
   S.day++;
   RT.dayFlash=1;
   const alive=S.roster.filter(f=>!f.dead);
+  runHooks('dayStart', {alive});
   let foodNeed=Math.max(0, alive.length - (S.staff.ashpaz.hired?S.staff.ashpaz.lvl:0));
   const waterNeed=alive.length;
   let starved=false;
@@ -66,6 +67,8 @@ function endOfDay(){
   else if(!S.nextGamesDay && S.day<B.YEAR_DAYS-8) scheduleNextGames();
   if(S.day>=B.YEAR_DAYS && !S.ending && !RT.modal){ openFinale(); }
   else if(RC(0.18) && !RT.modal && S.day>2){ fireEvent(); }
+  runHooks('dayEnd', {alive, starved});
+  if(S.ending) return;
   // subtle survival nudges (each fires once until you recover)
   if(S.darics>=0 && S.darics<18 && !S.flags.lowWarned){ S.flags.lowWarned=true; AU.sfx('warn'); toast('Darics running low — win a Pit fight (Gate, any day) or the Games to earn coin.');
     firstTip('lowcoin','Coin is low — but the Pit is free. Send a fit man down here any day for a purse (and you can wager on him too). Just don\'t let darics sit below zero for 3 days.', {dom:'[data-a="gate"][data-v="pit"]'}); }

@@ -61,7 +61,7 @@ function startPitFight(fid){
 }
 /* ---- combatants ---- */
 function mkCombatant(f, side, i, n){
-  return {
+  const c = {
     f, side, name:f.name, cls:f.cls,
     x: side==='L'? 130-(i*30) : 350+(i*30), y: 185+(i*30) - (n>1?14:0),
     dir: side==='L'?1:-1,
@@ -74,6 +74,8 @@ function mkCombatant(f, side, i, n){
     dmgMul:(side==='L'&&S.blessings.includes('bahram')?1.15:1)*(f.traits.includes('hotblood')?1.18:1),
     firstHit: side==='L'&&S.blessings.includes('atar')
   };
+  runHooks('combatantInit', c, f, side);
+  return c;
 }
 function cWdmg(c){
   if(!c.armed) return c.temp? (c.temp==='dagger'?4.5:5.5) : 2.5;
@@ -96,7 +98,8 @@ function beginFight(cfg){
     cfg, all:[...Ls,...Rs], items:[], parts:[], stains:[], floats:[], ropes:[], pending:[],
     t:0, over:false, slowmo:0, crowd:30, shoutT:1500, result:null, endT:0
   };
-  AU.music('fight'); Crowd.ensure(); Crowd.set(.18); AU.sfx('roarup'); Rain.set(0); RT.rainWant=-1;
+  runHooks('fightStart', RT.fight);
+  AU.music(RT.fight.music||'fight'); Crowd.ensure(); Crowd.set(.18); AU.sfx('roarup'); Rain.set(0); RT.rainWant=-1;
   syncBars();
 }
 function fSpawnBlood(x,y,n,big){
@@ -143,6 +146,7 @@ function updateFight(dt){
     c.ft+=sim; if(c.ft>240){ c.ft=0; c.frame++; }
     if(c.kneel||c.yielded) continue;
     if(c.entangled>0){ c.entangled-=sim; continue; }
+    if(firstHook('combatantAI', c, F, sim)) continue;   // e.g. bosses run their own behaviour
     c.sta=clamp(c.sta + sim*0.006*(S.blessings.includes('rakhsh')&&c.side==='L'?2:1), 0, 100);
     c.cool-=sim;
     const foes=enemiesOf(c);
@@ -251,11 +255,17 @@ function resolveHit(F,a,t,strikes){
       let dmg=(cWdmg(a)*a.dmgMul + a.f.stats.zur*0.35 + rnd()*3)*(strikes===2?0.62:0.85);
       if(a.firstHit){ dmg*=1.6; a.firstHit=false; fFloat(t.x,t.y-48,'ATAR BURNS!','#F6A24A'); }
       const helm=t.f.gear?t.f.gear.helmet:0;
-      const crit=rnd()<clamp(0.05+a.f.stats.fan*0.008 - helm*0.008, 0.01, 0.3);
-      if(crit){ dmg*=1.8; AU.sfx('bell'); }
+      let crit=rnd()<clamp(0.05+a.f.stats.fan*0.008 - helm*0.008, 0.01, 0.3);
+      if(crit){ dmg*=1.8; }
       if(t.entangled){ dmg*=1.3; }
-      dmg=Math.max(1,Math.round(dmg - t.armor - (t.shield?t.shieldT*0.4:0)));
+      // hooks may change dmg (pre-armour), armour (e.g. piercing) or crit
+      const hc={F, a, t, dmg, crit, armor: t.armor + (t.shield?t.shieldT*0.4:0)};
+      runHooks('modifyHit', hc);
+      crit=hc.crit; if(crit) AU.sfx('bell');
+      dmg=Math.max(hc.dmg>0?1:0, Math.round(hc.dmg - hc.armor));
+      hc.dmg=dmg;
       t.hp-=dmg;
+      runHooks('afterHit', hc);
       t.x+=a.dir*3; t.x=clamp(t.x,70,410);
       fSpawnBlood(t.x,t.y,Math.min(14,3+dmg),crit);
       AU.sfx('hit'); if(crit){ Crowd.burst(); F.slowmo=300; }
@@ -304,6 +314,7 @@ function endFight(playerWon){
   Crowd.set(.4); Crowd.burst();
   for(const c of F.all){ if(!c.dead&&!c.yielded&&((c.side==='L')===playerWon)){ c.state='celebrate'; } }
   AU.sfx('sting');
+  runHooks('fightEnd', F, playerWon);
 }
 function showFightResult(){
   const F=RT.fight, cfg=F.cfg, won=F.result;
@@ -331,6 +342,8 @@ function showFightResult(){
     if(cfg.bet) lines.push(`Your wager is gone: −${cfg.bet} darics.`);
   }
   S.stats.fights++;
+  F.gold=gold; F.farrGain=farr;
+  runHooks('fightResult', F, lines, won);
   log(`${cfg.kind==='pit'?'Pit fight':'Games vs '+(cfg.houseName||'the rival house')}: ${won?'WON':'lost'}${won?` — ${gold} darics, +${farr} farr`:''}. Crowd ${Math.round(F.crowd)}.`);
   openModal(`<h2>${won?'VICTORY':'DEFEAT'}</h2>
   <div class="story">${won?`The crowd roars your house's name. Purse: <b>${gold} darics</b>${farr?` · Farr +${farr}`:''}.`:
@@ -382,6 +395,7 @@ function drawArena(){
   const sorted=F.all.slice().sort((a,b)=>a.y-b.y);
   for(const c of sorted){
     const pose=c.dead?'dead':(c.kneel||c.yielded)?'kneel':(c.state==='attack')?'attack':(c.state==='block')?'block':(c.state==='flee')?'flee':(c.state==='celebrate')?'trainZur':(c.swingT>120?'windup':(c.state==='approach'&&dist(c,c.target||c)>2?'walk':'idle'));
+    if(!firstHook('drawCombatant', c, pose))
     drawBig(c.x,c.y,{skin:c.f.skin,tunic:c.f.tunic,houseCol:c.side==='R'?c.f.houseCol:null,hair:c.f.hair,beard:c.f.beard,
       cls:c.cls, gear:c.f.gear, pose, frame:c.frame, dir:c.dir, noWeapon:!c.armed&&!c.temp, hideShield:!c.shield });
     if(c.temp){ if(c.temp==='club') px(c.x+8*c.dir,c.y-26,3,9,'#7A5230'); else px(c.x+8*c.dir,c.y-26,2,7,'#9aa3ad'); }

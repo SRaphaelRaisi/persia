@@ -269,6 +269,8 @@ document.body.addEventListener('click',e=>{
     case 'finalego2': closeModal(); startFinaleRound(S.finaleChampion,2); break;
     case 'finaleforfeit': closeModal(); S.finaleWon=false; finishFinale(); break;
     case 'mutetog': AU.vols.mute=el.checked; AU.apply(); break;
+    default:
+      if(ACTIONS[a]){ try{ ACTIONS[a](el, el.dataset); }catch(err){ console.error('action '+a+':', err); } }
   }
 });
 document.body.addEventListener('input',e=>{
@@ -290,9 +292,11 @@ function frame(ts){
     gameTick(dt);
     updateSprites(dt);
     updateLudusFx(dt);
+    runHooks('frame', dt);
     drawLudus();
     drawSpritesLudus();
     drawLudusFx();
+    runHooks('drawLudusOverlay');
     const rainy=isRainy();
     if(rainy) drawRain();
     const want = rainy ? (seasonIdx()===3?0.85:0.6) : 0;

@@ -115,6 +115,7 @@ function openFighterPanel(fid){
   ${statRowHTML('Del (heart)',st.del,null,'Morale: courage in the ring')}
   <div>${f.traits.map(t=>`<span class="tag" title="${esc(C.traits[t].d)}">${C.traits[t].n}</span>`).join('')}
   <span class="muted">${({village:'Village strongman',hero:'Wandering fighter',captive:f.freedman?'Freedman — fights by choice':'War captive',duelist:'Duelist of Susa',herdsman:'Herdsman of the plains',gada:'Wrestler of the spice road'})[f.origin]||''} · fame ${f.fame} · ${f.wins}W/${f.losses}L${f.kills?' · '+f.kills+' kills':''}</span></div>
+  ${runHooks('fighterPanel', f).filter(Boolean).join('')}
   <h3>Training — he drills at his post</h3>
   <div class="rowflex">${trains.map(s=>`<button class="pixbtn small ${f.training===s[0]?'gold':''}" data-a="train" data-fid="${f.id}" data-v="${s[0]}" title="raises ${s[2]}">${s[1]}</button>`).join('')}</div>
   <h3>School</h3>
@@ -128,6 +129,7 @@ function openFighterPanel(fid){
   dc.addEventListener('click',e=>{ const z=dollZoneAt(e); if(z){ upgradePiece(f,z); drawDoll(f); refreshPieceList(f); } });
   dc.addEventListener('mousemove',e=>{ const z=dollZoneAt(e); if(z!==RT.dollHover){ RT.dollHover=z; drawDoll(f);
     dc.title=z?`${B.pieceNames[z]} — tier ${f.gear[z]} (${B.tierNames[f.gear[z]]}). Right-click to upgrade.`:'RIGHT-CLICK a piece of gear to upgrade it'; } });
+  runHooks('fighterPanelWire', f);
 }
 function refreshPieceList(f){
   const pl=document.querySelector('.piecelist'); if(!pl) return;
@@ -173,8 +175,10 @@ function openGatePanel(tab){
   tab=tab||RT.gateTab||'serai'; RT.gateTab=tab; Coach.notify('gate');
   let html=`<h2>The Gate of the House</h2>
   <div class="rowflex" style="margin-bottom:8px">
-    ${[['serai','Caravanserai'],['market','Market'],['bless','Fire temple'],['pit','Pit fight'],['ledger','Ledger']].map(t=>`<button class="pixbtn small ${tab===t[0]?'gold':''}" data-a="gatetab" data-v="${t[0]}">${t[1]}</button>`).join('')}
+    ${[['serai','Caravanserai'],['market','Market'],['bless','Fire temple'],['pit','Pit fight'],['ledger','Ledger']].concat(GATE_TABS.map(g=>[g.key,g.label])).map(t=>`<button class="pixbtn small ${tab===t[0]?'gold':''}" data-a="gatetab" data-v="${t[0]}">${t[1]}</button>`).join('')}
   </div>`;
+  const extraTab=GATE_TABS.find(g=>g.key===tab);
+  if(extraTab){ try{ html+=extraTab.render(); }catch(e){ console.error('gate tab '+tab+':', e); } }
   if(tab==='serai'){
     html+=`<p class="muted">Fresh men with every caravan (new faces every ${B.candidatesRefresh} days). The seller's word on stats; ceilings are anyone's guess.</p>`;
     const full=S.roster.filter(f=>!f.dead).length>=B.rosterCap;
@@ -263,6 +267,7 @@ function syncBars(){
     <span class="res ${S.water<alive?'warn':''}" title="Water — 1 per fighter per day"><span class="ic" data-ic="water"></span> ${Math.floor(S.water)}</span>
     <span class="res" title="Farr — glory. ${B.finaleFameNeed}+ admits you to the Grand Tournament"><span class="ic" data-ic="farr"></span> ${Math.floor(S.farr)}</span>
     <span class="res">${next}</span>
+    ${runHooks('topbar').filter(Boolean).join('')}
     <span class="spacer"></span>
     <button class="pixbtn small speedbtn ${S.speed===0?'on':''}" data-a="speed" data-v="0" title="pause (Spacebar)">❚❚</button>
     <button class="pixbtn small speedbtn ${S.speed===1?'on':''}" data-a="speed" data-v="1" title="normal speed">1×</button>
@@ -287,5 +292,6 @@ function syncBars(){
     <button class="pixbtn small" data-a="gate" data-v="market">Market</button></div>
     <div class="row"><button class="pixbtn small" data-a="gate" data-v="pit">Pit fight</button>
     <button class="pixbtn small" data-a="gate" data-v="bless">Temple</button>
-    <button class="pixbtn small" data-a="gate" data-v="ledger">Ledger</button></div>`;
+    <button class="pixbtn small" data-a="gate" data-v="ledger">Ledger</button></div>
+    ${runHooks('actionBar').filter(Boolean).join('')}`;
 }
