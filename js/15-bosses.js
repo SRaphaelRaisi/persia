@@ -38,14 +38,14 @@ Object.assign(B, { bosses: {
              lash:[9,12], lashTell:700, lashRec:400, songTell:1500, songRec:800, charmMs:5000, charmMul:0.5, resistDel:0.04,
              claw:[11,15], clawTell:600, clawRec:300, shriek:18, shriekTell:900, shriekR:55, leap:22, leapTell:800, ropeMulTrue:0.6 },
   owlad:   { hp:900, armor:2, speed:0.032, charkh:15, gap:[400,800], readPen:0.08, cut:[14,18], cutTell:650, cutRec:350,
-             lassoTell:800, lassoRoot:2000, riderHp:260, riderArmor:2, riderSpeed:0.05, charge:26, chargeTell:1200,
+             lassoTell:800, lassoRoot:2000, riderHp:275, riderArmor:2, riderSpeed:0.05, charge:26, chargeTell:1200,
              chargeSpeed:0.3, chargeEvery:[5000,7500], windedMs:1800, challengeFirst:3000, challengeEvery:28000,
              challengeMs:18000, challengeMul:0.5, yieldAt:0.2 },
   arzhang: { hp:1900, armor:2, speed:0.028, charkh:8, gap:[450,850], readPen:0.15, club:[26,34], clubTell:1000, clubRec:700,
              roarTell:1400, roarR:120, roarEvery:12000, fearDel:12, fearMs:2000, throwTell:1200, throwDmg:36,
              throwStun:1000, throwDist:40, noonCycle:30000, noonStart:15000, noonMs:10000, noonSlow:0.7, noonMul:1.25,
              addsAt:[0.75,0.5,0.25], addHp:70, addMax:3, addHeal:0.04, addClaw:[9,12], execAt:0.12, sistanMs:10000 },
-  whitediv:{ hp:1800, armor:2, speed:0.028, charkh:6, gap:[500,1000], readPen:0.1, slam:38, slamTell:1300, slamTellRage:1000,
+  whitediv:{ hp:1880, armor:2, speed:0.028, charkh:6, gap:[500,1000], readPen:0.1, slam:39, slamTell:1300, slamTellRage:1000,
              slamRec:1100, slamR:26, sweep:26, sweepTell:900, sweepTellRage:700, sweepRec:600,
              storm:0.66, rage:0.33, stormMul:0.75, boulderEvery:4000, boulderTell:1200, boulderN:[4,6], boulderR:14,
              boulderDmg:26, boulderHelm:4, sleepMs:8000, sleepMul:1.5, rageSpeed:1.3, rageGap:0.7,
@@ -1572,6 +1572,10 @@ Object.assign(Bosses,{
   lastOutcome:null,
   keys:['lion','thirst','azhdaha','peri','owlad','arzhang','whitediv'],
   state(){ return RT.fight&&RT.fight.bs||null; },
+  // convenience for tools / the campaign: the strongest fit men of the house, up to the khan's party size
+  bestParty(key){ const D=DEFS[key]; if(!D||!S) return []; const pool=S.roster.filter(f=>{ try{ return fit(f); }catch(e){ return !f.dead; } });
+    return pool.sort((a,b)=>fpow(b)-fpow(a)).slice(0,D.party[1]); },
+  startBest(key, opts){ return this.start(key, this.bestParty(key), opts); },
   info(key){ const D=DEFS[key]; if(!D) return null; return {key, khan:D.khan, name:D.name, title:D.title, legend:D.legend, party:D.party.slice(), hp:D.hp, armor:D.armor, tells:D.tells.slice(), counters:D.counters.slice(), sprite:'boss:'+key}; },
   start(key, party, opts){
     const D=DEFS[key]; opts=opts||{};
