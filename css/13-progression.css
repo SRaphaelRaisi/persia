@@ -1,1 +1,78 @@
-/* 13-progression styles — see docs/ARCHITECTURE.md */
+/* 13-progression styles — levels, zurkhaneh sashes, perks, the Morshed's teachings, builders.
+   See docs/ARCHITECTURE.md. Keeps the parchment / VT323 pixel look of style.css. */
+
+/* ---- the rank sash: a band with a knot, in the rank's colour ---- */
+.prog-sash{display:inline-block;position:relative;width:24px;height:8px;margin:0 7px 0 1px;vertical-align:middle;
+  border:2px solid var(--ink);background:#F4F1E6;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);}
+.prog-sash::after{content:'';position:absolute;right:2px;top:-4px;width:4px;height:12px;background:inherit;border:2px solid var(--ink);}
+.prog-sash.r0{background:#F4F1E6;}
+.prog-sash.r1{background:#4D7C3A;}
+.prog-sash.r2{background:#2B4C8C;}
+.prog-sash.r3{background:#9E1F1F;}
+.prog-sash.r4{background:#E3B93C;}
+
+/* ---- level + XP bar in the fighter sheet (kept to two lines so the drills stay in view) ---- */
+.prog-box{margin:6px 0 2px;padding:4px 0 2px;border-top:2px solid var(--ink);}
+.prog-lvlrow{display:flex;align-items:center;gap:7px;font-size:20px;flex-wrap:wrap;}
+.prog-rname{font-size:18px;color:#3E2F1C;}
+.prog-xpbar{flex:1;display:inline-block;position:relative;height:12px;min-width:70px;background:#B89B5E;border:2px solid var(--ink);vertical-align:middle;}
+.prog-xpbar i{position:absolute;top:0;bottom:0;left:0;background:var(--gold);box-shadow:inset 0 -3px 0 #B7842B;}
+.prog-ladder{display:inline-flex;align-items:center;gap:1px;padding:2px 3px 2px 4px;background:#DCC994;border:2px solid #B89B5E;}
+.prog-sash.mini{width:12px;height:6px;margin:0 3px 0 0;border-width:1px;box-shadow:none;}
+.prog-sash.mini::after{right:1px;top:-3px;width:3px;height:8px;border-width:1px;}
+.prog-sash.mini.ahead{opacity:.3;}
+.prog-sash.mini.on{outline:2px solid var(--ink);outline-offset:1px;}
+.prog-perks{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 0;}
+.prog-perktag{background:#E8C872;}
+.prog-perktag.off{opacity:.55;text-decoration:line-through;}
+.prog-choose{animation:progglow 1.2s ease-in-out infinite;}
+@keyframes progglow{0%,100%{box-shadow:inset -2px -2px 0 #B89B5E, inset 2px 2px 0 #F6ECC9, 0 0 0 0 rgba(227,185,60,.0);}
+  50%{box-shadow:inset -2px -2px 0 #B89B5E, inset 2px 2px 0 #F6ECC9, 0 0 0 4px rgba(227,185,60,.45);}}
+
+/* ---- level-up / perk modal ---- */
+.prog-lvlup{display:flex;gap:12px;align-items:center;margin-bottom:4px;}
+.prog-port{flex:none;display:inline-block;line-height:0;}
+.prog-port canvas{border:3px solid var(--ink);background:#39425F;box-shadow:0 0 0 3px #E3B93C;}
+.prog-gains{font-size:19px;margin:-2px 0 6px;}
+.prog-rankup{border-left:4px solid var(--gold);padding-left:6px;}
+#modal .prog-h3{font-size:22px;margin:8px 0 5px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+#modal .prog-h3 .muted{font-size:16px;}
+#modal .prog-perkbtn{line-height:1.12;}
+#modal .prog-perkbtn .prog-pd{font-size:17px;color:#3E2F1C;}
+.prog-xpl{color:#5C4A2E;font-size:18px;}
+
+/* ---- roster chips: level badge in the rank colour, and a pulse when a perk waits ---- */
+.chip .plv{position:absolute;top:2px;left:2px;min-width:15px;height:15px;padding:0 2px;font-size:14px;line-height:13px;text-align:center;
+  border:1px solid var(--ink);background:#F4F1E6;color:var(--ink);pointer-events:none;}
+.chip .plv.r1{background:#4D7C3A;color:#F6ECC9;}
+.chip .plv.r2{background:#2B4C8C;color:#F6ECC9;}
+.chip .plv.r3{background:#9E1F1F;color:#F6ECC9;}
+.chip .plv.r4{background:#E3B93C;color:var(--ink);}
+.chip .plvp{position:absolute;top:2px;right:2px;width:13px;height:15px;font-size:14px;line-height:13px;text-align:center;
+  border:1px solid var(--ink);background:var(--gold);color:var(--ink);pointer-events:none;animation:progblink 1s steps(2,start) infinite;}
+@keyframes progblink{to{visibility:hidden;}}
+
+/* ---- top bar: work in progress ---- */
+#topbar .prog-busy{cursor:pointer;font-size:18px;background:#E3D7AE;border:2px solid var(--ink);padding:0 6px 1px;}
+#topbar .prog-busy:hover{filter:brightness(1.08);}
+
+/* ---- busy box + teachings tree ---- */
+.prog-busybox{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);background:#F2E3A6;padding:3px 8px;margin:4px 0 6px;}
+.prog-tree{margin-top:4px;}
+.prog-node{border:2px solid #B89B5E;border-left:4px solid #8a7a55;background:#DCC994;padding:3px 8px 4px;margin:4px 0;position:relative;}
+.prog-node.d1{margin-left:20px;}
+.prog-node.d2{margin-left:40px;}
+.prog-node.d1::before,.prog-node.d2::before{content:'';position:absolute;left:-14px;top:12px;width:12px;border-top:2px dotted #8a7a55;}
+.prog-node.done{background:#C9E0B8;border-left-color:#4D7C3A;}
+.prog-node.now{background:#F2E3A6;border-left-color:var(--gold);}
+.prog-node.locked{opacity:.62;}
+
+/* ---- builders ---- */
+.prog-bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:6px;}
+.prog-bcard{border:2px solid var(--ink);background:#DCC994;padding:4px 8px 6px;}
+.prog-bcard.built{background:#E6DBB2;}
+.prog-ico{display:inline-block;width:24px;height:24px;vertical-align:middle;image-rendering:pixelated;border:1px solid var(--ink);background:#C9B27D;}
+.prog-tiers{display:inline-flex;gap:2px;}
+.prog-pip{width:10px;height:10px;border:2px solid var(--ink);background:#B89B5E;}
+.prog-pip.on{background:var(--gold);}
+@media (max-width:700px){ .prog-bgrid{grid-template-columns:1fr;} .prog-node.d1{margin-left:12px;} .prog-node.d2{margin-left:24px;} }
