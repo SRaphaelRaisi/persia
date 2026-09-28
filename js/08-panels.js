@@ -2,15 +2,19 @@
 /* ============================================================
    PANELS — fighter sheet (paper-doll, right-click upgrades)
    ============================================================ */
+/* a head-and-shoulders bust in a tiled niche, rendered at an exact integer multiple of device pixels */
 function portraitCanvas(f, h=52){
-  const c=document.createElement('canvas'); c.width=30; c.height=46;
-  c.style.width=(30*h/46)+'px'; c.style.height=h+'px'; c.style.imageRendering='pixelated';
-  const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
-  const old=CTX; setCtx(g);
-  px(0,0,30,46,'#39425F'); px(0,38,30,8,'#5C4226');
-  drawBig(15,44,{skin:f.skin,tunic:f.tunic,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,pose:'idle',frame:0,dir:1,bandage:f.wound>0});
-  if(f.dead){ px(0,0,30,46,'rgba(20,16,12,.55)'); }
-  setCtx(old);
+  const PW=22, PH=23, dpr=window.devicePixelRatio||1, k=Math.max(1,Math.round(h*dpr/PH));
+  const src=mkCanvas(PW,PH), g=ctxOf(src), old=CTX; setCtx(g);
+  try{
+    px(0,0,PW,PH,'#142352'); px(0,0,PW,2,'#2B4C8C');
+    for(let x=0;x<PW;x++){ const u=x/(PW-1)*2-1, ay=Math.round(8-6*archH(u)); px(x,ay,1,PH-ay,'#1B2F66'); px(x,ay,1,1,'#C8901E'); }
+    px(0,PH-3,PW,3,'#3a2415'); px(0,PH-3,PW,1,'#6E4A2A');
+    drawBig(12,47,{skin:f.skin,tunic:f.tunic,houseCol:f.houseCol||null,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,pose:'idle',frame:0,dir:1,bandage:f.wound>0,rank:gfxRank(f)});
+    if(f.dead){ px(0,0,PW,PH,'rgba(20,16,12,.6)'); px(10,3,2,8,'#C0B8A8'); px(8,5,6,2,'#C0B8A8'); }
+  } finally { setCtx(old); }
+  const c=mkCanvas(PW*k,PH*k), cg=ctxOf(c); cg.imageSmoothingEnabled=false; cg.drawImage(src,0,0,PW*k,PH*k);
+  c.style.width=(PW*k/dpr)+'px'; c.style.height=(PH*k/dpr)+'px'; c.style.imageRendering='pixelated';
   return c;
 }
 function openPanel(html){
@@ -29,34 +33,41 @@ function statRowHTML(lbl,val,cap,tip){
     <span class="statbar"><i style="width:${pct}%"></i>${cpct!==null?`<span class="capmark" style="left:${cpct}%"></span>`:''}</span>
     <b style="width:34px;text-align:right">${Math.floor(val)}</b></div>`;
 }
-/* paper-doll geometry: local coords around feet (x=0,y=0), scale 4, origin (66,168) */
-const DOLL={ scale:4, ox:56, oy:170 };
+/* paper-doll geometry: local coords around the feet (x=0,y=0), scale 4, origin (56,180); zones follow the sprite parts */
+const DOLL={ scale:4, ox:56, oy:180 };
 const DOLLZONES=[
-  {p:'helmet',    r:[-7,-46,14,14]},
-  {p:'shoulderR', r:[5,-28,8,8]},
-  {p:'shoulderL', r:[-13,-28,8,8]},
-  {p:'chest',     r:[-7,-24,14,12]},
-  {p:'shinR',     r:[0,-11,8,11]},
-  {p:'shinL',     r:[-8,-11,8,11]},
-  {p:'weapon',    r:[8,-46,18,34]},
-  {p:'shield',    r:[-22,-30,9,20]}
+  {p:'helmet',    r:[-6,-44,12,12]},
+  {p:'shoulderR', r:[3,-28,6,6]},
+  {p:'shoulderL', r:[-10,-28,6,6]},
+  {p:'chest',     r:[-6,-26,12,8]},
+  {p:'shinR',     r:[0,-10,5,9]},
+  {p:'shinL',     r:[-5,-10,5,9]},
+  {p:'weapon',    r:[5,-46,12,30]},
+  {p:'shield',    r:[-14,-25,10,12]}
 ];
 function drawDoll(f){
   const c=$('doll'); if(!c) return;
   const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
   const old=CTX; setCtx(g);
-  g.setTransform(1,0,0,1,0,0);
-  px(0,0,c.width,c.height,'#39425F'); px(0,DOLL.oy,c.width,c.height-DOLL.oy,'#5C4226');
-  g.setTransform(DOLL.scale,0,0,DOLL.scale,DOLL.ox,DOLL.oy);
-  drawBig(0,0,{skin:f.skin,tunic:f.tunic,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,pose:'idle',frame:0,dir:1,bandage:f.wound>0});
-  // zone outlines on hover
-  g.setTransform(1,0,0,1,0,0);
-  if(RT.dollHover){
-    const z=DOLLZONES.find(z=>z.p===RT.dollHover);
-    if(z){ g.strokeStyle='#E3B93C'; g.lineWidth=2;
-      g.strokeRect(DOLL.ox+z.r[0]*DOLL.scale, DOLL.oy+z.r[1]*DOLL.scale, z.r[2]*DOLL.scale, z.r[3]*DOLL.scale); }
-  }
-  setCtx(old);
+  try{
+    g.setTransform(1,0,0,1,0,0);
+    // a tiled niche to stand him in
+    px(0,0,c.width,c.height,'#142352');
+    for(let x=0;x<c.width;x++){ const u=x/(c.width-1)*2-1, ay=Math.round(34-26*archH(u)); px(x,ay,1,c.height-ay,'#1B2F66'); px(x,ay,1,2,'#C8901E'); }
+    for(let y=48;y<DOLL.oy-2;y+=16) for(let x=8;x<c.width;x+=16) drawStar8(x,y,3,'#20386e','#2a4480','#20386e');
+    px(0,DOLL.oy,c.width,c.height-DOLL.oy,'#4A2E18'); px(0,DOLL.oy,c.width,2,'#8E6538');
+    for(let x=4;x<c.width;x+=12) px(x,DOLL.oy+4,6,2,'#6E4A2A');
+    g.globalAlpha=0.35; pxEllipse(DOLL.ox+4,DOLL.oy+1,34,5,'#0a0604'); g.globalAlpha=1;
+    g.setTransform(DOLL.scale,0,0,DOLL.scale,DOLL.ox,DOLL.oy);
+    drawBig(0,0,{skin:f.skin,tunic:f.tunic,hair:f.hair,beard:f.beard,cls:f.cls,gear:f.gear,pose:'idle',frame:0,dir:1,bandage:f.wound>0,rank:gfxRank(f)});
+    g.setTransform(1,0,0,1,0,0);
+    if(RT.dollHover){   // pixel corner brackets around the hovered piece
+      const z=DOLLZONES.find(z=>z.p===RT.dollHover);
+      if(z){ const x0=DOLL.ox+z.r[0]*DOLL.scale-2, y0=DOLL.oy+z.r[1]*DOLL.scale-2, w=z.r[2]*DOLL.scale+4, h=z.r[3]*DOLL.scale+4, L=7, col='#FFE27A';
+        px(x0,y0,L,2,col); px(x0,y0,2,L,col); px(x0+w-L,y0,L,2,col); px(x0+w-2,y0,2,L,col);
+        px(x0,y0+h-2,L,2,col); px(x0,y0+h-L,2,L,col); px(x0+w-L,y0+h-2,L,2,col); px(x0+w-2,y0+h-L,2,L,col); }
+    }
+  } finally { g.setTransform(1,0,0,1,0,0); setCtx(old); }
 }
 function dollZoneAt(e){
   const c=$('doll'); if(!c) return null;
