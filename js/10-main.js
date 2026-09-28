@@ -154,75 +154,140 @@ function openSettingsPanel(){
   <div class="rowflex"><label><input type="checkbox" ${shakeOn()?'checked':''} ${GFXPREFS.reduce?'disabled':''} data-a="shaketog"> screen shake &amp; flashes in fights</label>
     ${GFXPREFS.reduce?'<span class="muted">(off — your system asks for reduced motion)</span>':''}</div>
   <h3>Help</h3>
-  <div class="rowflex"><button class="pixbtn gold" data-a="tutstart">Replay the tutorial</button></div>
+  <div class="rowflex"><button class="pixbtn gold" data-a="tutstart">Replay the tutorial</button>
+    <button class="pixbtn small" data-a="guidetips" title="The Morshed points out each new thing again, the first time you meet it">Show first-time tips again</button></div>
   <div class="muted" style="margin-top:6px">Quick reminders:
     <ul style="margin:4px 0 0 18px;line-height:1.4">
       <li>1 day ≈ 24 seconds at 1×. Use Pause / 1× / 2× / 3× top-right (Spacebar pauses).</li>
       <li>Click a fighter for his sheet; drag him between posts.</li>
-      <li>In the sheet, <b>right-click his body</b> to upgrade armour & weapon, piece by piece.</li>
-      <li>Earn darics from the <b>Games</b> (scheduled — see the strip under the top bar), the <b>Pit</b> (free, any day; honor bouts end in a knockout, not a death) and <b>exhibitions</b> (spar two of your own men for the crowd).</li>
+      <li>In the sheet, <b>right-click his body</b> (press and hold, on a touch screen) to upgrade armour &amp; weapon, piece by piece.</li>
+      <li>Earn darics from the <b>Games</b> (scheduled — see the strip under the top bar), the <b>Pit</b> (free, once a day; honor bouts end in a knockout, not a death) and <b>exhibitions</b> (spar two of your own men for the crowd).</li>
+      <li>Bouts and drills bring levels: his two most-drilled skills and their ceilings rise, a perk every second level, a new sash every two. The <b>Builders</b> and the Morshed's <b>Teachings</b> (from day 6) strengthen the whole house.</li>
       <li>The <b>Daftar</b> (L) shows where every daric went and how many days your coin, bread and water will last. The <b>Journal</b> (J) keeps every letter.</li>
       <li>An unpaid tax becomes arrears. Leave arrears unpaid through the next tax and the Satrap gives three days before he takes the deed. The Sarraf lends in a pinch.</li>
       <li>The <b>Haft Khan</b> (K): seven trials open through the year. Clear 4 of them, or reach ${B.finaleFameNeed} Farr, to be invited to Nowruz.</li>
     </ul></div>
+  <h3>Keys</h3>
+  ${typeof Guide!=='undefined'&&Guide.keysHTML?Guide.keysHTML():''}
   ${runHooks('settingsPanel').filter(Boolean).join('')}
   <h3>Run</h3>
   <div class="rowflex"><button class="pixbtn red small" data-a="abandon">Abandon this run</button></div>`);
 }
 /* ---- tutorial ---- */
-/* ---- guided, demonstrative tutorial: highlight a thing, wait for the player to do it ---- */
+/* ---- guided, demonstrative tutorial: point at a thing, wait for the player to do it, say a word about it.
+   Only the core loop (drills at the posts, the sheet, the gear doll, the Market, the Pit); everything else is
+   explained the first time the player meets it (first-time tips — js/16-guide.js decides when).
+   A step: {msg (text or fn), target, ev (wait for Coach.notify(ev)), test (ev only counts when true; a step whose
+   test already holds is passed over), skipIf, run}. ---- */
+function touchScreen(){ try{ return !!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches); }catch(e){ return false; } }
 const INTRO=[
- {msg:"Welcome, master of the house. This is your zurkhaneh — let me walk you through it, hands-on. (I've paused time for now.)", run:()=>{ if(S){ S.speed=0; syncBars(); } }},
- {msg:"These are your pahlevans, at their training posts. Click one to open him.", target:{canvasFighter:true}, ev:'openFighter'},
- {msg:"Give him a drill — tap any one. Over the days you'll watch that stat climb.", target:{dom:'[data-a="train"]'}, ev:'train'},
- {msg:"Now his kit: RIGHT-CLICK a body part to forge it stronger. Try upgrading one piece.", target:{dom:'#doll'}, ev:'upgear'},
- {msg:"Well done. Close his sheet with the X.", target:{dom:'[data-a="closepanel"]'}, ev:'closePanel'},
- {msg:"Coin keeps the house breathing. Open the Gate, on the back wall to the right.", target:{canvas:[404,92,66,58]}, ev:'gate'},
- {msg:"In here: buy food & water (Market) and take quick fights for coin (Pit). Have a look, then close it.", target:{dom:'[data-a="gatetab"][data-v="pit"]'}, ev:'closePanel'},
- {msg:"That's the heart of it. I'll chime in with a quick word whenever something new turns up — and MENU (top-right) replays this. Now press Play to begin!", target:{dom:'[data-a="speed"][data-v="1"]'}, ev:'resume'}
+ {msg:"Welcome, master of the house. Let me show you the few things that matter on the first day. Time is paused until we are done.", run:()=>{ if(S){ S.speed=0; syncBars(); } }},
+ {msg:"These are your pahlevans, each at his training post. Click one to open his sheet.", target:{canvasFighter:true}, ev:'openFighter'},
+ {msg:"Give him a drill: tap any one. He works it at his post every day, and that skill climbs.", target:{el:()=>{ const b=document.querySelector('#panel [data-a="train"]'); return b&&b.parentElement; }}, ev:'train'},
+ {msg:()=>`Now his kit: ${touchScreen()?'press and hold':'RIGHT-CLICK'} a piece of him to forge it one tier stronger. Try the helm or the blade.`, target:{dom:'#doll'}, ev:'upgear', skipIf:()=>!S||S.darics<B.gearCost[0]},
+ {msg:"Good. Close his sheet with the X.", target:{dom:'#panel .closex'}, ev:'closePanel'},
+ {msg:"Coin, bread and water all come in through the Gate, the arch on the right. Open it (the Market button below works too).", target:{canvas:[404,92,66,58]}, ev:'gate'},
+ {msg:"Click the Market tab.", target:{dom:'#panel [data-a="gatetab"][data-v="market"]'}, ev:'gate', test:()=>RT.gateTab==='market'},
+ {msg:"The Market: every man eats one bread and drinks one water a day, so buy before the jars run dry. Now the Pit tab.", target:{dom:'#panel [data-a="gatetab"][data-v="pit"]'}, ev:'gate', test:()=>RT.gateTab==='pit'},
+ {msg:"The Pit is free, one bout a day, and an honor bout never kills: your steady purse. Below it, an exhibition lets your men spar for the crowd. Close the Gate when you are ready.", target:{dom:'#panel .pitmode'}, ev:'closePanel'},
+ {msg:"This strip foretells the next seven days: the tax, the Games, the trials, the rain. Hover a day to read it.", target:{dom:'#omenstrip .al-omens'}, skipIf:()=>!document.querySelector('#omenstrip .al-omens')},
+ {msg:"That is the heart of it. Trouble shows up at the top right of the hall; the Daftar (L), the Journal (J) and the Haft Khan (K) I will show you when you first need them. Press Play!", target:{dom:'#topbar [data-a="speed"][data-v="1"]'}, ev:'resume'}
 ];
 function startTutorial(force){ if(!force && Store.get('persia_tutdone')) return; closePanel(); Coach.start(INTRO); }
 function canvasRect(x,y,w,h){ const r=cv.getBoundingClientRect(), sx=r.width/480, sy=r.height/270; return {x:r.left+x*sx, y:r.top+y*sy, w:w*sx, h:h*sy}; }
+/* The Coach draws both the tutorial and the first-time tips ("a word from the Morshed").
+   tipShow(msg, target, {ctx, key, pos, need}) — ctx 'hall'|'bar'|'panel'|'modal'|'arena': the tip goes away by itself
+   when its context does (the panel closes, the fight ends...); need() returns the element it explains (gone → tip gone).
+   A tip pauses time while it is up: the day clock in the hall, the fight clock in the arena (a held breath). */
 const Coach={
-  active:false, mode:null, steps:[], i:0, tip:null, box:null, bub:null,
+  active:false, mode:null, steps:[], i:0, tip:null, box:null, bub:null, paused:false, prevSpeed:1, shownAt:0,
   dom(){ if(this.box) return; this.box=document.createElement('div'); this.box.id='coachbox';
     this.bub=document.createElement('div'); this.bub.id='coachbubble';
+    this.bub.setAttribute('role','dialog'); this.bub.setAttribute('aria-live','polite'); this.bub.setAttribute('aria-label','A word from the Morshed');
+    // a click on the bubble must not fall through to the hall's building hit-test (a window mouseup) underneath it
+    this.bub.addEventListener('mouseup',e=>{ if(!RT.drag&&!RT.press) e.stopPropagation(); });
     document.body.appendChild(this.box); document.body.appendChild(this.bub); },
-  start(steps){ this.dom(); this.mode='guide'; this.steps=steps; this.i=0; this.active=true; this.showStep(); },
-  showStep(){ const s=this.steps[this.i]; if(!s){ this.end(); return; } if(s.run) try{s.run();}catch(e){} this.build(s,false); },
-  tipShow(msg,target){ if(this.active) return; this.dom(); this.mode='tip'; this.active=true; this.tip={msg,target}; this.build(this.tip,true); },
+  safe(fn){ if(typeof fn!=='function') return false; try{ return !!fn(); }catch(e){ return false; } },
+  start(steps){ if(this.active&&this.mode==='tip') this.got(); this.dom(); this.mode='guide'; this.steps=steps; this.i=0; this.active=true; this.showStep(); },
+  showStep(){
+    let s=this.steps[this.i];
+    while(s && (this.safe(s.skipIf) || (s.ev && s.test && this.safe(s.test)))){ this.i++; s=this.steps[this.i]; }   // already done, or not possible
+    if(!s){ this.end(); return; }
+    if(s.run) try{ s.run(); }catch(e){}
+    this.build(s,false); },
+  tipShow(msg,target,opts){
+    if(this.active||!msg) return false;
+    this.dom(); this.mode='tip'; this.active=true; this.tip={msg,target,opts:opts||{}}; this.shownAt=performance.now();
+    this.pause(); this.build(this.tip,true); return true; },
+  pause(){ this.paused=false; const o=(this.tip&&this.tip.opts)||{};
+    if(!S||o.ctx==='arena'||RT.mode!=='ludus'||!(S.speed>0)) return;
+    this.prevSpeed=S.speed; S.speed=0; this.paused=true; syncBars(); },
+  unpause(){
+    if(this.paused&&S&&S.speed===0){                                 // (also when the tip left because a fight began)
+      let crit=false; try{ crit=(Alerts.active?Alerts.active():[]).some(a=>a.tier==='crit'); }catch(e){}
+      if(!crit){ S.speed=this.prevSpeed||1; syncBars(); } }        // danger arrived under the tip: stay paused
+    this.paused=false; },
   build(s,isTip){
     const gated=!isTip && !!s.ev;
-    this.bub.innerHTML=`<div class="cb">${s.msg}<div class="cbrow">${
-      isTip? `<span></span><button class="pixbtn small gold" data-a="coachgot">Got it</button>`
-      : gated? `<span class="cbhint">▲ try it to go on</span><button class="cbskip" data-a="coachskip">skip tour</button>`
-      : `<button class="cbskip" data-a="coachskip">skip</button><button class="pixbtn small gold" data-a="coachnext">${this.i>=this.steps.length-1?'Done':'Next ▶'}</button>`
+    let msg=s.msg; if(typeof msg==='function'){ try{ msg=msg(); }catch(e){ msg=''; } }
+    const step=isTip?'':`<span class="cbstep">${this.i+1} / ${this.steps.length}</span>`;
+    this.bub.innerHTML=`<div class="cb">${isTip?'<div class="cbk">A word from the Morshed</div>':''}${msg}<div class="cbrow">${
+      isTip? `<span class="cbhint">${s.opts&&s.opts.ctx==='arena'?'the fight waits':'time waits'}</span><button class="pixbtn small gold" data-a="coachgot">Got it</button>`
+      : gated? `<span class="cbhint">▲ try it to go on ${step}</span><button class="cbskip" data-a="coachskip">skip tour</button>`
+      : `<button class="cbskip" data-a="coachskip">skip</button>${step}<button class="pixbtn small gold" data-a="coachnext">${this.i>=this.steps.length-1?'Done':'Next ▶'}</button>`
     }</div></div>`;
-    this.bub.classList.add('on'); this.box.classList.add('on'); this.render();
+    this.bub.classList.add('on'); this.bub.classList.toggle('tip',!!isTip); this.box.classList.add('on'); this._seen=null; this.render();
   },
-  notify(ev){ if(!this.active||this.mode!=='guide') return; const s=this.steps[this.i]; if(s&&s.ev===ev) this.next(); },
+  targetEl(s){ const t=s&&s.target; if(!t) return null; let el=null;
+    if(t.dom) el=document.querySelector(t.dom); else if(typeof t.el==='function'){ try{ el=t.el(); }catch(e){ el=null; } }
+    return el&&el.isConnected? el : null; },
+  notify(ev){ if(!this.active||this.mode!=='guide') return; const s=this.steps[this.i]; if(s&&s.ev===ev&&(!s.test||this.safe(s.test))) this.next(); },
   next(){ this.i++; if(this.i>=this.steps.length) this.end(); else this.showStep(); },
-  got(){ this.active=false; this.mode=null; this.hide(); },
+  got(){ if(!this.active) return; const wasTip=this.mode==='tip'; this.active=false; this.mode=null; this.tip=null; this.hide();
+    if(wasTip){ this.unpause(); if(typeof Guide!=='undefined'&&Guide.closed) Guide.closed(); } },
   skip(){ this.end(); },
-  end(){ this.active=false; this.mode=null; if(S){ Store.set('persia_tutdone','1'); if(S.speed===0){ S.speed=1; syncBars(); } } this.hide(); },
-  hide(){ if(this.box){ this.box.classList.remove('on'); this.box.style.display='none'; } if(this.bub) this.bub.classList.remove('on'); },
+  end(){ const wasGuide=this.mode==='guide'; this.active=false; this.mode=null; this.tip=null;
+    if(S){ Store.set('persia_tutdone','1'); if(S.speed===0){ S.speed=1; syncBars(); } if(wasGuide&&typeof Guide!=='undefined'&&Guide.introDone) Guide.introDone(); }
+    this.hide(); },
+  hide(){ if(this.box){ this.box.classList.remove('on'); this.box.style.display='none'; } if(this.bub) this.bub.classList.remove('on','tip'); },
+  // a tip whose context has gone (the panel closed, the fight ended, the thing it points at vanished) goes too
+  tipAlive(){ const o=(this.tip&&this.tip.opts)||{};
+    const has=()=>{ if(!o.need) return true; try{ const el=o.need(); return !!(el&&el.isConnected); }catch(e){ return false; } };
+    switch(o.ctx){
+      case 'arena': return RT.mode==='arena'&&!!RT.fight&&!RT.fight.over&&performance.now()-this.shownAt<20000;
+      case 'modal': return RT.mode==='ludus'&&!!RT.modal&&has();
+      case 'panel': return RT.mode==='ludus'&&!!RT.panel&&!RT.modal&&has();
+      default: return RT.mode==='ludus';
+    } },
   rectFor(s){ if(!s||!s.target) return null; const t=s.target;
     if(t.canvasFighter){ const sp=RT.sprites&&RT.sprites[0]; return sp? canvasRect(sp.x-14,sp.y-46,28,48):null; }
     if(t.canvas){ return canvasRect(t.canvas[0],t.canvas[1],t.canvas[2],t.canvas[3]); }
-    if(t.dom){ const el=document.querySelector(t.dom); if(!el) return null; const r=el.getBoundingClientRect(); return (r.width||r.height)? {x:r.left,y:r.top,w:r.width,h:r.height}:null; }
-    return null; },
+    const el=this.targetEl(s); if(!el) return null;
+    const r=el.getBoundingClientRect(); return (r.width||r.height)? {x:r.left,y:r.top,w:r.width,h:r.height}:null; },
   render(){ if(!this.active||!this.box) return;
+    if(!S){ this.active=false; this.mode=null; this.tip=null; this.hide(); return; }
+    if(this.mode==='tip'&&!this.tipAlive()){ this.got(); return; }
     const s = this.mode==='tip'? this.tip : this.steps[this.i];
+    const el=this.targetEl(s);          // a target below the fold of a scrolling panel is brought into view (once per element)
+    if(el&&el!==this._seen){ this._seen=el; if(el.scrollIntoView){ try{ el.scrollIntoView({block:'nearest', inline:'nearest'}); }catch(e){} } }
     const rect=this.rectFor(s);
     if(rect){ this.box.style.display='block'; this.box.style.left=(rect.x-5)+'px'; this.box.style.top=(rect.y-5)+'px'; this.box.style.width=(rect.w+10)+'px'; this.box.style.height=(rect.h+10)+'px'; }
     else this.box.style.display='none';
-    const bw=Math.min(286, window.innerWidth-16); this.bub.style.width=bw+'px';
+    const W=window.innerWidth, H=window.innerHeight, bw=Math.min(300, W-16), bh=this.bub.offsetHeight||130;
+    this.bub.style.width=bw+'px';
     let bx,by;
-    if(rect){ bx=clamp(rect.x+rect.w/2-bw/2,8,window.innerWidth-bw-8); by=rect.y+rect.h+12; if(by+130>window.innerHeight) by=Math.max(8,rect.y-140); }
-    else { bx=clamp(window.innerWidth/2-bw/2,8,window.innerWidth-bw-8); by=Math.min(window.innerHeight*0.5, window.innerHeight-150); }
-    this.bub.style.left=bx+'px'; this.bub.style.top=by+'px'; }
+    if(rect){ bx=clamp(rect.x+rect.w/2-bw/2,8,W-bw-8); by=rect.y+rect.h+12; if(by+bh>H-8) by=Math.max(8,rect.y-bh-12); }
+    else if(s&&s.opts&&s.opts.pos==='top'){ const st=$('stage'), r=st?st.getBoundingClientRect():{top:0}; bx=clamp(W/2-bw/2,8,W-bw-8); by=Math.max(8,r.top+10); }
+    else { bx=clamp(W/2-bw/2,8,W-bw-8); by=Math.min(H*0.5, H-bh-8); }
+    by=clamp(by, 8, Math.max(8, H-bh-8));        // never off the edge of the screen
+    this.bub.style.left=bx+'px'; this.bub.style.top=by+'px';
+    if(this.mode==='tip'&&this.tip.opts.ctx==='arena'&&RT.fight) RT.fight.stop=Math.max(RT.fight.stop||0,48);   // the fight holds its breath
+  }
 };
-function firstTip(key,msg,target){ if(!S) return; if(!S.tipsSeen) S.tipsSeen={}; if(S.tipsSeen[key]||Coach.active) return; S.tipsSeen[key]=true; Coach.tipShow(msg,target); }
+/* a first-time tip from any module: the guide (js/16-guide.js) decides when it may be shown and may say it better */
+function firstTip(key,msg,target){ if(!S) return; if(!S.tipsSeen) S.tipsSeen={};
+  if(typeof Guide!=='undefined'&&Guide.push){ Guide.push(key,msg,target); return; }
+  if(S.tipsSeen[key]||Coach.active) return; if(Coach.tipShow(msg,target,{ctx:'hall'})) S.tipsSeen[key]=true; }
 /* ---- dispatcher ---- */
 document.body.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]'); if(!el||el.disabled) return;
@@ -234,7 +299,11 @@ document.body.addEventListener('click',e=>{
     case 'new': startRun(v); break;
     case 'renamehouse': { const n=prompt('Name your house:', RT.houseName||'House of Piruz'); if(n){ RT.houseName=n.slice(0,28); const h=$('hname'); if(h)h.textContent=RT.houseName; } } break;
     case 'newrun': closeModal(); Store.del('persia_rt3'); showTitle(); break;
-    case 'abandon': if(confirm('Abandon this run? The save is erased.')){ closePanel(); Store.del('persia_rt3'); showTitle(); } break;
+    case 'abandon': Guide.confirm({ title:'Abandon this run?', body:`The save of the ${esc(S?S.house:'house')} is erased and this year ends here. There is no undo.`,
+        yes:'Abandon the run', no:'Keep playing', onYes:()=>{
+          ModalQueue.clear(); if(RT.modal) closeModal();
+          if(Coach.active){ Coach.active=false; Coach.mode=null; Coach.tip=null; Coach.hide(); }
+          closePanel(); Store.del('persia_rt3'); showTitle(); } }); break;
     case 'speed': S.speed=+v; syncBars(); Coach.notify(+v===0?'pause':'resume'); break;
     case 'settings': openSettingsPanel(); break;
     case 'tutstart': closePanel(); startTutorial(true); break;
@@ -252,7 +321,10 @@ document.body.addEventListener('click',e=>{
         AU.sfx('coin'); openFighterPanel(fid); } break;
     case 'repair': if(F&&F.wcond<100&&Econ.trySpend('gear',B.repairCost,`${F.name}'s weapon mended`)){ F.wcond=100; AU.sfx('hammer'); openFighterPanel(fid); } break;
     case 'repairall': { if(Econ.trySpend('gear',B.repairCost*2,'every weapon mended')){ S.roster.forEach(f=>{if(!f.dead)f.wcond=100;}); AU.sfx('hammer'); openStaffPanel('kaveh'); } } break;
-    case 'release': if(F&&confirm(`Release ${F.name} from the house?`)){ S.roster=S.roster.filter(x=>x.id!==fid); assignPosts(); log(`${F.name} left with a fair share and a long look back.`); closePanel(); } break;
+    case 'release': if(F){
+        if(el.dataset.ok==='1'){ RT.guideConfirm=null; closeModal(); S.roster=S.roster.filter(x=>x.id!==fid); assignPosts(); log(`${F.name} left with a fair share and a long look back.`); closePanel(); }
+        else Guide.confirm({ title:`Release ${esc(F.name)}?`, body:`He leaves the house with a fair share of the purse and will not come back. His gear goes with him${F.wins?`, and so do his ${F.wins} win${F.wins===1?'':'s'}`:''}.`,
+          yes:'Release him', no:'Keep him', yesA:'release', yesData:{fid, ok:'1'}, onNo:()=>Guide.unrelease(fid) }); } break;
     case 'hire': { if(Econ.hire(v)) openStaffPanel(v); } break;
     case 'upstaff': { if(Econ.raiseStaff(v)) openStaffPanel(v); } break;
     case 'gatetab': openGatePanel(v); break;
@@ -311,13 +383,44 @@ document.body.addEventListener('input',e=>{
   const el=e.target;
   if(el.dataset&&el.dataset.vol){ AU.vols[el.dataset.vol]=parseFloat(el.value); AU.apply(); }
 });
+/* ---- keys (listed in Settings ▸ Help). J, K, L and Enter-answers-a-summons live with their own modules
+   (js/11-alerts.js, 14-campaign.js, 12-economy.js); this handler owns Space, 1/2/3 (day speed, in the hall) and Esc.
+   No key fires while the player types in a box. ---- */
+function typingIn(el){ if(!el||!el.tagName) return false; const t=el.tagName; return t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||!!el.isContentEditable; }
+function keyboardFocused(el){ try{ return el.matches(':focus-visible'); }catch(e){ return false; } }
+// Esc presses only a "not now / close" button — never a choice that must be made, nor a result that pays out
+const ESC_SAFE='[data-a="closemodal"],[data-a="guideno"],[data-a="camplater"],[data-a="proglater"],[data-a="proglvlok"]';
+window.addEventListener('keydown',e=>{      // capture phase: runs before every module's own key handler
+  if(e.ctrlKey||e.metaKey||e.altKey||typingIn(e.target)) return;
+  const k=e.key;
+  if(Coach.active&&Coach.mode==='tip'&&(k==='Escape'||k==='Enter'||k===' ')){ e.preventDefault(); e.stopPropagation(); Coach.got(); return; }   // a tip on screen: put it away first
+  if(Coach.active&&Coach.mode==='guide'&&k==='Enter'){ const s=Coach.steps[Coach.i]; if(s&&!s.ev){ e.preventDefault(); e.stopPropagation(); Coach.next(); return; } }
+  if(k!==' '&&k!=='Enter') return;
+  const a=document.activeElement;
+  if(!a||a===document.body||a===document.documentElement) return;
+  // a pixel "button" that is really a div or span (roster chip, alert row, letter, omen day): Enter/Space presses it
+  if(a.tagName!=='BUTTON'&&a.getAttribute&&a.getAttribute('role')==='button'&&a.dataset&&a.dataset.a){ e.preventDefault(); e.stopPropagation(); a.click(); return; }
+  // a button the MOUSE left focused must not swallow Space/Enter (a keyboard-focused one keeps them)
+  if(a.tagName==='BUTTON'&&!keyboardFocused(a)) a.blur();
+},true);
+function setDaySpeed(v){ if(S.speed>0) RT.lastSpeed=S.speed; S.speed=v; syncBars(); Coach.notify(v===0?'pause':'resume'); }
+function escapeKey(){
+  if(RT.modal){ const m=$('modal'), b=m&&m.querySelector(ESC_SAFE); if(b&&!b.disabled) b.click(); return; }
+  if(RT.panel) closePanel();
+}
 document.addEventListener('keydown',e=>{
-  if(RT.mode!=='ludus'||!S) return;
-  if(e.key===' '&&!RT.panel&&!RT.modal){ e.preventDefault(); S.speed=S.speed===0?1:0; syncBars(); Coach.notify(S.speed===0?'pause':'resume'); }
-  if(e.key==='1') {S.speed=1; syncBars(); Coach.notify('resume');}
-  if(e.key==='2') {S.speed=2; syncBars(); Coach.notify('resume');}
-  if(e.key==='3') {S.speed=3; syncBars(); Coach.notify('resume');}
-  if(e.key==='Escape'){ if(RT.panel) closePanel(); }
+  if(!S||e.ctrlKey||e.metaKey||e.altKey||typingIn(e.target)) return;
+  if(RT.mode!=='ludus') return;                  // in the arena the keys belong to the fight
+  const k=e.key;
+  if(k==='Escape'){ escapeKey(); return; }
+  if(RT.modal) return;                           // time is held under a modal anyway
+  // the tutorial holds the clock until its last step asks for Play
+  const held=Coach.active&&Coach.mode==='guide'&&!(Coach.steps[Coach.i]&&Coach.steps[Coach.i].ev==='resume');
+  if(k===' '){
+    const a=document.activeElement;
+    if(a&&a!==document.body&&(a.tagName==='BUTTON'||a.tagName==='A')) return;   // Space presses a keyboard-focused button
+    e.preventDefault(); if(!held) setDaySpeed(S.speed===0?(RT.lastSpeed||1):0); return; }
+  if(k==='1'||k==='2'||k==='3'){ if(!held) setDaySpeed(+k); }
 });
 /* ---- main loop ---- */
 let frameErrs=0;

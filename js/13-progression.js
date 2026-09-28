@@ -858,6 +858,7 @@ function decorateChips(){
 }
 HOOKS.actionBar.push(() => {
   try{ decorateChips(); }catch(e){ console.error('prog chips:', e); }
+  if(typeof Guide !== 'undefined' && Guide.unlocked && !Guide.unlocked('builders')) return '';   // progressive disclosure: js/16-guide.js
   return `<div class="row"><button class="pixbtn small" data-a="gate" data-v="builders" title="Raise lasting buildings">Builders</button>
     <button class="pixbtn small" data-a="progmorshed" title="The Morshed's teachings">Teachings</button></div>`;
 });
