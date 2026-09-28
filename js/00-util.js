@@ -45,6 +45,7 @@ const HOOKS = {
   drawCombatant:[],     // (c, pose) => true           return true if you drew this combatant yourself
   staffPanel:[],        // (staffKey) => html          extra sections in a staff member's panel (morshed/hakim/kaveh/ashpaz)
   settingsPanel:[],     // () => html                  extra sections in the Settings panel
+  drawArenaBackdrop:[], // (F) => true                 arena: replace the stands & sand with your own scene (khan wildernesses)
   drawArenaGround:[],   // (F)                         arena: after the floor, before fighters (telegraph markers, props)
   drawArenaOverlay:[],  // (F)                         arena: after fighters & particles (storms, vision masks, boss HUD)
 };

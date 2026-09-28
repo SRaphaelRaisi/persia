@@ -108,7 +108,7 @@ function fresh(){
   return { v:1, khans, owlad:null, owladPending:false, active:null,
     vow:null, vowOffer:null, vowOfferDay:0, vowsKept:0, vowsBroken:0,
     pitWins:0, gamesWins:0, khanWins:0, finaleR1:false,
-    inviteSent:false, warn60:false, warn80:false, trophyDay:{} };
+    invited:false, inviteSent:false, warn60:false, warn80:false, trophyDay:{} };
 }
 function cs(){ if(!S) return null; if(!S.campaign||typeof S.campaign!=='object') S.campaign=fresh(); return S.campaign; }
 function migrate(){
@@ -123,6 +123,7 @@ function migrate(){
     if(S.day>d.end){ if(!st.opened) st.opened=S.day; if(!st.missed && !st.won){ st.missed=S.day; st.lastCall=S.day; } }
   }
   if(cp.vowOffer) cp.vowOffer.shown=false;
+  if(cp.inviteSent) cp.invited=true;
   cp.active=null;
   if(!cp.trophyDay||typeof cp.trophyDay!=='object') cp.trophyDay={};
 }
@@ -143,7 +144,17 @@ function farman(o){ try{ Alerts.farman(o); }catch(e){ console.error('campaign fa
 function journal(t,tier){ try{ Alerts.journal(t,tier||'info'); }catch(e){ console.error('campaign journal:', e); } }
 function sfx(n){ try{ AU.sfx(n); }catch(e){} }
 function cleared(){ const cp=cs(); return cp? CB.khans.filter(d=>cp.khans[d.key]&&cp.khans[d.key].won).length : 0; }
-function invited(){ return !!S && (S.farr>=CB.inviteFarr || cleared()>=CB.inviteKhans); }
+// the invitation is a promise: once the house has earned it (and the heralds have said so), a later
+// fall in Farr does not take it back. cp.invited latches the moment the condition is met; cp.inviteSent
+// marks that the gold-sealed letter has gone out (at the next dawn).
+function invited(){
+  if(!S) return false;
+  const cp=cs();
+  if(cp && (cp.invited||cp.inviteSent)) return true;
+  const ok=S.farr>=CB.inviteFarr || cleared()>=CB.inviteKhans;
+  if(ok && cp) cp.invited=true;
+  return ok;
+}
 function khanKeyOf(cfg){
   if(!cfg) return null;
   for(const k of [cfg.khan, cfg.khanKey, cfg.key, cfg.boss, cfg.bossKey]) if(typeof k==='string'&&DEF[k]) return k;
@@ -352,8 +363,18 @@ function startBossFight(key){
 HOOKS.fightStart.push(F=>{ if(F&&F.cfg&&F.cfg.kind==='finale'&&!F.music) F.music='boss'; });
 HOOKS.combatantInit.push((c,f,side)=>{
   if(side!=='L'||!S||!S.campaign) return;
-  if(hasRelic('lion')){ const add=Math.round(c.maxhp*0.05); c.maxhp+=add; c.hp=Math.min(c.maxhp, c.hp+add); }
+  // the pelt is extra hide for the bout only: remembered on the combatant and taken off again when the
+  // fight ends (below), so it is never written back to the man as free healing
+  if(hasRelic('lion')){ const add=Math.round(c.maxhp*0.05); c.maxhp+=add; c.hp=Math.min(c.maxhp, c.hp+add); c.campPelt=add; }
   if(hasRelic('arzhang')) c.fearless=true;
+});
+HOOKS.fightEnd.push(F=>{
+  if(!F||!Array.isArray(F.all)) return;
+  for(const c of F.all){
+    const add=c.campPelt; if(!add) continue;
+    c.campPelt=0; c.maxhp=Math.max(1,c.maxhp-add);
+    if(c.hp>0) c.hp=Math.max(1,c.hp-add);     // a man still standing keeps at least 1; a fallen man stays fallen
+  }
 });
 HOOKS.modifyHit.push(hc=>{
   if(!S||!S.campaign||!hc||!hc.t||!hc.a) return;
@@ -364,14 +385,24 @@ HOOKS.fightEnd.push((F, won)=>{
   if(!S||!F||!F.cfg||F.cfg.kind!=='khan') return;
   const key=khanKeyOf(F.cfg); if(!key) return;
   F.campKhan=key;
-  // men who fell on the road are carried out wounded (deaths only on Legend, where the fight is lethal)
+  // men who fell on the road are carried out wounded (deaths only on Legend, where the fight is lethal).
+  // A fallen man leaves the fight as one who yielded — never as a corpse, and never as a victor even when
+  // the rest of the party wins — so the core books him as it books any man who yielded (a loss, −1 Del)
+  // and khanResult gives him the road's own wound in place of the core's.
   const lethal = F.cfg.lethal!=null? !!F.cfg.lethal : S.diff==='legend';
+  let fell=false;
   for(const c of F.all){
     if(c.side!=='L') continue;
     if(c.dead && lethal) continue;
-    if(c.dead||c.yielded||c.hp<=0){ c.campFell=true; c.dead=false; c.yielded=false; c.kneel=true; c.hp=Math.max(0,c.hp); }
+    if(c.dead||c.yielded||c.hp<=0){ c.campFell=true; c.dead=false; c.yielded=true; c.kneel=true; c.hp=Math.max(0,c.hp); fell=true; }
   }
+  if(fell) F.cfg.woundChance=0;     // no second, random wound from the core: the road's 5–8 days are the wound
 });
+// the core's "X yielded…" line for a man the road carried off (khanResult writes his own line instead)
+function dropYieldLine(lines, f){
+  const head=`<b>${esc(f.name)}</b> yielded`;
+  for(let i=lines.length-1;i>=0;i--) if(typeof lines[i]==='string' && lines[i].startsWith(head)) lines.splice(i,1);
+}
 HOOKS.fightResult.push((F, lines, won)=>{
   if(!S||!F||!F.cfg) return;
   if(!Array.isArray(lines)) lines=[];
@@ -394,17 +425,20 @@ function khanResult(F, lines, won){
   const cp=cs(), st=cp.khans[key], T=TXT[key];
   cp.active=null;
   const mine=F.all.filter(c=>c.side==='L'&&c.f);
+  let fell=0;
   for(const c of mine){ const f=c.f; if(f.dead||!c.campFell) continue;
+    fell++;
+    // the core already booked him as one who yielded (a loss, −1 Del); the road adds its wound and its words
     f.wound=Math.max(f.wound||0, RI(CB.lossWound[0],CB.lossWound[1]));
     f.hp=clamp(Math.round(f.hp),6,maxHp(f));
-    if(!won){ f.losses=(f.losses||0)+1; f.stats.del=Math.max(1,f.stats.del-1); }
+    dropYieldLine(lines, f);
     lines.push(`<b>${esc(f.name)}</b> is carried off the road (${f.wound} days to mend).`);
   }
-  for(const c of mine){ if(!c.f.dead){ try{ Prog.awardXP(c.f, won?CB.xpWin:CB.xpLoss, 'khan'); }catch(e){ console.error(e); } } }
+  for(const c of mine){ if(!c.f.dead){ try{ Prog.awardXP(c.f, won&&!c.campFell?CB.xpWin:CB.xpLoss, 'khan'); }catch(e){ console.error(e); } } }
   if(won){
     st.won=S.day; cp.khanWins++; S.farr+=d.farr; cp.trophyDay[key]=S.day;
     for(const c of mine){ const f=c.f; if(f.dead) continue; if(!Array.isArray(f.khans)) f.khans=[]; if(!f.khans.includes(key)) f.khans.push(key); }
-    lines.push(`<b>The ${d.ord} Khan is won!</b> Farr +${d.farr} · +${CB.xpWin} xp for each man of the party.`);
+    lines.push(`<b>The ${d.ord} Khan is won!</b> Farr +${d.farr} · +${CB.xpWin} xp for each man ${fell?`still standing, +${CB.xpLoss} for the fallen`:'of the party'}.`);
     if(key==='owlad'){ cp.owladPending=true; lines.push('Owlad kneels in the dust of his own road. His fate waits for you at home.'); }
     else lines.push(`Yadegar: <b>${esc(T.relic.n)}</b> — ${esc(T.relic.d)}`);
     lines.push(`A trophy for the hall: ${esc(T.trophy)}.`);
@@ -496,15 +530,18 @@ function pickVows(){
 function vowInfo(){
   const cp=cs(); const v=cp&&cp.vow; if(!v) return null; const def=VOWS[v.id]; if(!def) return null;
   let p=v.prog||0; if(def.kind!=='keep'){ try{ p=clamp(def.prog(v),0,def.need); }catch(e){ p=0; } }
-  return {id:v.id, t:def.t, d:def.d, prog:p, need:def.need, until:v.until, day:v.day};
+  return {id:v.id, t:def.t, d:def.d, prog:p, need:def.need, until:v.until, last:vowLastDay(v.until), day:v.day};
 }
+// a vow sworn on day d breaks at the dawn of d+8 (the next offer), so the last day to keep it is d+7:
+// eight full days counting the day it is sworn. Player text always names that last day.
+function vowLastDay(until){ return until-1; }
 function openVowOffer(){
   const cp=cs(), off=cp.vowOffer; if(!off) return;
   off.shown=true;
   const ids=off.ids.filter(id=>VOWS[id]);
   if(!ids.length){ cp.vowOffer=null; return; }
   openModal(`<h2>A Nazr — the house makes a vow</h2>
-  <div class="story">When the zang has rung, the Morshed asks what the house will promise before the fire. Keep the vow by day ${off.day+CB.vowEvery} and the city hears of it: <b>+${CB.vowFarr} Farr</b>, a purse of <b>${CB.vowDarics[0]}–${CB.vowDarics[1]} darics</b>, and <b>+1 Del</b> for every man. Break it, and only the men's hearts suffer (−1 Del).</div>
+  <div class="story">When the zang has rung, the Morshed asks what the house will promise before the fire. Keep the vow by the end of day ${vowLastDay(off.day+CB.vowEvery)} and the city hears of it: <b>+${CB.vowFarr} Farr</b>, a purse of <b>${CB.vowDarics[0]}–${CB.vowDarics[1]} darics</b>, and <b>+1 Del</b> for every man. Break it, and only the men's hearts suffer (−1 Del).</div>
   <div class="choices">${ids.map(id=>`<button class="pixbtn" data-a="campvow" data-v="${id}"><b>${esc(VOWS[id].t)}</b> <span class="muted">— ${esc(VOWS[id].d)}</span></button>`).join('')}
     <button class="pixbtn dark" data-a="campvow" data-v="">Swear nothing this time</button></div>`);
 }
@@ -514,7 +551,7 @@ function swearVow(id){
   const def=VOWS[id], day=off?off.day:S.day;
   let base={}; try{ base=def.base? def.base() : {}; }catch(e){ base={}; }
   cp.vow={id, day, until:day+CB.vowEvery, base, prog:0};
-  journal(`Nazr sworn before the fire: ${def.t} (by day ${day+CB.vowEvery}).`,'info');
+  journal(`Nazr sworn before the fire: ${def.t} (by the end of day ${vowLastDay(cp.vow.until)}).`,'info');
   sfx('zang');
   vowCheck();
   if(typeof syncBars==='function') syncBars();
@@ -652,7 +689,7 @@ function tumarHTML(){
   <h3>Nazr <span class="muted">the vow</span></h3>
   <div class="camp-vowbox">${vi? `<b>${esc(vi.t)}</b> — ${esc(vi.d)}
       <div class="camp-prog"><i style="width:${Math.round(vi.prog/vi.need*100)}%"></i></div>
-      <span class="muted">${vi.prog}/${vi.need} · keep it by day ${vi.until}</span>`
+      <span class="muted">${vi.prog}/${vi.need} · keep it by the end of day ${vi.last}</span>`
     : `<span class="muted">No vow sworn. The Morshed asks again on day ${nextOffer}.</span>`}
     <div class="muted">Vows kept ${cp.vowsKept} · broken ${cp.vowsBroken}</div></div>
   </div>`;
