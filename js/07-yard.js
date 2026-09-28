@@ -341,7 +341,7 @@ function ludusBurst(x,y,kind){
 /* ---- subtle danger warnings ---- */
 function ludusDanger(){
   const alive=S.roster.filter(f=>!f.dead).length, list=[];
-  if(S.darics<0) list.push({t:`In debt — deed forfeit in ${Math.max(1,3-(S.flags.brokeDays||0))} day(s)! Take a FREE Pit fight (Gate) now.`,c:'#C0392B'});
+  if(S.darics<0) list.push({t:`In debt — win a free Pit fight or see the Sarraf in the Daftar.`,c:'#C0392B'});
   else if(S.darics<18) list.push({t:'Darics low — a Pit fight (Gate) is free and pays. Use it before debt.',c:'#E3B93C'});
   if(S.food<=0) list.push({t:'No food! Your men starve — buy at the Market (Gate)',c:'#C0392B'});
   else if(S.food<alive) list.push({t:'Food running short — top up at the Market',c:'#E3B93C'});

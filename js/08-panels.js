@@ -1,4 +1,5 @@
 'use strict';
+function tilismSlots(){ return (Prog.blessSlots && Prog.blessSlots()) || 3; }   // 3, or 4 once the Morshed has taught Hozur
 /* ============================================================
    PANELS — fighter sheet (paper-doll, right-click upgrades)
    ============================================================ */
@@ -296,17 +297,17 @@ function openGatePanel(tab){
   }
   if(tab==='bless'){
     if(!S.owned) S.owned=S.blessings.slice();
-    const hungN=S.blessings.length;
-    html+=`<p class="muted">The fire temple sells worked tilism. Buy as many as you can afford — but only <b>3 may hang</b> in the house and take effect at once. Unhang one to make room for another. <b>${hungN}/3 hung.</b> Each ${B.blessPrice} darics.</p><div class="rowflex">`;
+    const hungN=S.blessings.length, slots=tilismSlots();
+    html+=`<p class="muted">The fire temple sells worked tilism. Buy as many as you can afford — but only <b>${slots} may hang</b> in the house and take effect at once. Unhang one to make room for another. <b>${hungN}/${slots} hung.</b> Each ${B.blessPrice} darics.</p><div class="rowflex">`;
     for(const k in C.blessings){
       const owned=S.owned.includes(k), hung=S.blessings.includes(k);
       html+=`<div style="border:2px solid var(--ink);background:${hung?'#C9E0B8':owned?'#E3D7AE':'#DCC994'};padding:4px 6px;width:230px">
       <b>${C.blessings[k].n}</b>${hung?' <span class="tag good">HUNG</span>':owned?' <span class="tag">owned</span>':''}<br><span class="muted">${C.blessings[k].d}</span><br>
       ${!owned?`<button class="pixbtn small" data-a="bless" data-v="${k}" ${S.darics<B.blessPrice?'disabled':''}>Buy (${B.blessPrice}d)</button>`
         : hung?`<button class="pixbtn small dark" data-a="unhang" data-v="${k}">Take down</button>`
-        :`<button class="pixbtn small gold" data-a="hang" data-v="${k}" ${hungN>=3?'disabled':''}>Hang ${hungN>=3?'(3 up)':''}</button>`}</div>`;
+        :`<button class="pixbtn small gold" data-a="hang" data-v="${k}" ${hungN>=slots?'disabled':''}>Hang ${hungN>=slots?'('+slots+' up)':''}</button>`}</div>`;
     }
-    html+=`</div>${hungN>=3?'<p class="muted">Three tilism hang. Take one down to hang another.</p>':''}`;
+    html+=`</div>${hungN>=slots?'<p class="muted">Every hook is taken. Take one down to hang another.</p>':''}`;
   }
   if(tab==='pit'){
     html+=econPitTab();               // honor bouts by default, the blood-match toggle, exhibitions — js/12-economy.js
@@ -338,7 +339,7 @@ function syncBars(){
     <span class="res" title="Darics — gold"><span class="ic" data-ic="daric"></span> <b>${Math.floor(S.darics)}</b></span>
     <span class="res ${S.food<alive?'warn':''}" title="Food — 1 per fighter per day"><span class="ic" data-ic="food"></span> ${Math.floor(S.food)}</span>
     <span class="res ${S.water<alive?'warn':''}" title="Water — 1 per fighter per day"><span class="ic" data-ic="water"></span> ${Math.floor(S.water)}</span>
-    <span class="res" title="Farr — glory. ${B.finaleFameNeed}+ admits you to the Grand Tournament"><span class="ic" data-ic="farr"></span> ${Math.floor(S.farr)}</span>
+    <span class="res" title="Farr — glory. ${B.finaleFameNeed}+ Farr, or 4 Haft Khan trials cleared, earns the Nowruz invitation"><span class="ic" data-ic="farr"></span> ${Math.floor(S.farr)}</span>
     <span class="res">${next}</span>
     ${runHooks('topbar').filter(Boolean).join('')}
     <span class="spacer"></span>

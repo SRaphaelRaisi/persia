@@ -826,7 +826,7 @@ function econLedgerTab(){
   <div class="dft-head">
     <div class="dft-big"><span class="muted">Treasury</span> <b>${Math.floor(S.darics)}</b> darics <span class="econnet ${netCls(s.perDay)}">${econFmt(s.perDay,'/day')}</span></div>
     <div><span class="muted">House</span> <b>${rk.name}</b> · games purses ×${rk.purseMult.toFixed(2)} · Farr <b>${Math.floor(S.farr)}</b>${rk.next?` <span class="muted">(${rk.next.farr} for ${rk.next.name})</span>`:''}</div>
-    <div class="muted">Day ${S.day} of ${B.YEAR_DAYS} · the Grand Tournament admits houses of ${B.finaleFameNeed}+ Farr</div>
+    <div class="muted">Day ${S.day} of ${B.YEAR_DAYS} · the Grand Tournament invites houses of ${B.finaleFameNeed}+ Farr or 4 cleared khans</div>
   </div>`;
   if(E.ultimatum){
     const U=E.ultimatum;
@@ -984,6 +984,8 @@ econWrap('upgradePiece', 'gear', (f,p)=>`${f&&f.name?f.name+': ':''}${B.pieceNam
 econWrap('resolveEvent', 'events', ()=>RT.evCtx&&RT.evCtx.e ? RT.evCtx.e.id : 'a matter at the gate');
 
 /* ---- persistent alerts (the alerts module draws them) ---- */
+// the alerts module's generic money alerts are superseded by these ledger-aware ones (same facts, one row each)
+for(const id of ['ultimatum','tax','coin','arrears','loan','unpaid']) Alerts.define({id, test:()=>null});
 Alerts.define({ id:'econ-ultimatum', tier:'crit', test:S=>{ const U=S.econ&&S.econ.ultimatum; if(!U) return null;
   const left=Math.max(0,U.due-S.day);
   return { label:`Ultimatum: ${U.owed}d, ${left}d left`, detail:`${U.owed} darics are owed by the end of day ${U.due}, or the Satrap seizes the deed. You hold ${Math.floor(S.darics)}.`,

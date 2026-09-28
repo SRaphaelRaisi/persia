@@ -58,7 +58,7 @@ function endOfDay(){
   if(S.flags.ringdove && S.day%4===0) alive.forEach(f=>f.stats.del=Math.min(20,f.stats.del+1));
   if(S.roster.some(f=>f.traits.includes('poet')&&!f.dead) && S.day%5===0) alive.forEach(f=>f.stats.del=Math.min(20,f.stats.del+1));
   if(isRainy()){ S.water+=2; if(S.day%6===0) log('The seasonal rains fill the cistern (+water).');
-    firstTip('rain','The rains have come — autumn and winter fill your cistern a little each day. The year is aging, though: reach 60 Farr before Nowruz to enter the grand tournament.'); }   // a boon of the wet seasons
+    firstTip('rain','The rains have come — autumn and winter fill your cistern a little each day. The year is aging, though: reach 60 Farr, or clear four of the Haft Khan trials, before Nowruz to be invited to the grand tournament.'); }   // a boon of the wet seasons
   if(S.flags.cheapSteel){ S.flags.cheapSteelDays=(S.flags.cheapSteelDays||0)+1; if(S.flags.cheapSteelDays>10){ delete S.flags.cheapSteel; delete S.flags.cheapSteelDays; } }
   if(S.day-S.candDay>=B.candidatesRefresh) refreshCandidates();
   let taxToday=false;

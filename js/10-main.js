@@ -160,8 +160,10 @@ function openSettingsPanel(){
       <li>1 day ≈ 24 seconds at 1×. Use Pause / 1× / 2× / 3× top-right (Spacebar pauses).</li>
       <li>Click a fighter for his sheet; drag him between posts.</li>
       <li>In the sheet, <b>right-click his body</b> to upgrade armour & weapon, piece by piece.</li>
-      <li>Earn darics by winning <b>Games</b> (scheduled — watch the banner) or <b>free Pit fights</b> (the Gate, any day). The Pit is your safety net — it never costs to enter.</li>
-      <li><b>If darics stay below zero for 3 days you lose the house.</b> Keep food &amp; water above your fighter count.</li>
+      <li>Earn darics from the <b>Games</b> (scheduled — see the strip under the top bar), the <b>Pit</b> (free, any day; honor bouts end in a knockout, not a death) and <b>exhibitions</b> (spar two of your own men for the crowd).</li>
+      <li>The <b>Daftar</b> (L) shows where every daric went and how many days your coin, bread and water will last. The <b>Journal</b> (J) keeps every letter.</li>
+      <li>An unpaid tax becomes arrears. Leave arrears unpaid through the next tax and the Satrap gives three days before he takes the deed. The Sarraf lends in a pinch.</li>
+      <li>The <b>Haft Khan</b> (K): seven trials open through the year. Clear 4 of them, or reach ${B.finaleFameNeed} Farr, to be invited to Nowruz.</li>
     </ul></div>
   ${runHooks('settingsPanel').filter(Boolean).join('')}
   <h3>Run</h3>
@@ -203,7 +205,7 @@ const Coach={
   got(){ this.active=false; this.mode=null; this.hide(); },
   skip(){ this.end(); },
   end(){ this.active=false; this.mode=null; if(S){ Store.set('persia_tutdone','1'); if(S.speed===0){ S.speed=1; syncBars(); } } this.hide(); },
-  hide(){ if(this.box) this.box.classList.remove('on'); if(this.bub) this.bub.classList.remove('on'); },
+  hide(){ if(this.box){ this.box.classList.remove('on'); this.box.style.display='none'; } if(this.bub) this.bub.classList.remove('on'); },
   rectFor(s){ if(!s||!s.target) return null; const t=s.target;
     if(t.canvasFighter){ const sp=RT.sprites&&RT.sprites[0]; return sp? canvasRect(sp.x-14,sp.y-46,28,48):null; }
     if(t.canvas){ return canvasRect(t.canvas[0],t.canvas[1],t.canvas[2],t.canvas[3]); }
@@ -257,8 +259,8 @@ document.body.addEventListener('click',e=>{
     case 'gate': openGatePanel(v); break;
     case 'buyfood': { if(Econ.buy('food', +v)) openGatePanel('market'); } break;
     case 'buywater': { if(Econ.buy('water', +v)) openGatePanel('market'); } break;
-    case 'bless': { if(!S.owned)S.owned=S.blessings.slice(); if(!S.owned.includes(v)&&Econ.trySpend('blessings',B.blessPrice,C.blessings[v].n)){ S.owned.push(v); if(S.blessings.length<3) S.blessings.push(v); AU.sfx('bell'); log(`${C.blessings[v].n} bought${S.blessings.includes(v)?' and hung':''}.`); openGatePanel('bless'); } } break;
-    case 'hang': { if(S.owned.includes(v)&&!S.blessings.includes(v)&&S.blessings.length<3){ S.blessings.push(v); AU.sfx('bell'); log(`${C.blessings[v].n} hangs in the house.`); openGatePanel('bless'); } } break;
+    case 'bless': { if(!S.owned)S.owned=S.blessings.slice(); if(!S.owned.includes(v)&&Econ.trySpend('blessings',B.blessPrice,C.blessings[v].n)){ S.owned.push(v); if(S.blessings.length<tilismSlots()) S.blessings.push(v); AU.sfx('bell'); log(`${C.blessings[v].n} bought${S.blessings.includes(v)?' and hung':''}.`); openGatePanel('bless'); } } break;
+    case 'hang': { if(S.owned.includes(v)&&!S.blessings.includes(v)&&S.blessings.length<tilismSlots()){ S.blessings.push(v); AU.sfx('bell'); log(`${C.blessings[v].n} hangs in the house.`); openGatePanel('bless'); } } break;
     case 'unhang': { const i=S.blessings.indexOf(v); if(i>=0){ S.blessings.splice(i,1); AU.sfx('click'); openGatePanel('bless'); } } break;
     case 'recruit': { const i=+el.dataset.i, cd=S.candidates[i]; if(!cd) break;
       const keep=v==='keep';

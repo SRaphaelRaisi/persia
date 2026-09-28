@@ -889,6 +889,7 @@ HOOKS.frame.push(() => {
 
 /* ---------------- alerts ---------------- */
 try{
+  Alerts.define({ id:'perk', test:() => null });   // the generic perk alert is replaced by prog-perk below
   Alerts.define({ id:'prog-perk', tier:'info', test:(s) => {
     const fs = (s && s.roster || []).filter(f => !f.dead && Array.isArray(f.perkPend) && f.perkPend.length);
     if(!fs.length) return null;
