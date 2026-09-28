@@ -118,6 +118,9 @@ function openSettingsPanel(){
     <label>Effects <input type="range" min="0" max="1" step=".05" value="${AU.vols.sfx}" data-vol="sfx"></label>
     <label><input type="checkbox" ${AU.vols.mute?'checked':''} data-a="mutetog"> mute all</label>
   </div>
+  <h3>Display</h3>
+  <div class="rowflex"><label><input type="checkbox" ${shakeOn()?'checked':''} ${PREFS.reduce?'disabled':''} data-a="shaketog"> screen shake &amp; flashes in fights</label>
+    ${PREFS.reduce?'<span class="muted">(off — your system asks for reduced motion)</span>':''}</div>
   <h3>Help</h3>
   <div class="rowflex"><button class="pixbtn gold" data-a="tutstart">Replay the tutorial</button></div>
   <div class="muted" style="margin-top:6px">Quick reminders:
@@ -286,50 +289,145 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){ if(RT.panel) closePanel(); }
 });
 /* ---- main loop ---- */
+let frameErrs=0;
 function frame(ts){
   const dt=Math.min(50, ts-(RT.lastTs||ts)); RT.lastTs=ts;
-  if(RT.mode==='ludus'&&S&&!S.ending){
-    gameTick(dt);
-    updateSprites(dt);
-    updateLudusFx(dt);
-    runHooks('frame', dt);
-    drawLudus();
-    drawSpritesLudus();
-    drawLudusFx();
-    runHooks('drawLudusOverlay');
-    const rainy=isRainy();
-    if(rainy) drawRain();
-    const want = rainy ? (seasonIdx()===3?0.85:0.6) : 0;
-    if(AU.ctx && RT.rainWant!==want){ RT.rainWant=want; Rain.set(want); }
-    if(rainy && seasonIdx()===3 && AU.ctx){ RT.thunderT=(RT.thunderT||9000)-dt; if(RT.thunderT<=0){ RT.thunderT=11000+Math.random()*16000; Rain.thunder(); } }
-    drawWarnRibbon();
-    if(RT.dayFlash>0){ RT.dayFlash-=dt*0.002; CTX.fillStyle=`rgba(246,236,201,${clamp(RT.dayFlash*.25,0,.25)})`; CTX.fillRect(0,0,480,270); }
-    CTX.fillStyle='#1E1410'; CTX.fillRect(6,6,58,16);
-    CTX.fillStyle='#F6ECC9'; CTX.font='13px VT323'; CTX.fillText('DAY '+S.day,10,18);
-    CTX.fillStyle='#E3B93C'; CTX.fillRect(6,22,Math.round(58*S.t/B.DAY_MS),2);
-    if(RT.modal||S.speed===0){ CTX.fillStyle='#F6ECC9'; CTX.font='11px VT323'; CTX.fillText('· paused ·',10,32); }
-  } else if(RT.mode==='arena'&&RT.fight){
-    if(!RT.modal) updateFight(dt);
-    drawArena();
-  } else if(RT.mode==='title'){
-    drawTitleScene(ts);
-  }
+  try{
+    setCtx(WCTX); RT.camView=null;
+    if(RT.mode==='ludus'&&S&&!S.ending){
+      gameTick(dt);
+      updateSprites(dt);
+      updateLudusFx(dt);
+      runHooks('frame', dt);
+      drawLudus();
+      drawSpritesLudus();
+      lightHall();
+      drawMotes();
+      drawLudusFx();
+      runHooks('drawLudusOverlay');
+      const rainy=isRainy();
+      const want = rainy ? (seasonIdx()===3?0.85:0.6) : 0;
+      if(AU.ctx && RT.rainWant!==want){ RT.rainWant=want; Rain.set(want); }
+      if(rainy && seasonIdx()===3){ RT.thunderT=(RT.thunderT||9000)-dt; if(RT.thunderT<=0){ RT.thunderT=11000+Math.random()*16000; if(AU.ctx) Rain.thunder(); RT.lightning=1; } }
+      drawWarnRibbon();
+      if(RT.dayFlash>0){ RT.dayFlash-=dt*0.002; CTX.fillStyle=`rgba(246,236,201,${clamp(RT.dayFlash*.25,0,.25)})`; CTX.fillRect(0,0,480,270); }
+      drawDayHud();
+    } else if(RT.mode==='arena'&&RT.fight){
+      if(!RT.modal) updateFight(dt);
+      drawArena(dt);
+    } else if(RT.mode==='title'){
+      drawTitleScene(ts);
+    }
+    present(dt);
+  }catch(e){ if(frameErrs++<5) console.error('frame:', e && e.stack || e); setCtx(WCTX); }
   if(Coach.active) Coach.render();
   requestAnimationFrame(frame);
 }
+/* the day plaque: a sun/moon dial, the day, the season, and the day's progress */
+function drawDayHud(){
+  const t=S.t/B.DAY_MS, night=dayLight(t)<0.3, paused=RT.modal||S.speed===0;
+  hud(()=>{
+    px(4,4,76,24,'#1E1410'); px(5,5,74,22,'#2a1c12'); px(5,5,74,1,HP.gold[2]); px(5,26,74,1,HP.gold[1]);
+    px(6,6,20,20,'#141a33'); px(7,7,18,18,night?'#1b2350':'#3d6fa8');
+    const a=t*Math.PI*2-Math.PI/2, sx=16+Math.round(Math.cos(a+Math.PI)*6), sy=16+Math.round(Math.sin(a+Math.PI)*6);
+    if(night){ pxEllipse(sx,sy,3,3,'#EDE3CB'); pxEllipse(sx+1,sy-1,2,2,'#1b2350'); }
+    else { pxEllipse(sx,sy,3,3,'#F6C24A'); px(sx-1,sy-1,1,1,'#FFF1A8'); }
+    px(7,19,18,6,'#3a2a1a'); px(7,19,18,1,'#5a4028');
+    px(29,21,48,3,'#0e0a08'); px(29,21,Math.round(48*t),3,HP.gold[3]); px(29,21,Math.round(48*t),1,HP.gold[4]);
+  });
+  txt('DAY '+S.day,29,16,{size:10,col:'#F6ECC9'});
+  txt(seasonName(),77,16,{size:7,col:['#9FE2A0','#FFD86A','#F0A060','#BFD8FF'][seasonIdx()],align:'right'});
+  if(paused) txt('· paused ·',42,38,{size:8,col:'#F6ECC9',align:'center'});
+}
+/* ---- title: a night scene — the zurkhaneh dome, lion-and-bull reliefs, torchlit pahlevans ---- */
+let TITLEBG=null;
+/* a glazed-brick panel with a striding lion (after the old frieze style of Susa, drawn fresh) */
+function lionPanel(x0,y0,flip){
+  const W=112, H=88, X=v=>flip?x0+W-1-v:x0+v, Y=v=>y0+v;
+  px(x0-4,y0-4,W+8,H+8,'#120c10'); px(x0-3,y0-3,W+6,H+6,HP.gold[1]); px(x0-2,y0-2,W+4,H+4,'#0f3a38');
+  for(let y=0;y<H;y+=6) for(let x=-((y/6)%2)*6;x<W;x+=12){ const c=((x+y)/6)%3; px(x0+Math.max(0,x),y0+y,Math.min(11,W-Math.max(0,x)),5,c<1?'#1f8f86':c<2?'#23978d':'#1b8279'); }
+  for(let y=5;y<H;y+=6) px(x0,y0+y,W,1,'#15504c');
+  // a border of rosettes along the foot
+  px(x0,y0+H-12,W,12,'#1B2F66'); px(x0,y0+H-12,W,1,HP.gold[3]);
+  for(let x=x0+7;x<x0+W;x+=14){ pxEllipse(x,y0+H-6,3,3,'#EDE3CB'); px(x-1,y0+H-7,3,3,HP.gold[3]); px(x,y0+H-6,1,1,'#c8481e'); }
+  const P=pts=>pts.map(p=>[X(p[0])+(flip?1:0),Y(p[1])]);
+  const shape=(pts,c)=>{ const q=P(pts); for(const d of [[-1,0],[1,0],[0,-1],[0,1]]) pxPoly(q.map(p=>[p[0]+d[0],p[1]+d[1]]),'#2a160c'); pxPoly(q,c); };
+  const OCH='#dca24a', OCHD='#b0762c', OCHL='#f2c86a', MANE='#9a5a2a', MANEL='#c07a38';
+  // far legs (in shade)
+  shape([[64,44],[70,44],[68,64],[62,64]],OCHD); shape([[26,42],[33,44],[24,64],[18,64]],OCHD);
+  // tail, curling up
+  pxLine(X(22),Y(32),X(12),Y(26),'#2a160c',2); pxLine(X(12),Y(26),X(8),Y(16),'#2a160c',2); pxLine(X(22),Y(31),X(12),Y(25),OCH); pxLine(X(12),Y(25),X(9),Y(16),OCH);
+  shape([[5,10],[11,10],[11,16],[5,16]],MANE);
+  // body
+  shape([[20,28],[40,24],[66,22],[80,28],[80,40],[66,46],[34,46],[20,42]],OCH);
+  pxPoly(P([[24,40],[66,42],[64,45],[34,45]]),OCHD);
+  for(let i=0;i<4;i++) pxLine(X(44+i*6),Y(30),X(42+i*6),Y(40),OCHD);                          // ribs
+  // near legs, striding
+  shape([[70,40],[78,40],[82,60],[86,62],[86,66],[74,66],[74,60]],OCH);
+  shape([[28,40],[38,42],[40,60],[44,62],[44,66],[32,66],[32,60]],OCH);
+  pxLine(X(76),Y(46),X(79),Y(58),OCHL); pxLine(X(33),Y(46),X(35),Y(58),OCHL);
+  // mane and head
+  shape([[64,14],[74,6],[86,8],[92,18],[90,32],[80,38],[68,34],[62,24]],MANE);
+  for(let i=0;i<7;i++){ const a=-1.2+i*0.45; px(X(78+Math.cos(a)*10),Y(22+Math.sin(a)*12),2,2,MANEL); px(X(76+Math.cos(a)*6),Y(22+Math.sin(a)*7),1,2,'#6a3a18'); }
+  shape([[84,12],[96,12],[104,18],[104,24],[98,26],[92,28],[86,24]],OCH);
+  shape([[92,26],[103,27],[100,31],[93,31]],OCHD);                                             // the roaring jaw
+  px(X(95)-(flip?1:0),Y(15),2,2,'#2a160c'); px(X(101)-(flip?1:0),Y(27),2,2,'#EDE3CB');
+  pxLine(X(86),Y(13),X(97),Y(13),OCHL); shape([[84,8],[88,8],[88,12],[84,12]],MANE);
+}
+function bakeTitle(){
+  const c=mkCanvas(LW,LH), old=CTX; CTX=ctxOf(c);
+  try{
+    // sky: dithered bands from deep indigo to a dying ember horizon
+    const bands=[[0,'#0f1230'],[40,'#1a1a44'],[80,'#2a2352'],[112,'#4a2a52'],[136,'#7a3a48'],[152,'#b0583e']].map(b=>[b[0],hexRGB(b[1])]);
+    CTX.drawImage(bakeCanvas(LW,160,(x,y)=>{ let i=0; while(i<bands.length-2&&y>=bands[i+1][0]) i++; const a=bands[i], b=bands[i+1], f=clamp((y-a[0])/(b[0]-a[0]),0,1);
+      return BAYER4[(y&3)*4+(x&3)]/16<f?b[1]:a[1]; }),0,0);
+    // the city of Ray on the horizon: terraces, columns, fire temples
+    const r=srng(5);
+    for(let x=0;x<LW;){ const w=10+Math.floor(r()*26), h=6+Math.floor(r()*18); px(x,150-h,w,h+10,'#231a36'); if(r()<.35){ pxEllipse(x+w/2,150-h,Math.floor(w/3),Math.floor(w/4),'#231a36'); } if(r()<.3){ for(let k=0;k<3;k++) px(x+2+k*4,150-h-8,2,8,'#231a36'); } x+=w+Math.floor(r()*6); }
+    px(0,156,LW,4,'#1a1428');
+    // sand floor, lit by the brazier fires
+    const FL=[[58,42,34],[74,54,40],[66,48,36]], fr=srng(3);
+    CTX.drawImage(bakeCanvas(LW,LH-156,(x,yy)=>{ const y=yy+156, f=yy/114; return fr()<0.08?FL[2]:(BAYER4[(y&3)*4+(x&3)]/16<f*0.8?FL[0]:FL[1]); }),0,156);
+    // the zurkhaneh: a great tiled dome over an arcaded drum, moonlight on its right shoulder
+    const cx=240;
+    const halfDome=(rx,ry,col)=>{ for(let dy=-ry;dy<=0;dy++){ const w=ellW(rx,ry,dy); px(cx-w,134+dy,w*2+1,1,col); } };
+    halfDome(88,72,'#1c1420'); px(cx-88,134,177,40,'#1c1420');
+    halfDome(86,70,'#3a2a36'); px(cx-86,134,173,38,'#3a2a36');
+    for(let y=64;y<134;y++){ const dy=(y-134)/70, w=Math.round(86*Math.sqrt(Math.max(0,1-dy*dy))); for(let k=0;k<3;k++) px(cx+w-6+k*2,y,1,1,k===2?'#6a5a7a':'#54445e'); }
+    for(let k=1;k<6;k++){ const rx=86-k*14, ry=70-k*11; for(let dy=-ry;dy<=0;dy++){ const w=ellW(rx,ry,dy), wo=ellW(rx,ry,Math.abs(dy)+1); const a=Math.min(w,wo+1); px(cx-w,134+dy,w-a+1,1,'#46343f'); px(cx+a,134+dy,w-a+1,1,'#46343f'); } }
+    for(let i=-4;i<=4;i++) pxLine(cx+i*19,134,cx+i*6,68,'#46343f');
+    px(cx-86,126,173,4,'#1B2F66'); for(let x=cx-84;x<cx+86;x+=6) px(x,127,3,2,x%12?'#2FA7A0':HP.gold[2]);
+    px(cx-6,56,12,10,'#3a2a36'); pxEllipse(cx,56,7,4,'#46343f'); px(cx-1,48,2,8,'#46343f');
+    for(let i=0;i<9;i++){ const ax=cx-80+i*20; for(let x=0;x<12;x++){ const u=x/11*2-1, ay=Math.round(152-7*archH(u)); px(ax+x,ay,1,172-ay,'#150e16'); } }
+    px(cx-90,170,181,4,'#241a26'); px(cx-12,150,24,22,'#140c10');
+    lionPanel(10,62,false); lionPanel(358,62,true);
+  } finally { CTX=old; }
+  return c;
+}
 function drawTitleScene(ts){
-  CTX.fillStyle='#2B2640'; CTX.fillRect(0,0,480,100);
-  px(70,24,6,6,'#F6E27A');
-  for(let i=0;i<16;i++) px((i*89+37)%470,(i*53)%66,1,1,'#cfd4e6');
-  CTX.fillStyle='#4A3A60'; CTX.beginPath(); CTX.moveTo(0,100); for(let i=0;i<=8;i++) CTX.lineTo(i*60,74-(i%3)*10); CTX.lineTo(480,100); CTX.fill();
-  px(0,96,480,18,'#6E5232'); px(0,114,480,156,'#8a7148');
-  CTX.fillStyle='#7a6240'; CTX.beginPath(); CTX.ellipse(240,206,70,26,0,0,7); CTX.fill();
-  const f=(ts/340|0)%2;
-  drawBig(150,212,{skin:2,tunic:1,hair:0,beard:2,cls:'pahlevan',gear:{helmet:2,chest:2,shoulderR:2,shoulderL:2,shinR:1,shinL:1,weapon:2,shield:2},pose:f?'attack':'windup',frame:f,dir:1});
-  drawBig(208,216,{skin:4,tunic:0,hair:1,beard:1,cls:'dotigh',gear:{helmet:1,chest:1,shoulderR:0,shoulderL:0,shinR:0,shinL:0,weapon:1,shield:0},pose:f?'block':'idle',frame:f,dir:-1});
-  drawBig(300,210,{skin:1,tunic:4,hair:2,beard:2,cls:'kamandgir',gear:{helmet:0,chest:1,shoulderR:1,shoulderL:0,shinR:1,shinL:1,weapon:1,shield:0},pose:'idle',frame:f,dir:-1});
-  drawBig(360,206,{skin:3,tunic:6,hair:1,beard:2,cls:'none',pose:'trainZur',frame:f,dir:-1,gear:{}});
-  px(354-(10),206-34-(f?6:2),4,9,'#7A5230'); px(360+7,206-34-(f?2:6),4,9,'#7A5230');
+  if(!TITLEBG) TITLEBG=bakeTitle();
+  CTX.drawImage(TITLEBG,0,0);
+  const now=ts||performance.now();
+  for(let i=0;i<46;i++){ const x=(i*97+13)%478, y=(i*57+7)%110; if((Math.floor(now/400)+i*7)%11) px(x,y,1,1,i%5?'#b8bedc':'#fff6d0'); }
+  pxEllipse(408,34,9,9,'#f4ecd0'); pxEllipse(412,31,8,8,'#1a1a44');                            // crescent moon
+  // the roozan and doorway glow warm: the drum is beating inside
+  const beat=Math.floor(now/(60000/56)*2)%2;
+  pxEllipse(240,58,4,2,beat?'#FFD27A':'#E3A04A'); px(229,152,22,20,beat?'#8a4a22':'#7a3e1c'); px(233,156,14,16,beat?'#c46a2a':'#a8561f');
+  // braziers
+  for(const bx of [150,330]){ const fl=Math.floor(now/110+bx)%3;
+    px(bx-5,196,10,3,'#5a3a20'); px(bx-1,199,2,20,'#3a2415'); px(bx-4,218,8,2,'#3a2415');
+    px(bx-4,190-fl,8,6+fl,'#E3742C'); px(bx-2,188-fl,4,5,'#F6C24A'); px(bx-1,186-fl,2,3,'#FFF1C0');
+    CTX.globalCompositeOperation='lighter'; if(!LB) bakeLightSprites(); CTX.globalAlpha=0.55+0.1*fl; CTX.drawImage(LB.fire,bx-52,190-39); CTX.globalAlpha=1; CTX.globalCompositeOperation='source-over'; }
+  const f=(now/340|0)%2;
+  drawBig(62,246,{skin:2,tunic:1,hair:0,beard:2,cls:'none',gear:{},pose:'trainZur',frame:f,dir:1,rank:3});
+  drawBig(108,250,{skin:4,tunic:0,hair:1,beard:1,cls:'pahlevan',gear:{helmet:3,chest:3,shoulderR:3,shoulderL:3,shinR:2,shinL:2,weapon:3,shield:3},pose:f?'attack':'windup',frame:f,dir:1,rank:2});
+  drawBig(376,250,{skin:1,tunic:3,hair:2,beard:2,cls:'dotigh',gear:{helmet:2,chest:2,shoulderR:2,shoulderL:2,shinR:2,shinL:2,weapon:2,shield:0},pose:f?'block':'idle',frame:f,dir:-1,rank:1});
+  drawBig(424,246,{skin:3,tunic:6,hair:1,beard:2,cls:'none',pose:'drum',frame:beat,dir:-1,gear:{},robe:'#3a5a3a',hat:'turban',hairCol:'#b8b0a4',rank:4});
+  px(404,232,8,2,'#E8D9B0'); px(404,234,8,4,'#8E6538'); px(405,238,6,2,'#6E4A2A'); px(406,240,4,3,'#8E6538');
+  // title, crisp
+  hud(()=>{ px(150,98,180,1,HP.gold[2]); px(150,99,180,1,HP.gold[1]); px(236,96,8,5,HP.gold[3]); px(238,95,4,7,HP.gold[3]); px(239,97,2,3,TURQ[2]); });
+  txt('PERSIA',240,84,{font:'ps',size:28,col:'#E3B93C',outline:'#1E1410',ow:1.5,shadow:'#05030a',sd:2,align:'center'});
+  txt('H O U S E   O F   S T R E N G T H',240,116,{size:11,col:'#7DE0D2',align:'center',ow:0.5});
 }
 
 /* end — PERSIA: House of Strength */
