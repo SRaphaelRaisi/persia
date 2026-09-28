@@ -98,7 +98,8 @@ function arenaTag(name){
   s=s.charAt(0).toUpperCase()+s.slice(1);
   return fits(s)? s : s.slice(0,10)+'.';
 }
-function isBossC(c){ return !!(c && (c.boss || (c.f && c.f.boss))); }
+/* a khan's creature: the boss itself, or one of its adds (riders, div-lings, mirages) — js/15-bosses.js */
+function isBossC(c){ return !!(c && (c.boss || c.add || (c.f && (c.f.boss || c.f.bossAdd)))); }
 /* ---- combatants ---- */
 function mkCombatant(f, side, i, n){
   const tr=f.traits||[], T=B.traits||{};
@@ -156,6 +157,10 @@ function beginFight(cfg){
   };
   for(const c of RT.fight.all) if(c.f && S && S.roster.includes(c.f)) c.f.idle=0;   // a bout is action: the proud stop sulking
   runHooks('fightStart', RT.fight);
+  // the duel pace for this bout (never for a khan trial): an even bout should run about B.duelSec of fight clock
+  try{ const F=RT.fight, E=!F.bs ? boutEstimate(F) : null;
+    if(E){ F.est=E; if(B.duelSec>0) F.pace=clamp((B.duelSec*1000-E.walk)/Math.max(1,E.ttk), 1, B.duelPaceMax||3); }
+  }catch(e){ console.error('duel pace:', e); }
   AU.music(RT.fight.music||'fight'); Crowd.ensure(); Crowd.set(.18); AU.sfx('roarup'); Rain.set(0); RT.rainWant=-1;
   syncBars();
 }
@@ -241,6 +246,9 @@ function fightStep(F,dt){
     if(c.kneel||c.yielded) continue;
     // roped or stunned (c.entangled, from a lasso or a boss's blow): an Iron Jaw shakes it off twice as fast
     if(c.entangled>0){ c.entangled=Math.max(0,c.entangled-sim*(c.ironjaw?1/((B.traits&&B.traits.ironjawMul)||0.5):1)); continue; }
+    // …and a khan's knockdown (js/15-bosses.js counts it down in c.bfx.kd) holds him half as long: the core drains
+    // the extra half here, unless the bosses module says it handles Iron Jaw itself (F.bs.ironjawOwn)
+    if(c.ironjaw && c.bfx && c.bfx.kd>0 && !(F.bs&&F.bs.ironjawOwn)) c.bfx.kd=Math.max(0, c.bfx.kd-sim*(1/((B.traits&&B.traits.ironjawMul)||0.5)-1));
     if(firstHook('combatantAI', c, F, sim)) continue;   // e.g. bosses run their own behaviour
     c.sta=clamp(c.sta + sim*0.006*(c.staMul||1)*(S.blessings.includes('rakhsh')&&c.side==='L'?2:1), 0, 100);
     c.cool-=sim;
@@ -334,10 +342,34 @@ function fightStep(F,dt){
   const Rup=F.all.some(c=>c.side==='R'&&!c.dead&&!c.yielded);
   if(!Lup||!Rup){ endFight(Lup); }
 }
-/* ---- the duel pace (B.duelPace): ordinary bouts run about that many times longer than the raw blow maths.
-   Part comes from longer recoveries between blows (B.duelCdShare), the rest from each landed blow taking a
-   smaller bite. Bosses are never paced — their builder tunes them on their own terms. ---- */
-function duelPace(a,t){ return (isBossC(a)||isBossC(t)) ? 1 : Math.max(1, +B.duelPace||1); }
+/* ---- the duel pace: at the bell (beginFight) F.pace is set so an even bout runs about B.duelSec of fight clock
+   (see boutEstimate below and B.duelSec). Part of the slowdown comes from longer recoveries between blows
+   (B.duelCdShare), the rest from each landed blow taking a smaller bite. Khan trials (F.bs), bosses and their adds
+   are never paced — their builder tunes them on their own terms. ---- */
+function duelPace(a,t){
+  const F=RT.fight; if((F&&F.bs) || isBossC(a) || isBossC(t)) return 1;
+  let p=Math.max(1, F&&F.pace>0 ? F.pace : (+B.duelPace||1));
+  // a long bout wears both men down: past duelLongMs of fight clock the pace eases back to the raw blow maths
+  if(F && B.duelLongMs>0){ const u=(F.t-B.duelLongMs)/Math.max(1,+B.duelEaseMs||1); if(u>0) p=1+(p-1)*Math.max(0,1-u); }
+  return p;
+}
+/* how long the bout would run on the raw blow maths (fight-clock ms): the walk to blade's reach, then the
+   quicker side's time to fell the other (health ÷ the blows that land per second, after armour, guard and dodge) */
+function boutEstimate(F){
+  const up=c=>!c.dead&&!c.yielded&&!c.kneel;
+  const L=F.all.filter(c=>c.side==='L'&&up(c)), R=F.all.filter(c=>c.side==='R'&&up(c));
+  if(!L.length||!R.length) return null;
+  const land=(a,t)=>{ const n=(a.cls==='dotigh'&&a.armed)?2:1, raw=(cWdmg(a)*(a.dmgMul||1)+a.f.stats.zur*0.35+1.5)*(n===2?0.62:0.85);
+    const arm=t.armor+(t.shield?(t.shieldT||0)*0.4:0);
+    const dodge=clamp((t.f.stats.charkh-a.f.stats.charkh)*0.02+0.08+(t.cls==='dotigh'?.05:0),0.03,0.32);
+    return n*Math.max(1,raw-arm)*(1-dodge)*((t.shield||t.armed)?0.6:1); };
+  const cyc=a=>Math.max(200, cCd(a)*(1.35-a.f.stats.charkh*0.02));
+  const ttk=(A,D)=>{ let dps=0; for(const a of A){ let s=0; for(const t of D) s+=land(a,t); dps+=s/D.length/cyc(a); }
+    return D.reduce((s,t)=>s+Math.max(1,t.hp),0)/Math.max(1e-6,dps); };
+  const gap=Math.abs(L.reduce((s,c)=>s+c.x,0)/L.length - R.reduce((s,c)=>s+c.x,0)/R.length);
+  const walk=Math.max(0,gap-14)/Math.max(0.01, L.reduce((s,c)=>s+c.speed,0)/L.length + R.reduce((s,c)=>s+c.speed,0)/R.length);
+  return { walk, ttk:Math.min(ttk(L,R), ttk(R,L)) };
+}
 function duelCd(a,t){ return Math.pow(duelPace(a,t), clamp(+B.duelCdShare||0,0,1)); }
 function duelBite(a,t){ return Math.pow(duelPace(a,t), -(1-clamp(+B.duelCdShare||0,0,1))); }
 function doAttack(a,t){
@@ -547,7 +579,7 @@ function showFightResult(){
    every canvas scale; keys 1/2/3, Space and R do the same. The chosen speed is remembered (Store).
    ============================================================ */
 const ACTRL={ x:401, y:4, w:75, h:19 };
-function canResolve(F){ return !!(F && !F.over && !F.aman && !F.resolving && F.cfg && ['pit','exhibition','spar'].includes(F.cfg.kind)); }
+function canResolve(F){ return !!(F && !F.over && !F.aman && !F.resolving && !F.bs && F.cfg && ['pit','exhibition','spar'].includes(F.cfg.kind)); }   // never in a khan trial
 function arenaButtons(F){
   const out=[], y=ACTRL.y+3, h=13; let x=ACTRL.x+3;
   out.push({id:'pause', x, y, w:14, h, tip:F&&F.paused?'go on (space)':'pause (space)'}); x+=17;

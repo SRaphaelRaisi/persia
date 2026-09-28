@@ -62,8 +62,9 @@ function genCandidate(){
 /* a rival fighter of a given tier (pit strangers, rival houses, sparring partners, the Nowruz champions).
    His stats follow base 3+1.6·tier — the pit broker (Econ.pitTier) inverts exactly this to match your man.
    Men of the rival HOUSES (the Games, and the Nowruz champions, who come dressed in a rival house's colours)
-   are trained like ours: past tier lateFrom they climb faster and carry charms — a little more health and bite
-   per level — so late Games and Nowruz keep pace with levelled stars (B.opp). Every rival's stat ceiling rises
+   are trained like ours: past tier lateFrom they climb faster and carry charms — a little more health, bite and
+   guard per level — and past tier kitFrom they are armed a tier better, so late Games and Nowruz keep pace with
+   levelled, perked stars (B.opp). Every rival's stat ceiling rises
    with the tier (16 + tier/2, hard 24), and he carries a level (cosmetic rank; progression reads f._oppLv). */
 function genOppFighter(tier, name, houseCol){
   const O=B.opp||{};
@@ -72,7 +73,8 @@ function genOppFighter(tier, name, houseCol){
   const ceil=clamp((O.capBase||16)+tier*(O.capPerTier||0), 16, O.capHard||24);
   const f=newFighter({base:3+tier*1.6+late, name, cls: RC(.55)?'pahlevan':(RC(.5)?'dotigh':'kamandgir'), ceil});
   f.houseCol=houseCol||'#3A2B22';
-  const t=g=>clamp(Math.floor(tier/2)+g,0,4);
+  const kit=house && tier>(O.kitFrom!=null?O.kitFrom:99) ? 1 : 0;      // a great house arms its late champions a tier better
+  const t=g=>clamp(Math.floor(tier/2)+g+kit,0,4);
   f.gear.weapon=t(RI(-1,1)); f.gear.chest=t(RI(-1,1)); f.gear.helmet=t(RI(-2,1));
   f.gear.shoulderR=f.gear.shoulderL=t(RI(-2,0)); f.gear.shinR=f.gear.shinL=t(RI(-2,0));
   if(B.classes[f.cls].shield) f.gear.shield=t(RI(-1,1));
