@@ -29,6 +29,7 @@ to later files. **Load-time code may only reference things defined in the same o
 | `js/13-progression.js` | fighter XP/levels/ranks/perks, Morshed tree, buildings |
 | `js/14-campaign.js` | Haft Khan calendar, khan scrolls, rewards, campaign state |
 | `js/15-bosses.js` | boss AI (telegraphed moves on the fight clock), boss sprites |
+| `js/16-guide.js` | onboarding: first-encounter tips, progressive disclosure (`Guide.unlocked`), hotkeys, `Guide.confirm`, touch long-press |
 | `js/99-boot.js` | boots the game **after** every module has registered its hooks |
 | `css/style.css` + `css/1x-*.css` | base styles (graphics owns style.css) + one stylesheet per feature module |
 
@@ -67,6 +68,7 @@ Register with `HOOKS.<name>.push(fn)`. `runHooks` calls all; `firstHook` returns
 | `drawCombatant` | `(c, pose) => true` | return true if you drew this combatant yourself (boss sprites) |
 | `staffPanel` | `(staffKey) => html` | extra sections in a staff panel (e.g. the Morshed's teachings) |
 | `settingsPanel` | `() => html` | extra sections in the Settings panel |
+| `drawArenaBackdrop` | `(F) => true` | arena: replace the stands & sand with your own scene (khan wildernesses); sets `fx.custom` (no crowd meter, plaque, front row or camera zoom) |
 | `drawArenaGround` | `(F)` | arena: after the floor, before fighters (telegraph markers, props) |
 | `drawArenaOverlay` | `(F)` | arena: after fighters & particles (storms, vision masks, boss HUD) |
 
@@ -85,7 +87,9 @@ Prefer `FX.text(...)` over `txt(...)`, `Prog.awardXP(...)` over `awardXP(...)`, 
 - `FX.shake(trauma0to1)`, `FX.hitstop(ms)`, `FX.flash(col, ms)`, `FX.float(x, y, text, kind)` (kind: `dmg|crit|heal|info|gold|xp`), `FX.burst(x, y, kind)` (kind: `blood|spark|dust|gold|petal`).
 - `SPRITES[kind] = (x, y, opts) => void` — register custom sprite drawers (bosses, beasts, props). `drawBig` must dispatch to `SPRITES[opts.kind]` when `opts.kind` is set.
 - `drawBig` accepts `opts.rank` (0-4) to show a rank sash/belt colour, and `opts.tint` for hit-flash.
-- `pxEllipse`, `pxLine` pixel-stepped primitives.
+- `pxEllipse`, `pxLine` pixel-stepped primitives; `onHud(fn)` draws with px() on the screen-fixed HUD layer (not moved by the arena camera).
+- Combatant hints read by the arena renderer: `c.noTag` (no name tag/HP bar), `c.noRing` (no team ring), `c.noPush` (not moved by separation), `c.rad`, `c.boss`; `F.noCrowd` silences stadium shouts.
+- `hallT()` (07-yard): the hall's time of day — the day clock turns at dawn.
 
 ### Audio (owner: audio) — `js/02-audio.js`
 - `AU.music(scene)` scenes: `title, ludus, market, arena, boss, boss:<khanKey>, victory, defeat, nowruz, doom`. Unknown scenes fall back to `arena`.
@@ -116,7 +120,10 @@ Prefer `FX.text(...)` over `txt(...)`, `Prog.awardXP(...)` over `awardXP(...)`, 
 
 Full numbers for economy, progression, campaign, bosses and alerts: **docs/SYSTEMS.md**.
 
-## Test harness (outside the repo)
-`<SCRATCH>/harness/` — `node smoke.js <gameDir> [runs]` (must print `SMOKE: PASS`),
-`node balance.js <gameDir> [runs] [story|pahlevan|legend]` (autopilot economy stats),
-`node snapshot.js <gameDir> <outDir> [--boss=<key>]` (renders PNGs you can open with the Read tool).
+## Test harness — `tools/` (not deployed)
+See `tools/README.md`. Setup once: `cd tools/harness && npm install` (or run a copy outside OneDrive to avoid syncing node_modules).
+- `node tools/harness/smoke.js . 3` must print `SMOKE: PASS` before every deploy.
+- `node tools/harness/balance2.js . 3 pahlevan --verbose --snapdir=DIR` — full-system autopilot; saves a game state as each khan window opens.
+- `node tools/tests/khanlab2.js . DIR 6 [khan] --rested` — fights each khan from those states; `KHAN_TUNE` env overrides `B.bosses.tune`.
+- `node tools/tests/boutlen.js .`, `node tools/tests/bosses-features.js .`, `node tools/harness/snapshot.js . OUT`.
+- Harness quirk: answer a summons with `ACTIONS.alsummon()` (the player path). `Alerts.answer(id)` dismisses it WITHOUT opening the games/tax/khan screen.
