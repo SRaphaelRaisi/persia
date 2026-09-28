@@ -46,5 +46,32 @@ const HOOKS = {
 };
 const ACTIONS = {};     // data-a="name" -> fn(el, dataset)   (handled after the built-in actions)
 const GATE_TABS = [];   // extra Gate tabs: {key, label, render: () => html}
+/* ---- cross-module namespaces (see docs/ARCHITECTURE.md) ----
+   Declared here with safe fallbacks so any feature module can be absent. The OWNING module fills
+   them in with Object.assign(NS, {...}) — never redeclare these names (that is a SyntaxError). */
+const SPRITES = {};     // kind -> (x, y, opts) => void          owner: graphics
+const FX = {            //                                         owner: graphics
+  shake(){}, hitstop(){}, flash(){}, burst(){},
+  float(x,y,text,kind){ if(RT.fight && typeof fFloat==='function') fFloat(x,y,text); else if(typeof ludusFloat==='function') ludusFloat(x,y,text); },
+  text(str,x,y,o){ o=o||{}; CTX.font=(o.size||10)+'px VT323'; CTX.fillStyle=o.col||'#F6ECC9';
+    const w=CTX.measureText(str).width; const ax=o.align==='center'?x-w/2:o.align==='right'?x-w:x; CTX.fillText(str,Math.round(ax),Math.round(y)); },
+};
+const Ledger = { add(){}, summary(){ return {income:{},expense:{},net:0,perDay:0}; }, runway(){ return {coin:99,food:99,water:99}; } };  // owner: economy
+const Econ = {          //                                         owner: economy
+  dailyBurn(){ return 0; }, forecast(){ return []; },
+  earn(cat,amt,note){ S.darics+=amt; Ledger.add(cat,amt,note); },
+  spend(cat,amt,note){ S.darics-=amt; Ledger.add(cat,-amt,note); },
+};
+const Alerts = {        //                                         owner: alerts
+  define(){}, refresh(){}, journal(text){ if(typeof log==='function') log(text); },
+  farman(o){ if(o && typeof toast==='function') toast(o.title||o.body||''); },
+  mustAnswer(label, fn){ if(fn) fn(); },
+};
+const Prog = {          //                                         owner: progression
+  awardXP(){}, rankOf(){ return {idx:0, name:'Nowcheh'}; }, hasPerk(){ return false; }, level(){ return 1; },
+};
+const Campaign = {      //                                         owner: campaign
+  state(){ return null; }, startBossFight(){ return false; },
+};
 function runHooks(name, ...args){ const out=[]; for(const fn of (HOOKS[name]||[])){ try{ out.push(fn(...args)); }catch(e){ console.error('hook '+name+':', e && e.stack || e); } } return out; }
 function firstHook(name, ...args){ for(const fn of (HOOKS[name]||[])){ try{ const r=fn(...args); if(r) return r; }catch(e){ console.error('hook '+name+':', e && e.stack || e); } } return null; }

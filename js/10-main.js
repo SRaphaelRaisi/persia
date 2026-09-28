@@ -331,6 +331,5 @@ function drawTitleScene(ts){
   drawBig(360,206,{skin:3,tunic:6,hair:1,beard:2,cls:'none',pose:'trainZur',frame:f,dir:-1,gear:{}});
   px(354-(10),206-34-(f?6:2),4,9,'#7A5230'); px(360+7,206-34-(f?2:6),4,9,'#7A5230');
 }
-showTitle();
-requestAnimationFrame(frame);
+
 /* end — PERSIA: House of Strength */
