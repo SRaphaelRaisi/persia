@@ -1,1 +1,60 @@
-/* 12-economy styles — see docs/ARCHITECTURE.md */
+/* 12-economy styles — the Daftar, market, pit terms, top-bar net/day, staff loyalty. See docs/ARCHITECTURE.md */
+
+/* top bar: 7-day average net per day, sits beside the darics */
+#topbar .econnet{cursor:pointer;font-size:18px;background:var(--ink);padding:0 6px 2px;letter-spacing:.5px;}
+#topbar .econnet.up{color:#9FE2A0;}
+#topbar .econnet.down{color:#FF9B8B;}
+#topbar .econnet.flat{color:#D9C28C;}
+#topbar .econnet:hover{filter:brightness(1.2);}
+
+/* the Daftar */
+.daftar .econnet{font-weight:bold;}
+.daftar .econnet.up{color:#2F6B2A;}
+.daftar .econnet.down{color:var(--blood);}
+.daftar .econnet.flat{color:#5C4A2E;}
+.dft-head{display:flex;flex-direction:column;gap:1px;border:2px solid var(--ink);background:#DCC994;padding:4px 8px;margin:4px 0 2px;
+  box-shadow:inset -2px -2px 0 #B89B5E, inset 2px 2px 0 #F2E6C2;}
+.dft-big{font-size:26px;line-height:1.1;}
+.dft-crit{border:3px solid var(--blood);background:#E9C1A8;padding:4px 8px;margin:6px 0;line-height:1.2;}
+.dft-crit .rowflex{margin-top:4px;}
+.dft-cols{display:flex;gap:12px;flex-wrap:wrap;}
+.dft-col{flex:1;min-width:230px;}
+.dft-ch{font-size:19px;border-bottom:2px dotted #8a7148;margin-bottom:2px;}
+.dft-ch.in{color:#2F6B2A;}
+.dft-ch.out{color:var(--blood);}
+.dft-row{display:grid;grid-template-columns:minmax(96px,132px) 1fr 44px;align-items:center;gap:6px;font-size:18px;line-height:1.15;}
+.dft-row b{text-align:right;}
+.dft-bar{height:10px;border:2px solid var(--ink);background:#C9B27D;position:relative;}
+.dft-bar i{position:absolute;left:0;top:0;bottom:0;display:block;}
+.dft-row.in .dft-bar i{background:#6FA065;}
+.dft-row.out .dft-bar i{background:#C0563C;}
+.dft-spark{display:flex;align-items:flex-end;gap:2px;height:58px;border:2px solid var(--ink);background:#DCC994;padding:3px;
+  background-image:linear-gradient(transparent 49%, rgba(30,20,16,.12) 50%, transparent 51%);}
+.dft-spark i{flex:1;display:block;background:var(--lapis);min-height:2px;box-shadow:inset 0 2px 0 rgba(255,255,255,.25);}
+.dft-spark i.neg{background:var(--blood);}
+.dft-spark i.today{background:var(--gold);}
+.dft-entries{max-height:150px;overflow-y:auto;}
+.dft-entry{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #B89B5E;font-size:17px;line-height:1.2;}
+.dft-journal{margin-top:8px;font-size:18px;}
+.dft-journal summary{cursor:pointer;border-bottom:2px solid var(--ink);font-size:21px;}
+.dft-journal > div{max-height:160px;overflow-y:auto;}
+.pr-up{color:var(--blood);}
+.pr-down{color:#2F6B2A;}
+.pr-flat{color:#5C4A2E;}
+
+/* market */
+.mkt{display:flex;flex-direction:column;gap:4px;margin-top:6px;}
+.mkt-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid #B89B5E;padding-bottom:3px;}
+.mkt-name{min-width:150px;font-size:20px;}
+
+/* pit terms */
+.pitmode{margin:4px 0 2px;}
+.pit-blood{color:var(--blood);border-left:4px solid var(--blood);padding-left:6px;}
+
+/* staff loyalty (in the staff panels) */
+.econ-loyal{margin-top:8px;border-top:2px solid var(--ink);padding-top:4px;}
+.econ-loyal .lpips{display:inline-flex;gap:2px;vertical-align:middle;}
+.econ-loyal .lpips i{width:11px;height:11px;border:2px solid var(--ink);background:#B89B5E;display:inline-block;}
+.econ-loyal .lpips i.on{background:var(--gold);}
+
+@media (max-width:700px){ #topbar .econnet{font-size:15px;} .dft-row{grid-template-columns:90px 1fr 40px;} .mkt-name{min-width:0;} }

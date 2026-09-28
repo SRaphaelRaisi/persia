@@ -213,27 +213,27 @@ document.body.addEventListener('click',e=>{
     case 'train': if(F){ F.training=v; Coach.notify('train'); openFighterPanel(fid); } break;
     case 'setcls': if(F){ F.cls=v; if(!B.classes[v].shield) F.gear.shield=Math.min(F.gear.shield,0); openFighterPanel(fid); } break;
     case 'upgear': if(F){ upgradePiece(F, el.dataset.p); drawDoll(F); refreshPieceList(F); } break;
-    case 'treat': if(F&&S.darics>=B.treatCost&&F.treatedDay!==S.day){ S.darics-=B.treatCost; F.treatedDay=S.day;
+    case 'treat': if(F&&F.treatedDay!==S.day&&Econ.trySpend('healing',B.treatCost,`treated ${F.name}`)){ F.treatedDay=S.day;
         F.hp=Math.min(maxHp(F),F.hp+30*(S.blessings.includes('anahita')?2:1)); if(F.wound>0)F.wound=Math.max(0,F.wound-1);
         AU.sfx('coin'); openFighterPanel(fid); } break;
-    case 'repair': if(F&&S.darics>=B.repairCost&&F.wcond<100){ S.darics-=B.repairCost; F.wcond=100; AU.sfx('hammer'); openFighterPanel(fid); } break;
-    case 'repairall': { if(S.darics>=B.repairCost*2){ S.darics-=B.repairCost*2; S.roster.forEach(f=>{if(!f.dead)f.wcond=100;}); AU.sfx('hammer'); openStaffPanel('kaveh'); } } break;
+    case 'repair': if(F&&F.wcond<100&&Econ.trySpend('gear',B.repairCost,`${F.name}'s weapon mended`)){ F.wcond=100; AU.sfx('hammer'); openFighterPanel(fid); } break;
+    case 'repairall': { if(Econ.trySpend('gear',B.repairCost*2,'every weapon mended')){ S.roster.forEach(f=>{if(!f.dead)f.wcond=100;}); AU.sfx('hammer'); openStaffPanel('kaveh'); } } break;
     case 'release': if(F&&confirm(`Release ${F.name} from the house?`)){ S.roster=S.roster.filter(x=>x.id!==fid); assignPosts(); log(`${F.name} left with a fair share and a long look back.`); closePanel(); } break;
-    case 'hire': { if(S.darics>=B.hireCost[v]){ S.darics-=B.hireCost[v]; S.staff[v].hired=true; log(`${v==='kaveh'?'Ahangar Kaveh':v==='hakim'?'The Hakim':v==='ashpaz'?'The Ashpaz':'The Morshed'} joins the house.`); openStaffPanel(v); } } break;
-    case 'upstaff': { const st=S.staff[v], c=B.upCost[st.lvl+1]; if(c&&S.darics>=c){ S.darics-=c; st.lvl++; openStaffPanel(v); } } break;
+    case 'hire': { if(Econ.hire(v)) openStaffPanel(v); } break;
+    case 'upstaff': { if(Econ.raiseStaff(v)) openStaffPanel(v); } break;
     case 'gatetab': openGatePanel(v); break;
     case 'gate': openGatePanel(v); break;
-    case 'buyfood': { const n=+v; if(S.darics>=B.foodPrice*n){ S.darics-=B.foodPrice*n; S.food+=n; AU.sfx('coin'); openGatePanel('market'); } } break;
-    case 'buywater': { const n=+v; if(S.darics>=B.waterPrice*n){ S.darics-=B.waterPrice*n; S.water+=n; AU.sfx('coin'); openGatePanel('market'); } } break;
-    case 'bless': { if(!S.owned)S.owned=S.blessings.slice(); if(S.darics>=B.blessPrice&&!S.owned.includes(v)){ S.darics-=B.blessPrice; S.owned.push(v); if(S.blessings.length<3) S.blessings.push(v); AU.sfx('bell'); log(`${C.blessings[v].n} bought${S.blessings.includes(v)?' and hung':''}.`); openGatePanel('bless'); } } break;
+    case 'buyfood': { if(Econ.buy('food', +v)) openGatePanel('market'); } break;
+    case 'buywater': { if(Econ.buy('water', +v)) openGatePanel('market'); } break;
+    case 'bless': { if(!S.owned)S.owned=S.blessings.slice(); if(!S.owned.includes(v)&&Econ.trySpend('blessings',B.blessPrice,C.blessings[v].n)){ S.owned.push(v); if(S.blessings.length<3) S.blessings.push(v); AU.sfx('bell'); log(`${C.blessings[v].n} bought${S.blessings.includes(v)?' and hung':''}.`); openGatePanel('bless'); } } break;
     case 'hang': { if(S.owned.includes(v)&&!S.blessings.includes(v)&&S.blessings.length<3){ S.blessings.push(v); AU.sfx('bell'); log(`${C.blessings[v].n} hangs in the house.`); openGatePanel('bless'); } } break;
     case 'unhang': { const i=S.blessings.indexOf(v); if(i>=0){ S.blessings.splice(i,1); AU.sfx('click'); openGatePanel('bless'); } } break;
     case 'recruit': { const i=+el.dataset.i, cd=S.candidates[i]; if(!cd) break;
       const keep=v==='keep';
       const price=keep?Math.round(cd.price*.7):cd.price;
-      if(S.darics<price) break;
       if(S.roster.filter(f=>!f.dead).length>=B.rosterCap) break;
-      S.darics-=price; AU.sfx('coin');
+      if(!Econ.trySpend('recruits', price, cd.f.name)) break;
+      AU.sfx('coin');
       const f=cd.f;
       if(cd.kind==='captive'){
         if(keep){ f.indentured=true; f.stats.del=Math.min(f.stats.del,5); S.farr=Math.max(0,S.farr-2);
@@ -244,15 +244,11 @@ document.body.addEventListener('click',e=>{
       S.roster.push(f); assignPosts();
       S.candidates.splice(i,1); openGatePanel('serai'); syncBars(); } break;
     case 'pitpick': startPitFight(fid); break;
-    case 'pitgo': { const pf=S.roster.find(x=>x.id===fid); const bet=clamp(parseInt(($('gbet')||{}).value)||0,0,Math.floor(S.darics)); S.darics-=bet;
-      closeModal(); beginFight({kind:'pit', type:'blood', purse:RI(25,90), bet, mine:[pf], opps:[RT.pitOpp], houseName:'the pit'}); } break;
+    case 'pitgo': goPitFight(fid); break;            // honor bout by default; blood only when chosen (js/09-arena.js)
     case 'gamesgo': startGamesFight(); break;
-    case 'gamesdecline': { closeModal(); S.farr=Math.max(0,S.farr-5); S.favor.satrap-=5;
-      log('You declined the games. The city shrugs; the Farr dims.'); scheduleNextGames(); syncBars(); } break;
-    case 'paytax': { S.darics-=+v; S.favor.satrap+=5; AU.sfx('coin'); log(`Tax paid: ${v} darics.`); closeModal(); syncBars(); } break;
-    case 'defaulttax': { S.defaults++; S.favor.satrap-=25; log(`DEFAULT on the tax (${S.defaults}).`); closeModal();
-      if(S.defaults>=2) doEnding('fallen','The Satrap\'s men nailed the seizure order to the gate. The deed is his; the drum is no one\'s.');
-      else openModal('<h2>The clerk writes</h2><div class="story">He writes for a long time, in beautiful handwriting, and leaves without tea. One more default and the deed goes to the Satrap\'s table.</div><button class="pixbtn" data-a="closemodal">Next time</button>'); } break;
+    case 'gamesdecline': Econ.declineGames(); break;
+    case 'paytax': Econ.payTax(); break;             // tax, arrears, the Sarraf's note — js/12-economy.js
+    case 'defaulttax': Econ.deferTax(); break;       // arrears at 110%; unpaid next tax → a 3-day ultimatum
     case 'ev': closeModal(); resolveEvent(+el.dataset.i); break;
     case 'aman': { const Ft=RT.fight; const c=Ft.aman; Ft.aman=null; closeModal();
       if(v==='spare'){ c.yielded=true; S.mercies++; Ft.crowd=clamp(Ft.crowd+(Ft.crowd>55?10:-6),0,100);
