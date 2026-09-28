@@ -14,12 +14,12 @@ Object.assign(B, { econ: {
   season: { food:[0.03,-0.03,-0.08,0.08], water:[0,0.08,-0.05,-0.08] },   // spring, summer, autumn, winter
   sellRate: 0.5,
   // the pit: honor bouts by default (nobody dies), blood matches only when chosen
-  pitPurse: [20,60], bloodMul: 1.8, bloodFarrWin: 2, bloodFarrLoss: 1, pitWound: 0.35, consolation: 0.12,
+  pitPurse: [20,60], bloodMul: 1.8, bloodFarrWin: 1, bloodFarrLoss: 1, pitWound: 0.35, consolation: 0.12,
   pitSpread: [1.1, 1.4], pitMurderer: 0.12,   // opponent tier = your man's + (uniform −1.1..+0.3), 12%: +1 more
   honorHpFloor: 0.3,                           // after an honor bout a man comes to with at least 30% health
   pitMatchJitter: 0.1,                         // the stranger's health% and blade = yours ± 10%
   // exhibitions: sparring before the quarter, both men bow out at 30% health, no wounds
-  exhCoin: [10,25], exhPartnerShare: 0.6, exhFarr: 1, exhYield: 0.3, exhXP: [20,10],
+  exhCoin: [10,25], exhPartnerShare: 0.6, exhFarr: 0, exhYield: 0.3, exhXP: [20,10],
   // the games: purse and the gentle hidden "heat"
   gamesBase: 30, gamesPerTier: 22, storyPurse: 1.25, favorPurse: 1.15, favorTier: -0.5,
   ramp: [5,30,0.7,1.0],               // opponent strength ramps from 70% to 100% between these days
@@ -745,7 +745,7 @@ function econSettleExhibition(F, lines){
   else lines.push(`The sparring partner has the better of it today.`);
   if(ours(lose)) lines.push(`<b>${esc(lose.f.name)}</b> bows out and learns from it (+${xl} XP).`);
   return { gold, farr, title:'EXHIBITION',
-    story:`Nobody bleeds, everybody learns. The quarter tosses coins onto the sand: <b>${gold} darics</b> · Farr +${farr}.`,
+    story:`Nobody bleeds, everybody learns. The quarter tosses coins onto the sand: <b>${gold} darics</b>${farr?` · Farr +${farr}`:''}.`,
     log:`Exhibition: ${esc(win?win.f.name:'')} had the better of it — ${gold} darics from the crowd, +${farr} Farr.` };
 }
 function econExhGo(){
@@ -822,7 +822,7 @@ function econPitTab(){
   // exhibitions
   const [c0,c1]=B.econ.exhCoin;
   h+=`<h3>Exhibition <span class="muted">sparring before the quarter</span></h3>
-  <p class="muted">Pick two of your men to spar, or one to face a hired partner. Both bow out at ${Math.round(B.econ.exhYield*100)}% health — no wounds. The crowd tosses ${c0}–${c1} darics, +${B.econ.exhFarr} Farr, and both men learn from it (+${B.econ.exhXP[0]}/${B.econ.exhXP[1]} XP). Once a day.</p>`;
+  <p class="muted">Pick two of your men to spar, or one to face a hired partner. Both bow out at ${Math.round(B.econ.exhYield*100)}% health — no wounds. The crowd tosses ${c0}–${c1} darics${B.econ.exhFarr?`, +${B.econ.exhFarr} Farr`:''}, and both men learn from it (+${B.econ.exhXP[0]}/${B.econ.exhXP[1]} XP). Once a day.</p>`;
   if(E.exhDay===S.day) h+='<p class="tag">The quarter has had its exhibition today.</p>';
   else {
     const fitters=S.roster.filter(fit); RT.exhPick=(RT.exhPick||[]).filter(id=>fitters.some(f=>f.id===id));

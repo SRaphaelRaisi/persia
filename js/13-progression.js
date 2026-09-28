@@ -87,7 +87,7 @@ const TEACH = [
   { id:'charkh',         n:'Charkh-e Tond',   g:'the swift turn',  cost:120, days:4, req:'gardetigh',
     d:'The whirling of the charkh, turned into footwork: +6% dodge for all your men.' },
   { id:'zang',           n:'Zang-e Piruzi',   g:'the victory bell', cost:150, days:5, req:'forutani',
-    d:'A bell for every win, rung so the whole street hears: +1 Farr for each victory.' },
+    d:'A bell for every win, rung so the whole street hears: +1 Farr for each victory at the Games, a Khan or Nowruz.' },
   { id:'hozur',          n:'Hozur',           g:'presence',        cost:200, days:6, req:'zang',
     d:'The house carries itself like a temple: a fourth hook for tilism, so four blessings may hang at once.' },
   { id:'ostad_shamshir', n:'Ostad-e Shamshir', g:'master of the blade', cost:150, days:5, req:'forutani', school:'pahlevan',
@@ -105,7 +105,7 @@ const BUILD = [
   { id:'hammam',  n:'Hammam',   g:'the bathhouse',           eff:t => `+${P().build.hammamHP*t} health a day for every man${t>=2?', and wounds close a day sooner':''}` },
   { id:'abanbar', n:'Ab-anbar', g:'the cistern',             eff:t => `+${P().build.abanbar*t} water a day (twice that in the rains)` },
   { id:'matbakh', n:'Matbakh',  g:'the great kitchen',       eff:t => `${Math.round(P().build.matbakh*100*t)}% less food eaten` },
-  { id:'sardam',  n:'Sardam',   g:"the Morshed's platform",  eff:t => `+${P().build.sardam*t} Farr for every win` },
+  { id:'sardam',  n:'Sardam',   g:"the Morshed's platform",  eff:t => `+${P().build.sardam*t} Farr for every win at the Games, a Khan or Nowruz` },
   { id:'khabgah', n:'Khabgah',  g:'the sleeping hall',       eff:t => `beds for ${baseCap()+P().build.khabgahCap[t]} fighters` },
 ];
 const BUILD_BY = {}; BUILD.forEach(b => BUILD_BY[b.id] = b);
@@ -655,9 +655,10 @@ HOOKS.fightResult.push((F, lines, won) => {
   ups.forEach(u => lines.push(u));
   // glory from teachings, buildings and perks
   let farr = 0; const why = [];
+  const bigBout = kind === 'games' || kind === 'finale' || kind === 'khan';   // the bell and the platform honour the great bouts, not the daily pit
   if(won && kind !== 'exhibition'){
-    if(taught('zang')){ farr += P().teach.zang; why.push('the victory bell'); }
-    const sd = buildTier('sardam'); if(sd){ farr += P().build.sardam * sd; why.push('the Sardam'); }
+    if(bigBout && taught('zang')){ farr += P().teach.zang; why.push('the victory bell'); }
+    const sd = bigBout ? buildTier('sardam') : 0; if(sd){ farr += P().build.sardam * sd; why.push('the Sardam'); }
     const fi = mine.filter(c => c.side === 'L' && !c.yielded && perkOn(c.f, 'farrizadi')).length;
     if(fi){ farr += fi * P().perk.farrizadi; why.push('Farr-e Izadi'); }
   }
