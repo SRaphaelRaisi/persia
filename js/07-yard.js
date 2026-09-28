@@ -19,7 +19,7 @@ function assignPosts(){
   alive.forEach(f=>{ if(f.post<0){ for(let i=0;i<POSTS.length;i++) if(!used.has(i)){ f.post=i; used.add(i); break; } } });
 }
 function skyColor(){
-  const t=S?S.t/B.DAY_MS:0.4;
+  const t=hallT();
   const stops=[[0,'#2B2640'],[0.12,'#C97A4A'],[0.3,'#7FB4D9'],[0.6,'#8CC0E0'],[0.78,'#D98A4E'],[0.9,'#3A3458'],[1,'#221E38']];
   for(let i=0;i<stops.length-1;i++){
     if(t>=stops[i][0]&&t<=stops[i+1][0]){
@@ -195,6 +195,8 @@ function bakeLightSprites(){
 }
 const HALL_AMB=[[0,[62,64,104]],[0.1,[84,78,112]],[0.17,[188,140,124]],[0.26,[220,206,188]],[0.7,[220,204,184]],[0.8,[204,144,116]],[0.88,[104,90,126]],[1,[62,64,104]]];
 const HALL_SEAMUL=[[1,1.02,0.98],[1.04,1,0.9],[1.03,0.94,0.84],[0.9,0.96,1.08]];
+// the hall's time of day: the day clock turns at dawn, so light the hall as if each day began at sunrise
+function hallT(){ return S ? ((S.t/B.DAY_MS)+(B.dawnShift||0.16))%1 : 0.4; }
 function hallDaylight(t){ return t<0.1||t>0.9?0:t<0.22?(t-0.1)/0.12:t>0.78?(0.9-t)/0.12:1; }
 function hallAmbient(t){
   let c=HALL_AMB[0][1];
@@ -205,7 +207,7 @@ function hallAmbient(t){
 const HALL_LAMPS=[62,182,302,422];
 function lightHall(){
   if(!LSPR) bakeLightSprites();
-  const t=S.t/B.DAY_MS, now=performance.now(), dl=hallDaylight(t)*(isRainy()?0.6:1);
+  const t=hallT(), now=performance.now(), dl=hallDaylight(t)*(isRainy()?0.6:1);
   const a=hallAmbient(t), L=LIGHTCTX;
   L.globalCompositeOperation='source-over'; L.globalAlpha=1;
   L.fillStyle=`rgb(${a[0]},${a[1]},${a[2]})`; L.fillRect(0,0,LOGW,LOGH);
@@ -232,7 +234,7 @@ function lightHall(){
 const HALL_MOTES=Array.from({length:30},(_,i)=>({x:rnd(),y:rnd(),s:0.4+rnd()*0.8,p:rnd()*6.28}));
 function drawLudus(){
   if(!HALLBG) HALLBG=bakeHall();
-  const t=S.t/B.DAY_MS, now=performance.now();
+  const t=hallT(), now=performance.now();
   CTX.drawImage(HALLBG,0,0);
   drawSkylight(t,now);
   drawBlessingsWall();
@@ -404,7 +406,7 @@ function ashpazRoute(t){
   return null;
 }
 function drawSpritesLudus(){
-  const now=performance.now(), t=S.t/B.DAY_MS, list=[];
+  const now=performance.now(), t=hallT(), list=[];
   // the Morshed on the sardam, drumming the zarb in time with the music
   if(S.staff.morshed.hired){
     const mb=BUILDINGS.find(b=>b.id==='sardamB'), beat=beatClock(), hit=Math.floor(beat*2)%2;
@@ -450,7 +452,7 @@ function drawSpritesLudus(){
 }
 /* dust motes drifting in the light shaft (drawn after lighting so they glow) */
 function drawMotes(){
-  const t=S.t/B.DAY_MS, dl=hallDaylight(t), now=performance.now(); if(dl<=0.05) return;
+  const t=hallT(), dl=hallDaylight(t), now=performance.now(); if(dl<=0.05) return;
   for(const m of HALL_MOTES){ const y=36+((m.y*150+now*0.004*m.s)%150), hw=8+(y-26)*0.3, x=240+Math.sin(m.p+now*0.0006*m.s)*hw*0.9*(m.x*2-1);
     CTX.globalAlpha=dl*(0.35+0.5*Math.abs(Math.sin(m.p+now*0.002))); px(x,y,1,1,'#FFF4D6'); }
   CTX.globalAlpha=1;

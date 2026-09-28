@@ -968,7 +968,7 @@ HOOKS.drawLudusOverlay.push(()=>{
     if(fresh){ const ph=Math.floor(Date.now()/260)%4; const gx=sp[0]+[-4,3,5,-2][ph], gy=sp[1]+[2,5,0,8][ph];
       g.fillStyle='#FFF3B0'; g.fillRect(gx,gy,1,1); g.fillRect(gx-1,gy+1,3,1); g.fillRect(gx,gy+2,1,1); }
   }
-  const tt=S.t/B.DAY_MS, dim=(tt<0.08||tt>0.92)?0.34:(tt<0.18||tt>0.82?0.16:0);
+  const tt=(typeof hallT==='function'?hallT():S.t/B.DAY_MS), dim=(tt<0.08||tt>0.92)?0.34:(tt<0.18||tt>0.82?0.16:0);
   g.globalCompositeOperation='source-atop';
   if(dim>0){ g.fillStyle='rgba(20,18,40,'+dim+')'; g.fillRect(0,0,480,270); }
   try{ if(typeof SEASONTINT!=='undefined'&&typeof seasonIdx==='function'){ g.fillStyle=SEASONTINT[seasonIdx()]; g.fillRect(0,0,480,270); } }catch(e){}

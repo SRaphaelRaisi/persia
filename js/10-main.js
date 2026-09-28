@@ -356,7 +356,7 @@ function frame(ts){
 }
 /* the day plaque: a sun/moon dial, the day, the season, and the day's progress */
 function drawDayHud(){
-  const t=S.t/B.DAY_MS, night=hallDaylight(t)<0.3, paused=RT.modal||S.speed===0;
+  const t=hallT(), night=hallDaylight(t)<0.3, paused=RT.modal||S.speed===0;
   onHud(()=>{
     px(4,4,76,24,'#1E1410'); px(5,5,74,22,'#2a1c12'); px(5,5,74,1,HPAL.gold[2]); px(5,26,74,1,HPAL.gold[1]);
     px(6,6,20,20,'#141a33'); px(7,7,18,18,night?'#1b2350':'#3d6fa8');

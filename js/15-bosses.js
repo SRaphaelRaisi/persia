@@ -11,6 +11,8 @@
    ============================================================ */
 Object.assign(B, { bosses: {
   diffHp: { story:0.8, pahlevan:1, legend:1.25 },
+  // per-khan tuning measured against real houses (balance autopilot saves at each window): boss & add health, boss damage
+  tune: { lion:{hp:1,dmg:1}, thirst:{hp:1,dmg:1}, azhdaha:{hp:1,dmg:1}, peri:{hp:1,dmg:1}, owlad:{hp:1,dmg:1}, arzhang:{hp:1,dmg:1}, whitediv:{hp:1,dmg:1} },
   minTell: 600,            // no anticipation is ever shorter than this (fight-clock ms)
   introMs: 1700,
   recoverMul: 1.25,        // damage taken by a boss in its recovery (punish) window
@@ -179,6 +181,7 @@ function lightHit(F,src,z,range,o){
 }
 function hurt(F,src,t,raw,o){
   o=o||{}; if(!live(t)) return 0;
+  if(src&&src.side==='R'&&F.bs) raw*=tuneOf(F.bs.key).dmg||1;   // per-khan damage tuning (boss & adds -> heroes)
   const hc={F, a:src, t, dmg:raw, crit:false, armor:o.pierce?0:(t.armor*BZ.armorVsBoss+(t.shield?(t.shieldT||0)*BZ.shieldVsBoss:0)), bossHit:true, kind:o.kind||'hit'};
   runHooks('modifyHit',hc);
   const dmg=Math.max(1,Math.round(hc.dmg-hc.armor));
@@ -934,11 +937,12 @@ if(typeof document!=='undefined') document.addEventListener('keydown',e=>{
 /* =================================================================================================
    HOOKS
    ================================================================================================= */
-function hpMultFor(diff){ return BZ.diffHp[diff]||1; }
+function tuneOf(key){ return (BZ.tune&&BZ.tune[key])||{}; }
+function hpMultFor(diff,key){ return (BZ.diffHp[diff]||1)*(tuneOf(key).hp||1); }
 HOOKS.combatantInit.push((c,f)=>{
   if(!f||!f.boss||f.bossAdd||!DEFS[f.boss]) return;
   const D=DEFS[f.boss], P=PEND||{diff:(S&&S.diff)||'pahlevan',opts:{}};
-  const mult=hpMultFor(P.diff);
+  const mult=hpMultFor(P.diff,f.boss);
   c.boss=f.boss; c.maxhp=c.hp=Math.round(D.hp*mult); c.armor=D.armor; c.shield=false; c.shieldT=0; c.armed=true; c.wTier=0;
   c.speed=D.speed; c.bcharkh=D.charkh; c.lassoT=1e9; c.cool=1e9; c.dmgMul=1; c.firstHit=false;
   c.bst={mode:'intro',t:0,left:0,phase:0,hist:[],count:0,flash:0,hidden:false,spd:D.speed};
@@ -951,7 +955,7 @@ HOOKS.fightStart.push(F=>{
   F.music='boss:'+key; F.noCrowd=true;
   for(const a of F.all) if(a.add){ a.noTag=true; if(a.add==='mirage') a.noRing=true; }
   const mc=maxCharges();
-  F.bs={ key, boss, zones:[], zid:0, adds:F.all.filter(c=>c.add), t0:F.t, introUntil:F.t+BZ.introMs, opts:P.opts||{}, diff:P.diff, hpMult:hpMultFor(P.diff),
+  F.bs={ key, boss, zones:[], zid:0, adds:F.all.filter(c=>c.add), t0:F.t, introUntil:F.t+BZ.introMs, opts:P.opts||{}, diff:P.diff, hpMult:hpMultFor(P.diff,key),
     charges:mc, maxCharges:mc, halaT:0, hazarT:0, banner:null, stash:[], uiT:-1e9, dmgTaken:0, ghost:1, lastT:F.t,
     stats:{tells:0,read:0,dodged:0,braced:0,calls:0} };
   const L=F.all.filter(c=>c.side==='L');
@@ -1575,7 +1579,7 @@ function makeBossFighter(key){ const D=DEFS[key];
 function makeRider(i){ return pseudoFighter('Rider of Mazandaran','kamandgir',{add:'rider',addP:{hp:OW.riderHp,armor:OW.riderArmor},charkh:12,houseCol:'#2E4A34'}); }
 HOOKS.combatantInit.push((c,f)=>{
   if(!f||f.bossAdd!=='rider') return;
-  const P=PEND||{diff:(S&&S.diff)||'pahlevan'}; const mult=hpMultFor(P.diff);
+  const P=PEND||{diff:(S&&S.diff)||'pahlevan'}; const mult=hpMultFor(P.diff,'owlad');
   c.add='rider'; c.maxhp=c.hp=Math.round(OW.riderHp*mult); c.armor=OW.riderArmor; c.shield=false; c.armed=true; c.speed=OW.riderSpeed; c.bcharkh=12; c.lassoT=1e9; c.cool=1e9;
   c.bst={mode:'spawn',t:0,left:900,flash:0,hist:[],count:0,phase:0,next:0};
 });

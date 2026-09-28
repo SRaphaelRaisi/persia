@@ -47,6 +47,13 @@ function wound(f, hpLoss){
   log(`${f.name} is wounded (${f.wound} days to heal).`);
   if(RT.mode==='ludus') firstTip('wound','A man can get hurt in training. Wounds heal over days — hire the Hakim here to speed it, or pay "Treat" in his sheet.', {canvas:[272,100,50,50]});
 }
+// a name nobody in the house (or at the caravanserai) already carries
+function freshName(name, extra){
+  const taken=new Set([...(S&&S.roster||[]), ...(S&&S.candidates||[]).map(c=>c.f), ...(extra||[])].filter(Boolean).map(f=>f.name));
+  if(!taken.has(name)) return name;
+  const free=C.names.filter(n=>!taken.has(n));
+  return free.length ? RP(free) : name;
+}
 function genCandidate(){
   // a house of greater rank draws better men: hero chance 10/20/30/40% and a little more raw strength
   const rank=Econ.houseRank().idx, ec=B.econ||{};
@@ -54,7 +61,7 @@ function genCandidate(){
   const hc=ec.heroChance?ec.heroChance[Math.min(rank,ec.heroChance.length-1)]:0.17;
   const kind=(hero&&RC(hc))||!others.length ? (hero||RP(C.recruitKinds)) : RP(others);
   const f=newFighter({base:kind.base+rank*(ec.rankRecruitBase||0), capB:kind.capB, origin:kind.k, cls:kind.cls});
-  if(kind.k==='gada') f.name='Vikrama';
+  if(kind.k==='gada') f.name='Vikrama'; else f.name=freshName(f.name);
   return { f, kind:kind.k, kindName:kind.n, price:RI(kind.price[0],kind.price[1]), story:RP(kind.story), hidden: kind.k!=='hero' };
 }
 function genOppFighter(tier, name, houseCol){
@@ -96,7 +103,7 @@ function newGame(houseName, diff){
   if(diff==='story'){ S.darics+=80; }
   if(diff==='legend'){ S.darics-=60; }
   const a=newFighter({base:6,cls:'pahlevan'}); a.gear.weapon=1;
-  const b=newFighter({base:5,cls:'pahlevan'});
+  const b=newFighter({base:5,cls:'pahlevan'}); b.name=freshName(b.name,[a]);
   S.roster.push(a,b);
   assignPosts();
   refreshCandidates();
