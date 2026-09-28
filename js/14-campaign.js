@@ -239,7 +239,9 @@ const CHECKS = {
 };
 function reckon(key, party, skins){
   const d=DEF[key]; const checks=CHECKS[key](party, skins||0);
-  const pow=Math.round(party.reduce((s,f)=>s+fpow(f),0));
+  if(!checks.some(c=>/health/.test(c.l))) checks.push({l:'Rested: nine-tenths health or more', ok:allP(party,HP90)});   // every trial: rest first
+  // a hurt man is worth less on the road: the reckoning weighs health, not just strength
+  const pow=Math.round(party.reduce((s,f)=>s+fpow(f)*(0.55+0.45*clamp(f.hp/maxHp(f),0,1)),0));
   const counters=checks.filter(c=>c.ok===true).length;
   const ratio=d.rec? pow/d.rec + counters*CB.reckon.perCounter : 0;
   const verdict = !party.length? {k:'none', t:'No party chosen'} : ratio<CB.reckon.grim? {k:'grim', t:'Grim'} : ratio<CB.reckon.favoured? {k:'even', t:'Even'} : {k:'fav', t:'Favoured'};
