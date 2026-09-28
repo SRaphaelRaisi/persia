@@ -149,7 +149,8 @@ function rollReads(F,z,mv){
     if(cur==='evade'&&kind==='evade'){ b.react.dest=null; continue; }                 // already moving: re-plan around the new zone too
     b.react={kind, z, until:F.t+z.dur+2500, dest:null, delay:kind==='evade'?150+R()*150:0};
     const fy=c.y-50-(F.all.indexOf(c)%2)*7;
-    if(kind==='evade') FX.float(c.x,fy,'reads it!','info');
+    if(kind==='evade'){ const bs=F&&F.bs, rk=bs&&(bs._rk&&F.t-bs._rk.t<250?bs._rk:(bs._rk={t:F.t,n:-1})); const k=rk?++rk.n:0;   // several men reading the same tell: stack the words, don't overprint
+      FX.float(c.x,fy-k*9,'reads it!','info'); }
     else if(kind==='brace') FX.float(c.x,fy,'braces!','info');
   }
 }
