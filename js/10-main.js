@@ -58,7 +58,9 @@ function startFinaleRound(fid, round){
   S.finaleChampion=fid;
   const tier=5.4+round*1.1+(S.diff==='legend'?.8:0)-(S.diff==='story'?.9:0);
   const name=round===1?'Puladvand, champion of the Black Lion':'Tahmtan of Turan, champion of champions';
-  const o=genOppFighter(tier,name,'#3A2B22');
+  // the Nowruz champions wear the tournament's crimson, not a rival house's colours: they follow the plain tier curve,
+  // not the Games' late-house climb (which on top of the finale tiers made the final all but unwinnable)
+  const o=genOppFighter(tier,name,'#7A1E2E');
   closeModal();
   beginFight({kind:'finale', type:'blood', purse:round===1?180:400, bet:0, mine:[f], opps:[o], houseName:round===1?'Nowruz — the first bout':'Nowruz — the final', round});
 }

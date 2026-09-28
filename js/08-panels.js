@@ -165,7 +165,7 @@ function pieceRowsHTML(f){
     const t=f.gear[p];
     const cost = t>=4?null:(S.flags.cheapSteel?Math.ceil(B.gearCost[t]/2):B.gearCost[t]);
     const lock = t>=3&&!S.staff.kaveh.hired;
-    return `<div class="piecerow"><span class="pn">${B.pieceNames[p]}</span>
+    return `<div class="piecerow"><span class="pn" title="${esc((B.pieceHelp&&B.pieceHelp[p])||'')}">${B.pieceNames[p]}</span>
       <span class="pips">${[1,2,3,4].map(i=>`<span class="pip ${t>=i?'t'+i:''}"></span>`).join('')}</span>
       <span class="muted">${B.tierNames[t]}</span>
       ${t>=4?'<span class="tag good">MAX</span>': lock?'<span class="tag" title="Hire Ahangar Kaveh to work the gilded tier">needs Kaveh</span>':
@@ -219,7 +219,7 @@ function openFighterPanel(fid){
     const z=dollZoneAt(e); if(z){ upgradePiece(f,z); drawDoll(f); refreshPieceList(f); } });
   dc.addEventListener('click',e=>{ const z=dollZoneAt(e); if(z){ upgradePiece(f,z); drawDoll(f); refreshPieceList(f); } });
   dc.addEventListener('mousemove',e=>{ const z=dollZoneAt(e); if(z!==RT.dollHover){ RT.dollHover=z; drawDoll(f);
-    dc.title=z?`${B.pieceNames[z]} — tier ${f.gear[z]} (${B.tierNames[f.gear[z]]}). Right-click to upgrade.`:'RIGHT-CLICK a piece of gear to upgrade it'; } });
+    dc.title=z?`${B.pieceNames[z]} — tier ${f.gear[z]} (${B.tierNames[f.gear[z]]}). ${(B.pieceHelp&&B.pieceHelp[z])||''} Right-click to upgrade.`:'RIGHT-CLICK a piece of gear to upgrade it'; } });
   runHooks('fighterPanelWire', f);
 }
 function refreshPieceList(f){

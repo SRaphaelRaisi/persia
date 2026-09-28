@@ -191,15 +191,15 @@ function hurt(F,src,t,raw,o){
   if(!o.quiet){ fSpawnBlood(t.x,t.y,Math.min(14,3+dmg/2),dmg>=20); AU.sfx(dmg>=20?'thud':'hit'); FX.float(t.x+rndi(-4,4),t.y-46,'-'+dmg,'dmg'); }
   F.crowd=clamp(F.crowd+(dmg>=20?4:1.5),0,100);
   if(dmg>=20){ FX.shake(Math.min(0.6,dmg/60)); FX.hitstop(Math.min(90,dmg*2)); }
-  if(t.hp<=0) downHero(F,t);
+  if(t.hp<=0) downHero(F,t,src);
   return dmg;
 }
 function dot(F,t,amt){ if(!live(t)||amt<=0) return; t.hp-=amt; const b=bfx(t); b.dotAcc+=amt;
   if(b.dotAcc>=4){ FX.float(t.x+rndi(-3,3),t.y-44,'-'+Math.round(b.dotAcc),'dmg'); b.dotAcc=0; }
-  if(t.hp<=0) downHero(F,t); }
-function downHero(F,t){
+  if(t.hp<=0) downHero(F,t); }   // poison / thirst: the beast (or the road) takes him
+function downHero(F,t,src){
   t.hp=0; const b=bfx(t); b.held=null; b.kd=0; b.charm=0; b.fear=0; b.react=null; b.kb=null;
-  if(F.cfg.type==='blood'){ t.dead=true; killFx(t); }
+  if(F.cfg.type==='blood'){ t.dead=true; if(typeof recordKill==='function') recordKill(F,src||F.bs.boss,t); killFx(t); }
   else { t.yielded=true; t.kneel=true; FX.float(t.x,t.y-50,'carried out','info'); AU.sfx('scream'); }
 }
 function knock(c,fromX,fromY,px_,ms){ const a=Math.atan2(c.y-fromY,c.x-fromX||0.01); bfx(c).kb={vx:Math.cos(a)*px_/ms, vy:Math.sin(a)*px_*0.55/ms, left:ms}; }
@@ -1002,15 +1002,16 @@ HOOKS.afterHit.push(hc=>{
     if(t.boss){ bs.dmgTaken+=Math.max(0,hc.dmg); if(a&&a.side==='L'){ const th=bs.threat||(bs.threat={}), i=F.all.indexOf(a); th[i]=(th[i]||0)+hc.dmg; } }
     if(t.boss==='owlad'&&!t.yielded&&t.hp<=t.maxhp*OW.yieldAt){ owladYields(F,t); return; }
     if(t.boss==='arzhang'&&hc.crit&&t.hp>0&&t.hp<=t.maxhp*AR.execAt){ t.hp=0; banner(F,'ONE BLOW','the head of Arzhang rolls in the dust'); }
-    if(t.hp<=0) killBossThing(F,t);
+    if(t.hp<=0) killBossThing(F,t,a);
     if(t.boss==='arzhang'&&a&&a.side==='L'&&t.hp>0&&t.hp<=t.maxhp*AR.execAt&&!bs.execHint){ bs.execHint=true; FX.float(t.x,t.y-56,'his neck is open — a true blow ends him','gold'); }
   }
   if(a&&t&&a.side==='L'&&t.side==='L'&&t.hp<=0) t.hp=1;            // a charmed man never lands the killing blow on his brother
 });
-function killBossThing(F,t){
+function killBossThing(F,t,by){
   const bs=F.bs; t.hp=0.0001;
   if(t.add==='mirage'){ vanishAdd(F,t); return; }
-  t.dead=true; if(t.bst&&t.bst.z){ dropZone(F,t.bst.z); t.bst.z=null; }
+  t.dead=true; if(by&&by.side==='L'&&typeof recordKill==='function') recordKill(F,by,t);   // the hero who struck the last blow keeps the kill
+  if(t.bst&&t.bst.z){ dropZone(F,t.bst.z); t.bst.z=null; }
   if(t.boss){ const D=DEFS[t.boss]; t.bst.hidden=false; cancelMove(t,F); t.bst.mode='dead';
     F.slowmo=Math.max(F.slowmo,900); FX.shake(0.9); FX.flash('#FFF6D0',200); FX.hitstop(160); AU.sfx('boom'); AU.sfx('roar'); Crowd.burst(); F.crowd=clamp(F.crowd+15,0,100);
     fSpawnBlood(t.x,t.y,22,true); bs.bossDead=true; bs.zones.length=0;

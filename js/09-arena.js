@@ -208,7 +208,7 @@ function updateFight(dt){
   const F=RT.fight; if(!F) return;
   if(!F.fx) arenaFxInit(F);
   if(F.paused) return;                                  // everything holds, the frame still draws
-  const n=F.resolving?1:fightSpeed();
+  const n=(F.resolving||F.over)?1:fightSpeed();   // the verdict, kill-cam and result keep their own pace
   for(let i=0;i<n;i++){                                 // 2× and 4× run whole extra steps: the same rules, only faster
     fightStep(F,dt);
     if(RT.fight!==F || RT.modal || F.aman || F.resultShown) break;
@@ -261,10 +261,10 @@ function fightStep(F,dt){
     const T=c.target, d=dist(c,T);
     c.dir=T.x>c.x?1:-1;
     // a badly hurt man may kneel and yield (per fight-clock second, so frame rate and arena speed don't change the odds)
-    if(c.hp<c.maxhp*(c.coward?.3:.14) && !c.lionheart && c.state!=='flee' && c.state!=='pickup'
+    if(c.hp<c.maxhp*(c.coward?.3:.14) && !c.lionheart && c.state!=='flee' && c.state!=='pickup' && !F.aman   // one plea at a time
        && rng()<1-Math.pow(1-clamp((B.kneelPerSec||0.2)/duelPace(c,c.target),0,0.99), sim/1000)){
       c.kneel=true; AU.sfx('scream'); Crowd.burst();
-      if(F.cfg.type==='blood'){ queueAman(c); } else { c.yielded=true; fFloat(c.x,c.y-44,'yields!'); }
+      if(F.cfg.type==='blood'){ queueAman(c); break; } else { c.yielded=true; fFloat(c.x,c.y-44,'yields!'); }
       continue;
     }
     // disarmed: recover his own blade, or flee and beg the crowd — a Lion-Heart never flees: he walks
@@ -338,6 +338,8 @@ function fightStep(F,dt){
     }
   }
   knockAndSeparate(F,sim);
+  // a man left kneeling without a plea of his own (two fell in the same instant) yields: he must never hold the fight open
+  for(const c of F.all) if(c.kneel&&!c.yielded&&!c.dead&&c!==F.aman) c.yielded=true;
   const Lup=F.all.some(c=>c.side==='L'&&!c.dead&&!c.yielded);
   const Rup=F.all.some(c=>c.side==='R'&&!c.dead&&!c.yielded);
   if(!Lup||!Rup){ endFight(Lup); }
@@ -603,8 +605,8 @@ function arenaKey(e){
   if(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'')) return false;
   const sp=B.fightSpeeds||[1,2,4];
   if(e.key==='1'||e.key==='2'||e.key==='3'){ setFightSpeed(sp[+e.key-1]); AU.sfx('click'); return true; }
-  if(e.key===' '){ if(e.preventDefault) e.preventDefault(); toggleFightPause(); return true; }
-  if((e.key==='r'||e.key==='R') && canResolve(F)){ resolveFight(); return true; }
+  if(e.key===' '){ if(e.preventDefault) e.preventDefault(); if(!e.repeat) toggleFightPause(); return true; }   // holding Space must not flicker the pause
+  if((e.key==='r'||e.key==='R') && canResolve(F)){ if(!e.repeat) resolveFight(); return true; }
   return false;
 }
 try{ cv.addEventListener('click',e=>{
