@@ -20,32 +20,33 @@ Object.assign(B, { bosses: {
   brace: { minShield:2, base:0.2, perTier:0.1, fan:0.01, dmgMul:0.3 },              // bronze+ shield braces blockable blows
   light: { dodgeBase:0.05, dodgePer:0.02, dodgeMin:0.03, dodgeMax:0.3, blockBase:0.18, blockPerTier:0.05, blockMul:0.4 },
   armorVsBoss: 0.5, shieldVsBoss: 0.3,     // how much of a man's armour counts against a monster's blow
-  lion:    { hp:260, armor:1, speed:0.05, charkh:12, gap:[500,1000], claw:[8,11], clawTell:600, clawRec:350,
-             pounce:20, pounceTell:1200, pounceTellFury:900, pounceKd:800, pounceRec:1500, braceStun:1200,
+  ropedMul: 1.1,                           // damage bonus vs a roped boss or add (the core gives +30% vs roped men)
+  lion:    { hp:260, armor:1, speed:0.05, charkh:12, gap:[550,1050], claw:[7,10], clawTell:600, clawRec:350,
+             pounce:22, pounceTell:1200, pounceTellFury:900, pounceKd:800, pounceRec:1500, braceStun:1200,
              hideEvery:20000, hideMs:3000, hideTell:900, fury:0.4, furyCd:0.7, hesitateDel:8, hesitateMs:1000 },
   thirst:  { hp:800, armor:1, speed:0.036, charkh:10, gap:[400,850], rake:[7,10], rakeTell:600, rakeRec:350,
              lunge:15, lungeTell:1000, lungeRec:900, lungeLen:64,
              thirstAt:20000, skinMs:15000, maxSkins:3, drain:3.0, drainTab:0.025, staMul:0.5,
              mirageAt:[0.66,0.33], copies:2, copyHit:3, copyLife:14000, insightBase:0.33, insightFan:0.03,
              springAfter:20000, springHalf:0.5, springHeal:3, springMs:16000, quenchMs:20000 },
-  azhdaha: { hp:1300, armor:6, pierce:2, speed:0.032, charkh:6, gap:[450,900], readPen:0.05, bite:[17,22], biteTell:700, biteRec:450,
+  azhdaha: { hp:1300, armor:6, pierce:2, speed:0.032, charkh:6, gap:[450,900], readPen:0.05, bite:[14,18], biteTell:700, biteRec:450,
              tail:16, tailTell:900, tailRec:500, vanishEvery:12000, hideMs:3500, eruptTell:1400, erupt:32, eruptRec:1200,
              venomTell:1500, venomHit:10, poisonDps:4, poisonMs:6000, bellyMs:2000, bellyMul:1.6,
              swallowTell:1000, swallowDrain:0.05, swallowFree:70, swallowMax:8000, swallowEvery:15000, rage:0.5,
-             ropeMul:0.6, ropeOut:0.45 },
-  peri:    { hp:700, armor:2, speed:0.03, charkh:12, gap:[450,900], veilMul:0.5, healPct:0.012, songEvery:4, veilMaxMs:45000,
-             lash:[8,12], lashTell:700, lashRec:400, songTell:1500, songRec:800, charmMs:5000, charmMul:0.5, resistDel:0.04,
-             claw:[9,12], clawTell:600, clawRec:300, shriek:14, shriekTell:900, shriekR:55, leap:16, leapTell:800, lassoHold:3000 },
-  owlad:   { hp:800, armor:3, speed:0.032, charkh:15, gap:[400,800], readPen:0.08, cut:[15,19], cutTell:650, cutRec:350,
+             ropeMul:0.5, ropeOut:0.45 },
+  peri:    { hp:760, armor:2, speed:0.03, charkh:12, gap:[450,900], veilMul:0.5, healPct:0.008, songEvery:3, veilMaxMs:30000,
+             lash:[9,12], lashTell:700, lashRec:400, songTell:1500, songRec:800, charmMs:5000, charmMul:0.5, resistDel:0.04,
+             claw:[11,15], clawTell:600, clawRec:300, shriek:18, shriekTell:900, shriekR:55, leap:22, leapTell:800, ropeMulTrue:0.6 },
+  owlad:   { hp:900, armor:2, speed:0.032, charkh:15, gap:[400,800], readPen:0.08, cut:[14,18], cutTell:650, cutRec:350,
              lassoTell:800, lassoRoot:2000, riderHp:260, riderArmor:2, riderSpeed:0.05, charge:26, chargeTell:1200,
              chargeSpeed:0.3, chargeEvery:[5000,7500], windedMs:1800, challengeFirst:3000, challengeEvery:28000,
              challengeMs:18000, challengeMul:0.5, yieldAt:0.2 },
-  arzhang: { hp:1700, armor:3, speed:0.028, charkh:8, gap:[500,950], readPen:0.12, club:[26,34], clubTell:1000, clubRec:700,
-             roarTell:1400, roarR:120, roarEvery:12000, fearDel:12, fearMs:2000, throwTell:1200, throwDmg:32,
+  arzhang: { hp:1900, armor:2, speed:0.028, charkh:8, gap:[450,850], readPen:0.15, club:[26,34], clubTell:1000, clubRec:700,
+             roarTell:1400, roarR:120, roarEvery:12000, fearDel:12, fearMs:2000, throwTell:1200, throwDmg:36,
              throwStun:1000, throwDist:40, noonCycle:30000, noonStart:15000, noonMs:10000, noonSlow:0.7, noonMul:1.25,
              addsAt:[0.75,0.5,0.25], addHp:70, addMax:3, addHeal:0.04, addClaw:[9,12], execAt:0.12, sistanMs:10000 },
-  whitediv:{ hp:1800, armor:4, speed:0.028, charkh:6, gap:[500,1000], readPen:0.1, slam:36, slamTell:1300, slamTellRage:1000,
-             slamRec:1100, slamR:26, sweep:24, sweepTell:900, sweepTellRage:700, sweepRec:600,
+  whitediv:{ hp:1800, armor:2, speed:0.028, charkh:6, gap:[500,1000], readPen:0.1, slam:38, slamTell:1300, slamTellRage:1000,
+             slamRec:1100, slamR:26, sweep:26, sweepTell:900, sweepTellRage:700, sweepRec:600,
              storm:0.66, rage:0.33, stormMul:0.75, boulderEvery:4000, boulderTell:1200, boulderN:[4,6], boulderR:14,
              boulderDmg:26, boulderHelm:4, sleepMs:8000, sleepMul:1.5, rageSpeed:1.3, rageGap:0.7,
              grabTell:900, grabDrain:0.06, grabFree:80, grabMax:6000, grabEvery:12000 },
@@ -81,10 +82,15 @@ function stepTo(c,x,y,spd,sim){ const dx=x-c.x, dy=y-c.y, d=Math.hypot(dx,dy); i
   const s=Math.min(d,spd*sim); c.x+=dx/d*s; c.y+=dy/d*s; arenaClamp(c); if(Math.abs(dx)>1) c.dir=dx>0?1:-1; return d-s<0.6; }
 function gdir(ax,ay,bx,by){ return Math.atan2((by-ay)/0.55,(bx-ax)); }        // heading on the ground plane
 function nearestTo(p,list){ let b=null,bd=1e9; for(const o of list){ const d=dist(p,o); if(d<bd){ bd=d; b=o; } } return b; }
+// threat: bosses remember who hurts them (decays), and their quick blows go to the angriest grudge within reach
+function threatTarget(c,F,reach){ const hs=freeHeroes(F); if(!hs.length) return null; const th=F.bs.threat||{}; let best=null, bs=-1;
+  for(const h of hs){ const d=dist(h,c); if(d>(reach||60)) continue; const sc=(th[F.all.indexOf(h)]||0)+ (60-d)*0.4; if(sc>bs){ bs=sc; best=h; } }
+  return best||nearestTo(c,hs); }
 function lowestHp(F){ return freeHeroes(F).sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp)[0]||null; }
 function strongest(F){ let b=null,bp=-1; for(const c of freeHeroes(F)){ let p=0; try{ p=fpow(c.f); }catch(e){} if(p>bp){ bp=p; b=c; } } return b; }
 function hasBless(k){ return !!(S&&S.blessings&&S.blessings.includes(k)); }
-function banner(F,text,sub){ F.bs.banner={text,sub:sub||'',t:F.t}; }
+function banner(F,text,sub){ F.bs.banner={text,sub:sub||'',t:F.t}; ev(F,'banner:'+text); }
+function ev(F,k){ const e=F.bs.events||(F.bs.events={}); e[k]=(e[k]||0)+1; }
 function faceTo(c,T){ if(T) c.dir=T.x>=c.x?1:-1; }
 function regen(c,sim){ c.sta=clamp(c.sta+sim*0.006*(hasBless('rakhsh')?2:1),0,100); }
 
@@ -150,7 +156,7 @@ function strikeZone(F,src,z,mv,fn){
     const re=b.react&&F.bs.zones.includes(b.react.z)?b.react.kind:null;          // an evade/brace covers every zone he is inside
     if(re==='evade'){ FX.float(c.x,c.y-46,'dodged!','info'); F.bs.stats.dodged++; continue; }
     if(re==='brace'&&mv&&mv.blockable){ AU.sfx('clang'); fSpawnSpark(c.x,c.y); F.bs.stats.braced++; fn(c,BZ.brace.dmgMul,'brace'); out.push({c,how:'brace'}); continue; }
-    { const k='hit_'+(re||'none')+(b.kd>0?'_down':''); F.bs.stats[k]=(F.bs.stats[k]||0)+1; } fn(c,1,'hit'); out.push({c,how:'hit'});
+    fn(c,1,'hit'); out.push({c,how:'hit'});
   }
   dropZone(F,z);
   return out;
@@ -206,11 +212,12 @@ function chooseMove(c,F){
   if(!avail.length) avail=D.moves.filter(m=>wOf(m,c,F)>0);
   let mv=avail.find(m=>m.force&&m.force(c,F));
   if(!mv) mv=avail.find(m=>m.every&&st.count%m.every===m.every-1);
-  if(!mv&&avail.length){ let tot=0; for(const m of avail) tot+=wOf(m,c,F); let r=R()*tot;
-    for(const m of avail){ r-=wOf(m,c,F); if(r<=0){ mv=m; break; } } if(!mv) mv=avail[avail.length-1]; }
+  if(!mv){ const pool=avail.filter(m=>!m.periodic); const list=pool.length?pool:avail;         // periodic moves come only on their beat
+    let tot=0; for(const m of list) tot+=wOf(m,c,F); let r=R()*tot;
+    for(const m of list){ r-=wOf(m,c,F); if(r<=0){ mv=m; break; } } if(!mv) mv=list[list.length-1]; }
   if(!mv){ setMode(c,'gap',400); return; }
   st.count++; st.hist.unshift(mv.id); st.hist.length=2;
-  st.mv=mv; st.T=mv.target?mv.target(c,F):nearestTo(c,freeHeroes(F));
+  st.mv=mv; st.T=mv.target?mv.target(c,F):threatTarget(c,F,70);
   if(!st.T&&!mv.noTarget){ st.mv=null; setMode(c,'gap',400); return; }
   st.intent=mv;
   if(mv.begin){ mv.begin(c,F,st.T); return; }
@@ -220,7 +227,7 @@ function startWindup(c,F,tellMs){
   const st=c.bst, mv=st.mv, T=st.T;
   faceTo(c,T);
   const ms=Math.max(BZ.minTell, tellMs||(typeof mv.tell==='function'?mv.tell(c,F):mv.tell)||BZ.minTell);
-  setMode(c,'windup',ms); st.intent=mv;
+  setMode(c,'windup',ms); st.intent=mv; ev(F,'mv:'+mv.id);
   st.z=mv.zone?mv.zone(c,F,T):null;
   if(st.z){ st.z.owner=c; st.z.dur=ms; st.z.t0=F.t; if(mv.light){ st.z.readable=false; st.z.light=true; } }
   if(mv.sfx) AU.sfx(mv.sfx);
@@ -279,7 +286,7 @@ function bossTick(c,F,sim){
   }
   if(D.post) D.post(c,F,sim);
 }
-function punishable(c){ const m=c&&c.bst&&c.bst.mode; return m==='recover'||m==='stun'; }
+function punishable(c){ const m=c&&c.bst&&c.bst.mode; return m==='recover'||m==='stun'||m==='winded'||m==='stagger'; }
 
 /* =================================================================================================
    BOSS DEFINITIONS
@@ -292,7 +299,7 @@ function aheadOf(c,T,d){ const a=gdir(c.x,c.y,T.x,T.y); return {x:clamp(c.x+Math
 /* ---------------- KHAN I — the Man-Eater of the Reeds ---------------- */
 const LION=BZ.lion;
 const lionPounce={ id:'pounce', name:'Pounce', icon:'pounce', danger:2, every:3, blockable:true, range:120, minRange:34,
-  w:()=>1, target:(c,F)=>lowestHp(F),
+  w:()=>1, periodic:true, target:(c,F)=>lowestHp(F),
   tell:(c)=>c.bst.phase?LION.pounceTellFury:LION.pounceTell, sfx:'growl',
   zone:(c,F,T)=>circleAt(F,T.x,T.y,16,COL.heavy,{arrow:c}),
   onTell:(c)=>{ c.bst.pose='crouch'; },
@@ -307,8 +314,8 @@ const lionPounce={ id:'pounce', name:'Pounce', icon:'pounce', danger:2, every:3,
 DEFS.lion={
   key:'lion', khan:'I', name:'Shir-e Neyzar', title:'The Man-Eater of the Reeds', hudName:'SHIR-E NEYZAR · THE MAN-EATER OF THE REEDS',
   houseName:'Khan I — the Man-Eater of the Reeds', arena:'reeds', party:[1,1], hp:LION.hp, armor:LION.armor, speed:LION.speed,
-  charkh:LION.charkh, gap:LION.gap, height:28, width:56, ropeCancels:true, ropeMul:1,
-  deathLine:'THE MAN-EATER FALLS', legend:'A lion came out of the reeds while Rostam slept, and Rakhsh met it with hoof and tooth.',
+  charkh:LION.charkh, gap:LION.gap, height:28, width:56, ropeMul:0.8,
+  deathLine:'THE MAN-EATER FALLS', winLine:'The reeds are quiet again. The Man-Eater will take no more travellers on this road.', legend:'A lion came out of the reeds while Rostam slept, and Rakhsh met it with hoof and tooth.',
   tells:['Raises a paw — a quick claw (light, stay close and trade).','Crouches low and lashes its tail — a POUNCE on your weakest man (a red ring marks where it lands).','Every so often it slinks into the reeds, then springs out of them.'],
   counters:['Charkh 10+ reads most pounces.','A bronze or better shield braces a pounce and stuns the lion.','Hit it while it recovers from a leap (+25%).'],
   phases:[{at:1},{at:LION.fury,name:'WOUNDED FURY',sub:'faster pounces · shorter rests'}],
@@ -326,7 +333,7 @@ DEFS.lion={
   ],
   modes:{
     slink:(c,F,sim)=>{ const st=c.bst; st.walking=true; const done=stepTo(c,st.hideSpot.x,st.hideSpot.y,st.spd*1.35,sim);
-      if(done||st.t>2600){ st.hidden=true; setMode(c,'lurk',LION.hideMs); FX.burst(c.x,c.y-4,'dust'); } },
+      if(done||st.t>2600){ st.hidden=true; setMode(c,'lurk',LION.hideMs); FX.burst(c.x,c.y-4,'dust'); ev(F,'lion:hides'); } },
     lurk:(c,F,sim)=>{ const st=c.bst, T=lowestHp(F);
       if(T) stepTo(c,clamp(T.x,90,390),151,st.spd*0.8,sim); c.y=151;
       if(st.t>=st.left){ st.hidden=false; F.bs.hideAt=F.t+LION.hideEvery;
@@ -350,8 +357,8 @@ DEFS.lion={
 
 /* ---------------- KHAN II — the Red Sands and the Ghul ---------------- */
 const TH=BZ.thirst;
-const ghulLunge={ id:'lunge', name:'Lunge', icon:'lunge', danger:1, every:3, blockable:true, range:84, minRange:24,
-  w:()=>1.5, tell:()=>TH.lungeTell, sfx:'hiss',
+const ghulLunge={ id:'lunge', name:'Lunge', icon:'lunge', danger:1, blockable:true, range:84, minRange:24,
+  w:()=>1.2, tell:()=>TH.lungeTell, sfx:'hiss',
   zone:(c,F,T)=>{ const a=Math.atan2(T.y-c.y,T.x-c.x), L=Math.max(TH.lungeLen,dist(c,T)+22);
     return mkZone(F,{shape:'line',x1:c.x,y1:c.y,x2:clamp(c.x+Math.cos(a)*L,64,416),y2:clamp(c.y+Math.sin(a)*L,150,245),w:16,col:COL.heavy}); },
   onTell:(c)=>{ c.bst.pose='coil'; },
@@ -362,8 +369,8 @@ const ghulLunge={ id:'lunge', name:'Lunge', icon:'lunge', danger:1, every:3, blo
 DEFS.thirst={
   key:'thirst', khan:'II', name:'The Ghul of the Red Sands', title:'The Red Sands', hudName:'THE RED SANDS · THE GHUL',
   houseName:'Khan II — the Red Sands', arena:'dunes', party:[1,2], hp:TH.hp, armor:TH.armor, speed:TH.speed,
-  charkh:TH.charkh, gap:TH.gap, height:34, width:22, ropeCancels:true, ropeMul:1,
-  deathLine:'THE GHUL CRUMBLES TO SAND', legend:'No beast guards the second trial — only the sun. A white ram found the water when the prayer ran out.',
+  charkh:TH.charkh, gap:TH.gap, height:34, width:22, ropeMul:0.8,
+  deathLine:'THE GHUL CRUMBLES TO SAND', winLine:'The last mirage thins to heat and is gone. The water skins go round in silence.', legend:'No beast guards the second trial — only the sun. A white ram found the water when the prayer ran out.',
   tells:['After 20 s the THIRST sets in: every man bleeds strength (Tab slows it) and gets his wind back at half speed.','Coils low and hisses — a LUNGE along a red line.','At two-thirds and one-third it shimmers and splits in three; only the real Ghul casts a shadow.'],
   counters:['Pack water skins (5 water each, up to 3): +15 s before the thirst each.','Hit the one with a shadow; Mithra\'s Eye shows it true.','When the white ram comes, follow it to the spring.'],
   phases:[{at:1},{at:TH.mirageAt[0],name:'MIRAGES',sub:'only the true Ghul casts a shadow',sfx:'hiss',ms:1100},{at:TH.mirageAt[1],name:'MIRAGES AGAIN',sub:'watch the shadows',sfx:'hiss',ms:1100}],
@@ -393,10 +400,10 @@ function startRam(F){ const bs=F.bs, g=bs.boss, fromL=!(live(g)&&g.x<240);
   bs.ram={x:sx,y:ty,tx,ty,st:'in',t:0,dir:fromL?1:-1};
   banner(F,'A WHITE RAM','it has smelled water'); AU.sfx('good'); }
 function tickRam(F,sim){ const r=F.bs.ram; r.t+=sim;
-  if(r.st==='in'){ const dx=r.tx-r.x; if(Math.abs(dx)<1){ r.st='drink'; r.t=0; F.bs.spring={shape:'circle',x:r.tx,y:r.ty+2,r:22,until:F.t+TH.springMs}; FX.burst(r.tx,r.ty,'petal'); AU.sfx('good'); FX.float(r.tx,r.ty-30,'a spring!','heal'); } else r.x+=Math.sign(dx)*Math.min(Math.abs(dx),0.06*sim); }
+  if(r.st==='in'){ const dx=r.tx-r.x; if(Math.abs(dx)<1){ r.st='drink'; r.t=0; F.bs.spring={shape:'circle',x:r.tx,y:r.ty+2,r:22,until:F.t+TH.springMs}; ev(F,'spring'); FX.burst(r.tx,r.ty,'petal'); AU.sfx('good'); FX.float(r.tx,r.ty-30,'a spring!','heal'); } else r.x+=Math.sign(dx)*Math.min(Math.abs(dx),0.06*sim); }
   else if(r.st==='drink'){ if(r.t>1400){ r.st='out'; r.dir=-r.dir; } }
   else if(r.st==='out'){ r.x+=r.dir*0.07*sim; if(r.x<30||r.x>450) r.st='gone'; } }
-function spawnMirages(c,F){
+function spawnMirages(c,F){ ev(F,'mirages');
   for(const a of F.all) if(a.add==='mirage'&&live(a)) vanishAdd(F,a,true);
   const spots=[]; const base=[{x:c.x,y:c.y}];
   for(let i=0;i<TH.copies;i++){ const a=(i+1)*TAU/(TH.copies+1)+R()*0.6; base.push({x:clamp(c.x+Math.cos(a)*48,80,400), y:clamp(c.y+Math.sin(a)*30,158,238)}); }
@@ -427,7 +434,7 @@ function ropeOut(c,F,z){
     if(dist(k,z)>74||(k.lassoT||0)>2500) continue;
     if(R()<AZ.ropeOut+k.f.stats.fan*0.02){
       const st=c.bst; st.hidden=false; dropZone(F,z); st.z=null; st.pose='erupt'; resetTrail(c,true);
-      c.entangled=1500; k.lassoT=5200+R()*2000;
+      c.entangled=1500; k.lassoT=5200+R()*2000; ev(F,'ropedOut');
       F.ropes.push({x1:k.x,y1:k.y-24,x2:c.x,y2:c.y-16,t:900});
       FX.float(c.x,c.y-40,'ROPED OUT OF THE DARK!','gold'); AU.sfx('whoosh'); Crowd.burst(); F.crowd=clamp(F.crowd+8,0,100);
       st.mv=null; st.intent=null; setMode(c,'recover',1500); return true;
@@ -438,8 +445,8 @@ function ropeOut(c,F,z){
 DEFS.azhdaha={
   key:'azhdaha', khan:'III', name:'Azhdaha', title:'The Azhdaha of the Pass', hudName:'AZHDAHA OF THE PASS',
   houseName:'Khan III — the Azhdaha of the Pass', arena:'pass', party:[2,2], hp:AZ.hp, armor:AZ.armor, speed:AZ.speed,
-  charkh:AZ.charkh, gap:AZ.gap, height:30, width:70, ropeCancels:true, ropeMul:AZ.ropeMul,
-  deathLine:'THE AZHDAHA IS SLAIN', legend:'It came in the dark and was gone when the torch was raised — twice. The third time, Rostam saw it.',
+  charkh:AZ.charkh, gap:AZ.gap, height:30, width:70, ropeMul:AZ.ropeMul,
+  deathLine:'THE AZHDAHA IS SLAIN', winLine:'First light shows what the dark hid: coils like a fallen wall, and scales as broad as shields.', legend:'It came in the dark and was gone when the torch was raised — twice. The third time, Rostam saw it.',
   tells:['Scales turn soft steel — armour 6, less against iron (4) and gilded (2) blades.','Rears back for a breath and its throat glows green — VENOM in a cone, then its belly lies open.','Sinks into the ground: a ring of dust and cracks marks where it will burst out.'],
   counters:['Iron or better weapons pierce the scales.','The Flame of Atar lights the pass (tells are easier to read).','A Kamandgir near the dust ring can rope it out of the ground.'],
   phases:[{at:1},{at:AZ.rage,name:'THE HUNGER',sub:'it will try to swallow a man whole'}],
@@ -453,7 +460,7 @@ DEFS.azhdaha={
       zone:(c,F)=>{ const tp=tailPoint(c); return circleAt(F,tp.x,tp.y,32,COL.heavy); }, onTell:(c)=>{ c.bst.pose='coilTail'; },
       strike:(c,F,T,z)=>{ AU.sfx('whoosh'); c.bst.tailLash=260; strikeZone(F,c,z,{blockable:true},(h,mul,how)=>{ hurt(F,c,h,AZ.tail*mul); if(how!=='brace'&&live(h)) knock(h,z.x,z.y,30,260); }); },
       rec:()=>AZ.tailRec },
-    { id:'venom', name:'Venom breath', icon:'breath', danger:2, every:3, range:74, tell:()=>AZ.venomTell, sfx:'hiss', w:()=>1,
+    { id:'venom', name:'Venom breath', icon:'breath', danger:2, every:3, periodic:true, range:74, tell:()=>AZ.venomTell, sfx:'hiss', w:()=>1,
       zone:(c,F,T)=>mkZone(F,{shape:'cone',x:c.x,y:c.y,dir:gdir(c.x,c.y,T.x,T.y),ang:0.52,r:90,col:COL.venom}),
       onTell:(c)=>{ c.bst.pose='rear'; },
       act:()=>450, onAct:(c,F,T,z)=>{ c.bst.pose='breath'; c.bst.breath={z,t0:F.t}; AU.sfx('hiss'); },
@@ -467,7 +474,7 @@ DEFS.azhdaha={
       tell:()=>AZ.swallowTell, sfx:'growl',
       zone:(c,F,T)=>circleAt(F,T.x,T.y,14,COL.heavy), onTell:(c)=>{ c.bst.pose='gape'; },
       strike:(c,F,T,z)=>{ F.bs.lastSwallow=F.t; c.bst.pose='bite'; let got=false;
-        strikeZone(F,c,z,null,(h)=>{ if(got||!live(h)) return; got=true; hold(F,h,c,'swallow',AZ.swallowDrain,AZ.swallowFree,AZ.swallowMax); FX.float(h.x,h.y-50,'SWALLOWED!','dmg'); AU.sfx('boom'); FX.shake(0.4); }); },
+        strikeZone(F,c,z,null,(h)=>{ if(got||!live(h)) return; got=true; ev(F,'swallowed'); hold(F,h,c,'swallow',AZ.swallowDrain,AZ.swallowFree,AZ.swallowMax); FX.float(h.x,h.y-50,'SWALLOWED!','dmg'); AU.sfx('boom'); FX.shake(0.4); }); },
       rec:()=>700 },
   ],
   modes:{
@@ -495,7 +502,7 @@ function breakVeil(F,p,why){ const st=p.bst; if(!st.veiled) return; st.veiled=fa
   const sub=why==='name'?'the Name of Yazdan burns the glamour away':why==='lasso'?'the kamand binds her and the glamour tears':why==='time'?'her tanbur strings fray, and the glamour with them':'wounded, she can hold the glamour no longer';
   if(st.phase<1) enterPhase(p,F,1); banner(F,'THE VEIL TEARS',sub);
   FX.flash('#F6E6FF',220); AU.sfx('hiss'); AU.sfx('boom'); Crowd.burst(); F.crowd=clamp(F.crowd+10,0,100); }
-const periSong={ id:'song', name:'Song of Desire', icon:'song', danger:2, every:PE.songEvery, noTarget:false,
+const periSong={ id:'song', name:'Song of Desire', icon:'song', danger:2, every:PE.songEvery, periodic:true, noTarget:false,
   w:(c)=>c.bst.veiled?1:0,
   target:(c,F)=>{ const h=freeHeroes(F); return h.sort((a,b)=>a.f.stats.del-b.f.stats.del+(R()-0.5)*0.1)[0]||null; },
   tell:()=>PE.songTell,
@@ -507,14 +514,14 @@ const periSong={ id:'song', name:'Song of Desire', icon:'song', danger:2, every:
     if(F.bs.songWard){ FX.float(T.x,T.y-52,'the drum drowns her song!','gold'); F.bs.songWard=false; return; }
     if(R()<T.f.stats.del*PE.resistDel){ FX.float(T.x,T.y-50,'resists!','info'); return; }
     if(heroes(F).length<2&&R()<0.5){ FX.float(T.x,T.y-50,'shakes it off','info'); return; }
-    bfx(T).charm=PE.charmMs; bfx(T).react=null; FX.float(T.x,T.y-52,'CHARMED!','crit'); AU.sfx('hiss'); },
+    bfx(T).charm=PE.charmMs; bfx(T).react=null; ev(F,'charmed'); FX.float(T.x,T.y-52,'CHARMED!','crit'); AU.sfx('hiss'); },
   rec:()=>PE.songRec };
 function playSong(){ try{ if(AU.ctx&&typeof AU.santur==='function'&&!AU.vols.mute){ const t=AU.ctx.currentTime+0.02; [0,3,5,8,7,10].forEach((d,i)=>AU.santur(t+i*0.2, 330*Math.pow(2,(d*100+(i%2?38:-38))/1200), 0.22, AU.sg)); } }catch(e){} AU.sfx('parchment'); }
 DEFS.peri={
   key:'peri', khan:'IV', name:'The Peri-Witch', title:'The Peri-Witch\'s Feast', hudName:'ZAN-E JADU · THE PERI-WITCH\'S FEAST',
   houseName:'Khan IV — the Peri-Witch\'s Feast', arena:'garden', party:[2,2], hp:PE.hp, armor:PE.armor, speed:PE.speed,
-  charkh:PE.charkh, gap:PE.gap, height:40, width:24, ropeCancels:true, ropeMul:1,
-  deathLine:'THE WITCH IS UNMADE', legend:'A feast in the wilderness, a tanbur, and a lovely singer — until the Name of Yazdan was spoken over the cup.',
+  charkh:PE.charkh, gap:PE.gap, height:40, width:24, ropeMul:1,
+  deathLine:'THE WITCH IS UNMADE', winLine:'The feast crumbles to dust and old bones. Only the tanbur was ever real.', legend:'A feast in the wilderness, a tanbur, and a lovely singer — until the Name of Yazdan was spoken over the cup.',
   tells:['VEILED: she takes half damage and heals while her tanbur plays.','Raises the tanbur and notes drift toward one man — the SONG OF DESIRE (Del resists; a charmed man fights his friend).','Unveiled she is a hag of claws: quick flurries, a shriek ring and a leap.'],
   counters:['A Kamandgir\'s lasso tears the veil.','The Morshed\'s call "Be Nam-e Yazdan" breaks the glamour.','High Del resists the song; "Hazar!" during the song drowns it.'],
   phases:[{at:1},{at:0.5,name:'HER TRUE FACE',sub:'no more songs — only claws',sfx:'hiss'}],
@@ -546,7 +553,7 @@ DEFS.peri={
   start:(F,c)=>{ c.bst.veiled=true; c.x=350; c.y=190; },
   onPhase:(c,F,p)=>{ if(p>=1) breakVeil(F,c,'wound'); },
   tick:(F,sim)=>{ const p=F.bs.boss; if(!live(p)) return; const st=p.bst;
-    if(p.entangled>0&&!st.wasEnt){ if(st.veiled) breakVeil(F,p,'lasso'); else p.entangled=Math.max(p.entangled,PE.lassoHold); }
+    if(p.entangled>0&&!st.wasEnt){ if(st.veiled) breakVeil(F,p,'lasso'); else p.entangled*=PE.ropeMulTrue; }      // unveiled she slips a kamand quickly
     st.wasEnt=p.entangled>0;
     if(st.veiled&&F.t-F.bs.t0>=PE.veilMaxMs){ breakVeil(F,p,'time'); return; }
     if(st.veiled&&st.mode!=='recover'&&st.mode!=='stun'&&p.entangled<=0&&p.hp<p.maxhp){
@@ -563,7 +570,7 @@ function challengeTarget(c,F){ const ch=F.bs.challenge; return ch&&live(ch.champ
 DEFS.owlad={
   key:'owlad', khan:'V', name:'Owlad', title:'Owlad, Marchlord of Mazandaran', hudName:'OWLAD · MARCHLORD OF MAZANDARAN',
   houseName:'Khan V — Owlad of Mazandaran', arena:'dust', party:[2,2], hp:OW.hp, armor:OW.armor, speed:OW.speed,
-  charkh:OW.charkh, gap:OW.gap, height:36, width:18, ropeCancels:false, ropeMul:0.3,
+  charkh:OW.charkh, gap:OW.gap, height:36, width:18, ropeMul:0.3,
   deathLine:'OWLAD FALLS', legend:'The marchlord of Mazandaran met Rostam with his riders, was beaten, and was spared to show the road to the divs.',
   tells:['Two riders wheel at the edges; a DUST LINE across the sand means a charge is coming.','Swings his kamand overhead — a LASSO that roots a man for two seconds.','CHALLENGE: he calls out your strongest man — the others deal half damage to him until the duel resolves.'],
   counters:['Shields brace a rider\'s charge; step off the dust line.','Cut down the riders first.','He yields at a fifth of his strength — then his fate is yours.'],
@@ -611,8 +618,8 @@ const AR=BZ.arzhang;
 DEFS.arzhang={
   key:'arzhang', khan:'VI', name:'Arzhang Div', title:'Arzhang Div at the Fortress Gate', hudName:'ARZHANG DIV · AT THE FORTRESS GATE',
   houseName:'Khan VI — Arzhang Div at the Gate', arena:'gate', party:[3,3], hp:AR.hp, armor:AR.armor, speed:AR.speed,
-  charkh:AR.charkh, gap:AR.gap, height:46, width:30, ropeCancels:false, ropeMul:0.5,
-  deathLine:'ARZHANG DIV FALLS', legend:'Rostam came to the div-commander\'s gate at noon, when the divs are dull, and took his head with one blow.',
+  charkh:AR.charkh, gap:AR.gap, height:46, width:30, ropeMul:0.5,
+  deathLine:'ARZHANG DIV FALLS', winLine:'The fortress gate hangs open and the div-lings scatter into the hills, masterless.', legend:'Rostam came to the div-commander\'s gate at noon, when the divs are dull, and took his head with one blow.',
   tells:['NOON on the sun-dial: 10 s of every 30 he is slowed and takes +25%.','Beats his chest — a FEAR ROAR (men with Del under 12 flee for 2 s; the Lion-Heart never does).','Raises his studded club — a SMASH on a red circle; reaches for a man — a THROW.'],
   counters:['Save your Hala! for noon.','Kill the div-lings (he heals for every one alive when more come).','At 12% or less, a critical blow takes his head.'],
   phases:[{at:1},{at:AR.addsAt[0],name:'DIV-LINGS!',sub:'the gate opens',sfx:'roar'},{at:AR.addsAt[1],name:'MORE DIV-LINGS',sub:'kill them fast',sfx:'roar'},{at:AR.addsAt[2],name:'THE LAST OF HIS BROOD',sub:'one clean blow will end him',sfx:'roar'}],
@@ -630,7 +637,7 @@ DEFS.arzhang={
       tickAct:(c,F,T,z,sim,p)=>{ if(z) z.rNow=AR.roarR*p; },
       strike:(c,F,T,z)=>{ for(const h of freeHeroes(F)){ if(!inZone({shape:'circle',x:z.x,y:z.y,r:AR.roarR},h.x,h.y,0)) continue; const b=bfx(h);
           if(h.f.stats.del>=AR.fearDel||h.f.traits.includes('lionheart')||b.steel>F.t){ FX.float(h.x,h.y-50,'stands firm!','info'); continue; }
-          b.fear=AR.fearMs; b.react=null; FX.float(h.x,h.y-50,'FLEES!','dmg'); AU.sfx('scream'); } },
+          b.fear=AR.fearMs; b.react=null; ev(F,'feared'); FX.float(h.x,h.y-50,'FLEES!','dmg'); AU.sfx('scream'); } },
       rec:()=>600 },
     { id:'throw', name:'Grab & throw', icon:'grab', danger:1, range:24, w:()=>1.2, tell:()=>AR.throwTell, sfx:'growl',
       zone:(c,F,T)=>circleAt(F,T.x,T.y,14,COL.heavy), onTell:(c)=>{ c.bst.pose='reach'; },
@@ -656,8 +663,8 @@ function stormOn(F){ return F.bs.key==='whitediv'&&F.bs.boss&&F.bs.boss.bst.phas
 DEFS.whitediv={
   key:'whitediv', khan:'VII', name:'Div-e Sefid', title:'The White Div in his Cave', hudName:'DIV-E SEFID · THE WHITE DIV',
   houseName:'Khan VII — the White Div\'s Cave', arena:'cave', party:[3,3], hp:WD.hp, armor:WD.armor, speed:WD.speed,
-  charkh:WD.charkh, gap:WD.gap, height:62, width:34, ropeCancels:false, ropeMul:0.35,
-  deathLine:'THE WHITE DIV IS SLAIN', legend:'The king of the divs blinded an army with storm and stone. Rostam found him in his cave by day, and his blood gave the Shah back his eyes.',
+  charkh:WD.charkh, gap:WD.gap, height:62, width:34, ropeMul:0.35,
+  deathLine:'THE WHITE DIV IS SLAIN', winLine:'A few drops of the White Div\'s blood in blinded eyes, and the Shah sees the sun again.', legend:'The king of the divs blinded an army with storm and stone. Rostam found him in his cave by day, and his blood gave the Shah back his eyes.',
   tells:['Lifts his tree-trunk club high — a SLAM on a red circle; draws it back — a SWEEP across the half-circle in front.','THE STORM (two-thirds to one-third): the cave goes dark, and shadows on the ground mean falling BOULDERS.','Below one-third he rages: faster, shorter tells, and he will seize a man in his fist.'],
   counters:['Owlad as your guide: the Div sleeps at the start (×1.5 damage while he dreams).','The Flame of Atar or Mithra\'s Eye keeps your aim true in the storm; helms blunt the boulders.','Hit him after a slam — his recovery is long.'],
   phases:[{at:1},{at:WD.storm,name:'THE STORM',sub:'hail and falling stone — watch the shadows',sfx:'boom'},{at:WD.rage,name:'THE WHITE DIV RAGES',sub:'faster · shorter tells · he grabs',sfx:'roar'}],
@@ -676,7 +683,7 @@ DEFS.whitediv={
     { id:'grab', name:'Seize', icon:'grab', danger:2, range:28, w:(c,F)=>c.bst.phase>=2&&freeHeroes(F).length>=2&&F.t-(F.bs.lastGrab||-1e9)>=WD.grabEvery?1:0,
       tell:()=>WD.grabTell, sfx:'growl', zone:(c,F,T)=>circleAt(F,T.x,T.y,14,COL.heavy), onTell:(c)=>{ c.bst.pose='reach'; },
       strike:(c,F,T,z)=>{ F.bs.lastGrab=F.t; c.bst.pose='hold'; let got=false;
-        strikeZone(F,c,z,null,(h)=>{ if(got||!live(h)) return; got=true; hold(F,h,c,'grab',WD.grabDrain,WD.grabFree,WD.grabMax); FX.float(h.x,h.y-54,'SEIZED!','dmg'); AU.sfx('roar'); }); },
+        strikeZone(F,c,z,null,(h)=>{ if(got||!live(h)) return; got=true; ev(F,'seized'); hold(F,h,c,'grab',WD.grabDrain,WD.grabFree,WD.grabMax); FX.float(h.x,h.y-54,'SEIZED!','dmg'); AU.sfx('roar'); }); },
       rec:()=>700 },
   ],
   modes:{ sleep:(c,F)=>{ const st=c.bst; st.pose='sleep'; if(st.t>=st.left){ banner(F,'THE WHITE DIV WAKES','and he is not pleased'); AU.sfx('roar'); FX.shake(0.5); endMove(c,F,500); } } },
@@ -694,7 +701,7 @@ DEFS.whitediv={
     if(held){ const hx=c.x+c.dir*20, hy=c.y-40; drawBig(hx,hy+14,{skin:held.f.skin,tunic:held.f.tunic,hair:held.f.hair,beard:held.f.beard,cls:held.cls,gear:held.f.gear,pose:'flee',frame:Math.floor(F.t/120),dir:-c.dir,noWeapon:true,hideShield:!held.shield});
       px(hx-4,hy-2,9,6,'#E6E8EC'); px(hx-4,hy+2,9,1,'#AAB2BE'); } },
 };
-function dropBoulders(F){ const hs=freeHeroes(F); const n=RI(WD.boulderN[0],WD.boulderN[1]); const pts=[];
+function dropBoulders(F){ ev(F,'boulders'); const hs=freeHeroes(F); const n=RI(WD.boulderN[0],WD.boulderN[1]); const pts=[];
   for(const h of hs.slice(0,3)) pts.push({x:h.x+RR(-6,6),y:h.y+RR(-4,4)});
   while(pts.length<n) pts.push({x:RR(90,390),y:RR(160,236)});
   for(const p of pts){ const z=mkZone(F,{shape:'circle',x:clamp(p.x,70,410),y:clamp(p.y,152,242),r:WD.boulderR,col:'40,30,24',boulder:true,dur:WD.boulderTell}); rollReads(F,z,{blockable:true}); }
@@ -724,7 +731,7 @@ function tickHeld(F,sim){
     dot(F,h,hd.drain*h.maxhp*sim/1000);
     if(!live(h)){ continue; }
     const freed=F.bs.dmgTaken-hd.dmg0>=hd.free||F.t-hd.t0>=hd.max||by.entangled>0;
-    if(freed){ if(by.entangled>0) FX.float(by.x,by.y-50,'the kamand forces his grip!','gold'); releaseHeld(F,h,'free'); }
+    if(freed){ ev(F,'freed:'+hd.kind); if(by.entangled>0) FX.float(by.x,by.y-50,'the kamand forces his grip!','gold'); releaseHeld(F,h,'free'); }
   }
 }
 
@@ -774,13 +781,13 @@ function riderTick(c,F,sim){
         const a=Math.atan2(T.y-c.y,T.x-c.x), L=Math.max(150,dist(c,T)+80);
         const x2=clamp(c.x+Math.cos(a)*L,66,414), y2=clamp(c.y+Math.sin(a)*L,151,244);
         st.z=mkZone(F,{shape:'line',x1:c.x,y1:c.y,x2,y2,w:18,col:'200,150,80',dust:true,dur:OW.chargeTell}); st.z.owner=c;
-        setMode(c,'windup',OW.chargeTell); st.intent=CHARGE_INTENT; rollReads(F,st.z,{blockable:true}); AU.sfx('growl'); faceTo(c,{x:x2}); }
+        setMode(c,'windup',OW.chargeTell); st.intent=CHARGE_INTENT; ev(F,'riderCharge'); rollReads(F,st.z,{blockable:true}); AU.sfx('growl'); faceTo(c,{x:x2}); }
       else if(st.t>=st.left+2400){ st.to=pick(RIDER_PERCH); setMode(c,'ride',0); } } break;
     case 'windup': c.state='windup'; if(st.t>=st.left){ st.intent=null; setMode(c,'charge',0); st.hit=[]; AU.sfx('thud'); Crowd.burst(); } break;
     case 'charge': { const z=st.z; if(!z){ setMode(c,'winded',OW.windedMs); break; }
       const done=stepTo(c,z.x2,z.y2,OW.chargeSpeed,sim); c.state='attack';
       if(Math.floor(st.t/60)!==Math.floor((st.t-sim)/60)) FX.burst(c.x-c.dir*10,c.y,'dust');
-      for(const h of freeHeroes(F)){ if(st.hit.includes(h)||dist(h,c)>13) continue; st.hit.push(h); const b=bfx(h), re=b.react&&b.react.z===z?b.react.kind:null;
+      for(const h of freeHeroes(F)){ if(st.hit.includes(h)||dist(h,c)>13) continue; st.hit.push(h); const b=bfx(h), re=b.react&&F.bs.zones.includes(b.react.z)?b.react.kind:null;
         if(re==='evade'){ FX.float(h.x,h.y-46,'dodged!','info'); F.bs.stats.dodged++; continue; }
         if(re==='brace'){ AU.sfx('clang'); fSpawnSpark(h.x,h.y); F.bs.stats.braced++; hurt(F,c,h,OW.charge*BZ.brace.dmgMul); dropZone(F,z); st.z=null; setMode(c,'stagger',1000); FX.float(c.x,c.y-40,'the horse balks!','info'); return; }
         hurt(F,c,h,OW.charge); if(live(h)) knock(h,c.x-c.dir*6,c.y,22,220); }
@@ -848,15 +855,19 @@ function heroAI(c,F,sim){
 function director(F,sim){
   const bs=F.bs, D=DEFS[bs.key];
   restoreStash(F);
+  // core quirk (09-arena.js): entangled counts down past zero and stays negative, and resolveHit tests `if(t.entangled)`,
+  // so one lasso would leave a target at +30% damage and unable to dodge for the rest of the fight. Normalise it here.
+  for(const c of F.all) if(c.entangled<0) c.entangled=0;
   for(const c of F.all){ if(c.side!=='L'||!live(c)) continue; const b=bfx(c);
     if(b.psn>0){ b.psn-=sim; dot(F,c,b.psnDps*sim/1000); }
     if(b.quench>0) b.quench-=sim; }
   const boss=bs.boss;
   if(boss&&live(boss)){ const st=boss.bst;
-    if(boss.entangled>0&&!st.entSeen){ st.entSeen=true;
-      if(D.ropeMul!=null&&D.ropeMul!==1&&!(bs.key==='peri')) boss.entangled*=D.ropeMul;
-      if(D.ropeCancels&&(st.mode==='windup'||st.mode==='approach')&&!st.hidden){ const mv=st.mv; cancelMove(boss,F); setMode(boss,'recover',700); FX.float(boss.x,boss.y-(D.height||30)-8,'the kamand breaks '+(mv&&mv.danger>0?'his '+mv.name.toLowerCase()+'!':'the blow!'),'gold'); } }
+    if(boss.entangled>0&&!st.entSeen){ st.entSeen=true;                     // a kamand only pauses a boss (its telegraph freezes)
+      if(D.ropeMul!=null&&D.ropeMul!==1&&bs.key!=='peri') boss.entangled*=D.ropeMul;
+      FX.float(boss.x,boss.y-(D.height||30)-8,st.mode==='windup'?'the kamand checks him mid-swing!':'roped!','gold'); ev(F,'roped'); }
     if(boss.entangled<=0) st.entSeen=false; }
+  if(bs.threat) for(const i in bs.threat) bs.threat[i]*=Math.pow(0.9,sim/1000);        // grudges fade (~10%/s)
   if(D.tick) D.tick(F,sim);
   tickHeld(F,sim);
   if(bs.halaT&&bs.halaT<F.t) bs.halaT=0;
@@ -963,7 +974,8 @@ HOOKS.modifyHit.push(hc=>{
       if(punishable(t)) m*=st.belly?AZ.bellyMul:BZ.recoverMul;
       if(st.mode==='sleep') m*=WD.sleepMul;
       if(D.modify) D.modify(hc,F,t); }
-    else if(t.bst&&(t.bst.mode==='recover'||t.bst.mode==='winded'||t.bst.mode==='stagger')) m*=BZ.recoverMul;
+    else if(punishable(t)) m*=BZ.recoverMul;
+    if(t.entangled>0) m*=BZ.ropedMul/1.3;                           // the core adds +30% vs a roped man; a beast shrugs most of that off
     if(bs.noon&&(t.boss==='arzhang'||t.add==='divling')) m*=AR.noonMul;
     if(a&&a.side==='L'&&bs.halaT>F.t) m*=BZ.halaMul;
     if(a&&a.side==='L'&&bs.storm&&!hasBless('atar')&&!hasBless('mithra')) m*=WD.stormMul;
@@ -976,7 +988,7 @@ HOOKS.afterHit.push(hc=>{
   const t=hc.t, a=hc.a;
   if(t&&(t.boss||t.add)&&t.side==='R'){
     if(t.bst) t.bst.flash=110;
-    if(t.boss){ bs.dmgTaken+=Math.max(0,hc.dmg); }
+    if(t.boss){ bs.dmgTaken+=Math.max(0,hc.dmg); if(a&&a.side==='L'){ const th=bs.threat||(bs.threat={}), i=F.all.indexOf(a); th[i]=(th[i]||0)+hc.dmg; } }
     if(t.boss==='owlad'&&!t.yielded&&t.hp<=t.maxhp*OW.yieldAt){ owladYields(F,t); return; }
     if(t.boss==='arzhang'&&hc.crit&&t.hp>0&&t.hp<=t.maxhp*AR.execAt){ t.hp=0; banner(F,'ONE BLOW','the head of Arzhang rolls in the dust'); }
     if(t.hp<=0) killBossThing(F,t);
@@ -1008,9 +1020,10 @@ HOOKS.fightEnd.push((F,won)=>{
   F.bossOutcome=Bosses.lastOutcome;
   refreshCalls(F);
 });
-HOOKS.fightResult.push((F,lines)=>{
+HOOKS.fightResult.push((F,lines,won)=>{
   const bs=F.bs; if(!bs) return; const D=DEFS[bs.key], s=bs.stats;
   if(bs.owladYielded) lines.push('Owlad kneels in the dust and offers his blade hilt-first. The riders rein in to wait on your word.');
+  else if(won&&D.winLine) lines.push(esc(D.winLine));
   lines.push(`<span class="muted">${esc(D.title)} — ${Math.round((F.t-bs.t0)/1000)} s on the sand · ${s.read} of ${s.tells} tells read${s.dodged||s.braced?` (${s.dodged} dodged, ${s.braced} braced)`:''}${s.calls?` · ${s.calls} of the Morshed's calls`:''}.</span>`);
 });
 HOOKS.actionBar.push(()=>{
@@ -1188,7 +1201,8 @@ function drawOverlay(F){
     darkLayer(storm?'rgba(14,16,30,0.86)':'rgba(10,10,20,0.45)',L); if(storm){ drawStorm(F); drawFallingRocks(F); } for(const z of bs.zones) drawZone(F,z,true); }
   // hero status marks
   for(const h of F.all){ if(h.side!=='L'||!live(h)||!h.bfx) continue; const b=h.bfx, hx=Math.round(h.x), hy=Math.round(h.y-48);
-    if(b.held&&b.held.kind==='swallow'){ const p=boss?trailAt(boss,16):h; say('SWALLOWED — hit the beast!',p.x,p.y-30,{size:9,col:'#FF8B7B',align:'center'}); continue; }
+    if(b.held&&b.held.kind==='swallow'){ const p=boss?trailAt(boss,16):h; say('SWALLOWED — hit the beast!',p.x,p.y+12,{size:9,col:'#FF8B7B',align:'center'}); continue; }
+    if(b.held&&b.held.kind==='grab'){ say('SEIZED — hit the Div!',h.x,h.y+12,{size:9,col:'#FF8B7B',align:'center'}); continue; }
     if(b.charm>0){ drawIcon('heart',hx-2,hy-6-Math.round(Math.sin(F.t*0.008)*2),'#F77AC8',true); }
     else if(b.fear>0){ drawIcon('drop',hx+6,hy-2,'#CFE8F6',true); say('!',hx-2,hy,{size:10,col:'#F6ECC9'}); }
     if(b.psn>0&&Math.floor(F.t/200)%3===0) px(hx-3+Math.floor(F.t/200)%7,hy+4,2,2,'#7FD07A');
@@ -1196,14 +1210,15 @@ function drawOverlay(F){
   // adds' small bars & intents, the boss's intent
   for(const a of F.all){ if(!a.add||!live(a)) continue; const h=a.add==='rider'?38:a.add==='divling'?24:34;
     drawIntent(F,a,h); if(a.add!=='mirage'){ const w=18, hx=Math.round(a.x)-9, hy=Math.round(a.y-h-4); px(hx,hy,w,3,'#1E1410'); px(hx,hy,Math.round(w*clamp(a.hp/a.maxhp,0,1)),3,'#C0392B'); } }
-  if(boss&&live(boss)&&!boss.bst.hidden) drawIntent(F,boss,D.height||30);
+  const masked=bs.key==='thirst'&&F.all.some(a=>a.add==='mirage'&&live(a))&&boss&&boss.bst.mode!=='windup'&&!punishable(boss);   // among mirages only the shadow may tell
+  if(boss&&live(boss)&&!boss.bst.hidden&&!masked) drawIntent(F,boss,D.height||30);
   if(bs.challenge&&boss&&live(boss)&&live(bs.challenge.champ)){ const ch=bs.challenge.champ; const mx=(boss.x+ch.x)/2, my=Math.min(boss.y,ch.y)-52; drawIcon('challenge',mx-4,my,'#E3B93C'); }
   drawHud(F);
   // banners: khan intro card, phase changes, calls
   const bn=bs.banner; if(bn){ const age=F.t-bn.t, dur=bn.text.startsWith('KHAN ')?2400:2000; if(age<dur){ const a=clamp(Math.min(age/150,(dur-age)/300),0,1); CTX.globalAlpha=a;
       const big=bn.text.startsWith('KHAN ');
-      if(big){ px(0,108,480,44,'rgba(20,14,10,0.7)'); say(bn.text,240,124,{size:12,col:'#E3B93C',align:'center'}); say(String(bn.sub).toUpperCase(),240,142,{size:18,col:'#F6ECC9',align:'center'}); }
-      else { px(90,110,300,30,'rgba(20,14,10,0.62)'); say(bn.text,240,124,{size:15,col:'#FFE27A',align:'center'}); if(bn.sub) say(bn.sub,240,135,{size:9,col:'#F6ECC9',align:'center'}); }
+      if(big){ px(0,36,480,40,'rgba(20,14,10,0.7)'); say(bn.text,240,49,{size:12,col:'#E3B93C',align:'center'}); say(String(bn.sub).toUpperCase(),240,68,{size:18,col:'#F6ECC9',align:'center'}); }
+      else { px(90,36,300,28,'rgba(20,14,10,0.62)'); say(bn.text,240,50,{size:15,col:'#FFE27A',align:'center'}); if(bn.sub) say(bn.sub,240,60,{size:9,col:'#F6ECC9',align:'center'}); }
       CTX.globalAlpha=1; } else bs.banner=null; }
 }
 function drawEyesInDark(F){ const c=F.bs.boss; if(!c||!live(c)) return;
@@ -1242,8 +1257,10 @@ function bgReeds(F){ const t=F.t; px(0,0,480,270,'#8E8A50');
   for(let i=0;i<14;i++){ const x=12+i*8+(i%3)*2; reed(x,262-(i%2)*4,14+hash(i+50)*12,'#6A7436',0); reed(468-i*7,258-(i%3)*3,12+hash(i+80)*14,'#7E8A40',0); }
 }
 function drawFrontReeds(F){ for(let i=0;i<22;i++){ const x=(i*23+5)%480; if(x>150&&x<330) continue; reed(x,272,16+hash(i+200)*16,['#5E6A30','#6E7A3A','#7E8A40'][i%3],Math.sin(F.t*0.003+i)*2); } }
-function drawLurkEyes(c,F){ const k=Math.floor(F.t/700)%5; if(k===4) return; const x=Math.round(c.x), y=Math.round(c.y-18);
-  px(x-4,y,2,1,'#F6E27A'); px(x+2,y,2,1,'#F6E27A'); for(let i=0;i<5;i++) px(x-8+i*4,y-8+Math.round(Math.sin(F.t*0.02+i)*2),1,8,'#8C9444'); }
+function drawLurkEyes(c,F){ const x=Math.round(c.x), y=Math.round(c.y-16), blink=Math.floor(F.t/90)%23===0;
+  CTX.fillStyle='rgba(28,22,10,0.6)'; CTX.beginPath(); CTX.ellipse(x,y+1,11,5,0,0,TAU); CTX.fill();          // the parted reeds
+  if(!blink){ px(x-5,y-1,4,3,'rgba(255,230,120,0.35)'); px(x+2,y-1,4,3,'rgba(255,230,120,0.35)'); px(x-4,y,2,1,'#FFF07A'); px(x+3,y,2,1,'#FFF07A'); }
+  for(let i=0;i<7;i++){ const sw=Math.round(Math.sin(F.t*0.025+i*1.7)*2.5); px(x-12+i*4+sw,y-12,1,16,i%2?'#9AA04A':'#7E8A40'); px(x-13+i*4+sw,y-15,3,4,'#D8C48A'); } }
 function bgDunes(F){ const t=F.t; px(0,0,480,270,'#D9924E');
   bands(['#F6D890','#F4C878','#F0B468','#EAA058','#E48E4E'],0,18);
   for(let r=26;r>10;r-=5){ CTX.fillStyle='rgba(255,248,210,'+(0.1+(26-r)*0.02)+')'; CTX.beginPath(); CTX.arc(108,36,r,0,TAU); CTX.fill(); } pxEll(108,36,10,10,'#FFF6D8');
