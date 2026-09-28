@@ -3,13 +3,15 @@
    THE ARENA — automated class-based fights
    ============================================================ */
 function openGamesModal(){
-  const gi=S.gamesInfo;
+  const gi=S.gamesInfo; if(!gi){ S.nextGamesDay=0; return; }
   S.nextGamesDay=0;
   const oppHtml=gi.opps.map(o=>`<div class="between" style="border:2px solid var(--ink);background:#DCC994;padding:3px 6px;margin:3px 0">
     <span><b>${esc(o.name)}</b> — ${B.classes[o.cls].n}, gear ${B.tierNames[Math.round(gearSum(o)/6)||0]}</span>
     <span class="muted">Zur ${Math.floor(o.stats.zur)} · Charkh ${Math.floor(o.stats.charkh)} · Fan ${Math.floor(o.stats.fan)}</span></div>`).join('');
+  const rk=Econ.houseRank(), fav=S.favor&&S.favor.satrap>=((B.econ||{}).favorHigh||20);
+  const why=[rk.purseMult>1?`${rk.name} ×${rk.purseMult.toFixed(2)}`:'', fav?"the Satrap's favor +15%":''].filter(Boolean).join(', ');
   openModal(`<h2>The games of ${esc(gi.houseName)}</h2>
-  <div class="story">${esc(gi.boss)} sends a herald with scented paper: ${gi.n} of theirs against ${gi.n} of yours, before the city. Purse <b>${gi.purse} darics</b> to the winning house.
+  <div class="story">${esc(gi.boss)} sends a herald with scented paper: ${gi.n} of theirs against ${gi.n} of yours, before the city. Purse <b>${gi.purse} darics</b> to the winning house${why?` <span class="muted">(${why})</span>`:''}, more if the crowd roars; a tenth of it even in defeat.
   ${gi.type==='blood'?'<br><b style="color:#9E1F1F">A BLOOD MATCH — to the death, unless mercy is begged and granted.</b>':'<br>An honor match — to yield or knockout.'}</div>
   ${oppHtml}
   <div class="story" style="margin-top:6px">Choose ${gi.n===1?'your fighter':'your '+gi.n+' fighters'}:</div>
@@ -23,7 +25,7 @@ function openGamesModal(){
   </div>`);
   RT.gamesPick=[];
   const pickBox=$('gpick');
-  for(const f of S.roster.filter(fit)){
+  for(const f of Econ.readyOrder(S.roster.filter(fit))){   // readiest men first
     const b=document.createElement('button'); b.className='pixbtn small';
     b.textContent=`${f.name} — ${B.classes[f.cls].n}, hp ${Math.floor(f.hp)}/${maxHp(f)}`;
     b.onclick=()=>{ AU.sfx('click');
@@ -38,26 +40,42 @@ function openGamesModal(){
   if(!S.roster.filter(fit).length) pickBox.innerHTML='<span class="muted">No one fit to fight. You must decline.</span>';
 }
 function startGamesFight(){
-  const gi=S.gamesInfo;
-  const bet=clamp(parseInt(($('gbet')||{}).value)||0,0,Math.floor(S.darics));
-  S.darics-=bet;
+  const gi=S.gamesInfo; if(!gi) return;
   const mine=RT.gamesPick.map(id=>S.roster.find(f=>f.id===id)).filter(Boolean);
+  if(!mine.length) return;
+  const bet=clamp(parseInt(($('gbet')||{}).value)||0,0,Math.floor(Math.max(0,S.darics)));
+  if(bet) Econ.spend('wagers', bet, `wager on the house vs ${gi.houseName}`);
   closeModal();
   beginFight({ kind:'games', type:gi.type, purse:gi.purse, bet, mine, opps:gi.opps, houseName:gi.houseName });
 }
 function startPitFight(fid){
-  const f=S.roster.find(x=>x.id===fid); if(!f||!fit(f)) return;
-  S.pitDay=S.day;
-  const tier=clamp(.6+S.day/18+(RC(.3)?1.2:0),0.6,7);
-  const o=genOppFighter(tier,'A hooded stranger','#2A2A33');
-  if(S.flags.fixedPit){ delete S.flags.fixedPit; o.stats.zur=Math.max(2,o.stats.zur-4); o.stats.charkh=Math.max(2,o.stats.charkh-4); }
-  if(RC(.3)){ o.gear=newGear(); }   // some pit men arrive with nothing but hands
+  const f=S.roster.find(x=>x.id===fid); if(!f||!fit(f)||S.pitDay===S.day) return;
+  const blood=Econ.pitMode()==='blood';
+  const o=Econ.pitGear(genOppFighter(Econ.pitTier(f),'A hooded stranger','#2A2A33'), f);
+  if(RC(.2)){ o.gear=newGear(); }   // some pit men arrive with nothing but hands
   closePanel();
-  openModal(`<h2>The pit</h2><div class="story">Torchlight, low ceiling, coins changing hands in the dark. Across the sand: a hooded shape — could be a farm boy, could be a murderer. The broker waves you down; he takes no fee, only a cut of the wagers.</div>
+  openModal(`<h2>The pit — ${blood?'a blood match':'an honor bout'}</h2><div class="story">Torchlight, low ceiling, coins changing hands in the dark. Across the sand: a hooded shape — could be a farm boy, could be a murderer. The broker waves you down; he takes no fee, only a cut of the wagers.</div>
+  <div class="story">${blood?`<b style="color:#9E1F1F">This is a blood match. Either man may die on the sand — ${esc(f.name)} included.</b> The purse is richer for it, and the city remembers.`
+    :`An honor bout: it ends when a man yields or is knocked senseless. ${esc(f.name)} will come home — perhaps with a limp.`}</div>
   <div class="rowflex"><label>Wager on ${esc(f.name)}: <input type="number" id="gbet" value="0" min="0" max="${Math.max(0,Math.floor(S.darics))}" style="width:80px;font-family:VT323;font-size:19px"> darics (pays ×2)</label></div>
-  <div class="rowflex" style="margin-top:8px"><button class="pixbtn gold" data-a="pitgo" data-fid="${f.id}">Down the steps</button>
+  <div class="rowflex" style="margin-top:8px"><button class="pixbtn ${blood?'red':'gold'}" data-a="pitgo" data-fid="${f.id}">Down the steps</button>
   <button class="pixbtn" data-a="closemodal">Walk away</button></div>`);
-  RT.pitOpp=o;
+  RT.pitOpp=o; RT.pitBlood=blood;
+}
+function goPitFight(fid){
+  const f=S.roster.find(x=>x.id===fid), o=RT.pitOpp;
+  if(!f||!o||!fit(f)||S.pitDay===S.day){ closeModal(); return; }
+  S.pitDay=S.day;
+  const blood=!!RT.pitBlood;
+  if(S.flags.fixedPit){ delete S.flags.fixedPit; o.stats.zur=Math.max(2,o.stats.zur-4); o.stats.charkh=Math.max(2,o.stats.charkh-4); }
+  const bet=clamp(parseInt(($('gbet')||{}).value)||0,0,Math.floor(Math.max(0,S.darics)));
+  if(bet) Econ.spend('wagers', bet, `wager on ${f.name} in the pit`);
+  RT.pitOpp=null;
+  closeModal();
+  RT.econPitMatch=Econ.pitMatch(f);     // the broker pairs a bruised man with a bruised man (js/12-economy.js)
+  beginFight({kind:'pit', type:blood?'blood':'honor', purse:Econ.pitPurse(blood), bet, mine:[f], opps:[o], houseName:'the pit',
+    woundChance: blood?null:B.econ.pitWound, hpFloor: blood?0:B.econ.honorHpFloor});
+  RT.econPitMatch=null;
 }
 /* ---- combatants ---- */
 function mkCombatant(f, side, i, n){
@@ -324,30 +342,18 @@ function showFightResult(){
     f.hp=Math.max(c.dead?0:6, Math.round(c.hp));
     f.wcond=Math.round(clamp(c.wcond-RI(4,10),15,100));
     if(c.dead){ f.dead=true; lines.push(`<b>${esc(f.name)}</b> died on the sand. The drum will play the long farewell.`); S.roster.filter(x=>!x.dead).forEach(x=>x.stats.del=Math.max(1,x.stats.del-2)); }
-    else if(c.yielded){ f.losses++; if(RC(.5)){ wound(f,0); lines.push(`<b>${esc(f.name)}</b> yielded, and limps home (${f.wound} days hurt).`); } else lines.push(`<b>${esc(f.name)}</b> yielded with bones intact.`); f.stats.del=Math.max(1,f.stats.del-1); }
+    else if(c.yielded){ f.losses++; if(RC(cfg.woundChance!=null?cfg.woundChance:.5)){ wound(f,0); lines.push(`<b>${esc(f.name)}</b> yielded, and limps home (${f.wound} days hurt).`); } else lines.push(`<b>${esc(f.name)}</b> yielded with bones intact.`); f.stats.del=Math.max(1,f.stats.del-1); }
     else if(won){ f.wins++; f.fame+=3; f.stats.del=Math.min(20,f.stats.del+1);
       if(f.fame>=8&&!f.epithet){ f.epithet=RP(C.epithets); lines.push(`The crowd names <b>${esc(f.name)}</b>: "${f.epithet}"!`); } }
   }
-  const purseMul=(1+F.crowd/150)*(S.blessings.includes('mithra')?1.2:1)*(S.flags.gearMended?1.1:1);
-  delete S.flags.gearMended;
-  let gold=0, farr=0;
-  if(won){
-    gold=Math.round((cfg.purse||30)*purseMul);
-    farr=Math.round(2+F.crowd/16);
-    if(cfg.bet) { gold+=cfg.bet*2; lines.push(`Your wager pays: +${cfg.bet*2} darics.`); }
-    S.darics+=gold; S.farr+=farr; S.stats.wins++;
-  } else {
-    gold=Math.round((cfg.purse||30)*0.12);
-    S.darics+=gold; S.farr=Math.max(0,S.farr-2); S.stats.losses++;
-    if(cfg.bet) lines.push(`Your wager is gone: −${cfg.bet} darics.`);
-  }
-  S.stats.fights++;
+  // purses, wagers, Farr, the record and the games "heat" — all through the ledger (js/12-economy.js)
+  const pay=Econ.settleFight(F, won, lines);
+  const gold=pay.gold, farr=pay.farr;
   F.gold=gold; F.farrGain=farr;
   runHooks('fightResult', F, lines, won);
-  log(`${cfg.kind==='pit'?'Pit fight':'Games vs '+(cfg.houseName||'the rival house')}: ${won?'WON':'lost'}${won?` — ${gold} darics, +${farr} farr`:''}. Crowd ${Math.round(F.crowd)}.`);
-  openModal(`<h2>${won?'VICTORY':'DEFEAT'}</h2>
-  <div class="story">${won?`The crowd roars your house's name. Purse: <b>${gold} darics</b>${farr?` · Farr +${farr}`:''}.`:
-    `The sand forgives, eventually. Consolation: ${gold} darics.`}</div>
+  log(pay.log);
+  openModal(`<h2>${pay.title}</h2>
+  <div class="story">${pay.story}</div>
   <div class="story">${lines.join('<br>')||''}</div>
   <button class="pixbtn gold" data-a="fightdone">Back to the house</button>`);
   save();

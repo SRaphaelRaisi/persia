@@ -12,7 +12,9 @@ const B = {
   hireCost: { morshed: 0, hakim: 60, kaveh: 70, ashpaz: 45 },
   upCost: { 2: 90, 3: 180 },
   trainPerDay: 0.24,
-  taxEvery: 24, taxBase: 80,
+  healNatural: 4,                  // HP/day every living man mends on his own (was 2)
+  healRest: 12,                    // extra HP/day on the Rest post (was 8)
+  taxEvery: 24, taxBase: 80,       // tax modifiers, arrears, loans, markets & purses: B.econ in js/12-economy.js
   gamesGapMin: 5, gamesGapMax: 7,
   pitFee: 0,
   candidatesRefresh: 3,

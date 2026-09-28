@@ -9,28 +9,25 @@ function gameTick(dtMs){
   if(S.t>=B.DAY_MS){ S.t-=B.DAY_MS; endOfDay(); }
 }
 function endOfDay(){
+  Ledger.sync('other');                      // anything that slipped past Econ belongs to the day that is closing
   S.day++;
   RT.dayFlash=1;
   const alive=S.roster.filter(f=>!f.dead);
   runHooks('dayStart', {alive});
-  let foodNeed=Math.max(0, alive.length - (S.staff.ashpaz.hired?S.staff.ashpaz.lvl:0));
-  const waterNeed=alive.length;
+  // ---- the dawn accounts (js/12-economy.js): booked to the day that just closed ----
+  RT.econClosing=true;
+  if(Econ.dawnUltimatum()){ RT.econClosing=false; return; }   // the only economic loss: an unanswered ultimatum
+  const need=Econ.needs(alive);
   let starved=false;
-  if(S.food>=foodNeed) S.food-=foodNeed; else { S.food=0; starved=true; }
-  if(S.water>=waterNeed) S.water-=waterNeed; else { S.water=0; starved=true; }
+  if(S.food>=need.food) S.food=Math.round((S.food-need.food)*100)/100; else { S.food=0; starved=true; }
+  if(S.water>=need.water) S.water-=need.water; else { S.water=0; starved=true; }
   if(starved){ alive.forEach(f=>{ f.hp=Math.max(5,f.hp-8); f.stats.del=Math.max(1,f.stats.del-1); }); if(S.day%3===0) log('Empty jars, empty pans. The fighters weaken.'); }
-  let wages=0; for(const k in S.staff) if(S.staff[k].hired) wages+=B.wage[k]+(S.staff[k].lvl-1);
-  if(S.darics>=wages){ S.darics-=wages; S.flags.unpaidDays=0; }
-  else { // can't cover wages — staff work unpaid rather than dragging you into a death-spiral of debt
-    S.darics=0; S.flags.unpaidDays=(S.flags.unpaidDays||0)+1;
-    if(S.flags.unpaidDays===1){ AU.sfx('warn'); toast('No coin for wages — your people work unpaid for now. Win a free Pit fight to set it right.'); }
-    if(S.flags.unpaidDays%5===0){ alive.forEach(f=>f.stats.del=Math.max(1,f.stats.del-1)); // morale slips the longer it drags
-      const leavers=['ashpaz','kaveh','hakim'].filter(k=>S.staff[k].hired);
-      if(S.flags.unpaidDays>=15 && leavers.length){ const q=leavers[leavers.length-1]; S.staff[q].hired=false; log(`Unpaid too long — ${({ashpaz:'the Ashpaz',kaveh:'Kaveh',hakim:'the Hakim'})[q]} left the house.`); }
-    }
-  }
-  // training (on the spot)
-  const tmul=(S.staff.morshed.hired?1+(S.staff.morshed.lvl-1)*.3:0.6)*(S.blessings.includes('zal')?1.35:1)*(S.diff==='story'?1.2:1);
+  Econ.payWages();                           // darics never go below 0 for wages: unpaid staff lose loyalty instead
+  Econ.closeDay();
+  RT.econClosing=false;
+  // training (on the spot) — an unpaid Morshed drums at half the tempo
+  const ms=S.staff.morshed;
+  const tmul=(ms.hired?(1+(ms.lvl-1)*.3)*(ms.unpaid?.5:1):0.6)*(S.blessings.includes('zal')?1.35:1)*(S.diff==='story'?1.2:1);
   alive.forEach(f=>{
     if(f.wound>0){ f.wound=Math.max(0,f.wound-1); if(f.wound===0) log(`${f.name} is healed and back on his feet.`); }
     else if(!starved){
@@ -40,9 +37,9 @@ function endOfDay(){
       else if(f.training==='tab'){ gain('tab'); f.hp=Math.min(maxHp(f),f.hp+3); }
       else if(f.training==='charkh') gain('charkh');
       else if(f.training==='fan'){ gain('fan'); if(RC(.04*(f.traits.includes('glassbones')?1.8:1))) wound(f,8); }
-      else if(f.training==='rest'){ f.hp=Math.min(maxHp(f),f.hp+8); }
+      else if(f.training==='rest'){ f.hp=Math.min(maxHp(f),f.hp+B.healRest); }
     }
-    f.hp=Math.min(maxHp(f), f.hp+2);   // thin natural mending — the Hakim is the real cure
+    f.hp=Math.min(maxHp(f), f.hp+B.healNatural);   // natural mending — the Hakim is still the real cure
     if(f.poached){ f.fledHouse=true; }
   });
   // the Hakim's rounds: one patient at a time — unless he is a master
@@ -55,6 +52,8 @@ function endOfDay(){
   // Kaveh's bench: automatic weapon repair at level 2+
   if(S.staff.kaveh.hired && S.staff.kaveh.lvl>=2){ alive.forEach(f=>{ if(f.wcond<100){ f.wcond=100; } }); }
   S.roster=S.roster.filter(f=>{ if(f.fledHouse){ log(`${f.name} left for the Black Lion. The drum notes it, flatly.`); return false; } return true; });
+  // desertion, market prices, the Satrap's favor, unanswered bills, the year's reckoning, the recruit floor
+  Econ.dawnHouse(alive, starved);
   assignPosts();
   if(S.flags.ringdove && S.day%4===0) alive.forEach(f=>f.stats.del=Math.min(20,f.stats.del+1));
   if(S.roster.some(f=>f.traits.includes('poet')&&!f.dead) && S.day%5===0) alive.forEach(f=>f.stats.del=Math.min(20,f.stats.del+1));
@@ -62,36 +61,31 @@ function endOfDay(){
     firstTip('rain','The rains have come — autumn and winter fill your cistern a little each day. The year is aging, though: reach 60 Farr before Nowruz to enter the grand tournament.'); }   // a boon of the wet seasons
   if(S.flags.cheapSteel){ S.flags.cheapSteelDays=(S.flags.cheapSteelDays||0)+1; if(S.flags.cheapSteelDays>10){ delete S.flags.cheapSteel; delete S.flags.cheapSteelDays; } }
   if(S.day-S.candDay>=B.candidatesRefresh) refreshCandidates();
-  if(S.day>=S.taxDue && S.day<B.YEAR_DAYS-1){ taxDay(); }
-  if(S.nextGamesDay && S.day>=S.nextGamesDay){ openGamesModal(); }
+  let taxToday=false;
+  if(S.day>=S.taxDue && S.day<B.YEAR_DAYS-1){ taxDay(); taxToday=true; }
+  if(S.nextGamesDay && S.day>=S.nextGamesDay){
+    if(taxToday || !S.gamesInfo){   // never two summons on one dawn: the games wait a day for the clerk
+      if(S.gamesInfo){ S.nextGamesDay=S.day+1; S.gamesInfo.day=S.nextGamesDay; } else S.nextGamesDay=0;
+    } else Alerts.mustAnswer(`The games of ${S.gamesInfo.houseName}`, ()=>openGamesModal());
+  }
   else if(!S.nextGamesDay && S.day<B.YEAR_DAYS-8) scheduleNextGames();
   if(S.day>=B.YEAR_DAYS && !S.ending && !RT.modal){ openFinale(); }
   else if(RC(0.18) && !RT.modal && S.day>2){ fireEvent(); }
   runHooks('dayEnd', {alive, starved});
   if(S.ending) return;
-  // subtle survival nudges (each fires once until you recover)
-  if(S.darics>=0 && S.darics<18 && !S.flags.lowWarned){ S.flags.lowWarned=true; AU.sfx('warn'); toast('Darics running low — win a Pit fight (Gate, any day) or the Games to earn coin.');
-    firstTip('lowcoin','Coin is low — but the Pit is free. Send a fit man down here any day for a purse (and you can wager on him too). Just don\'t let darics sit below zero for 3 days.', {dom:'[data-a="gate"][data-v="pit"]'}); }
+  // gentle survival nudges (each once until you recover). There is no instant loss for debt any more:
+  // the soft-failure ladder (js/12-economy.js) ends only in an unanswered ultimatum.
+  if(S.darics<18 && !S.flags.lowWarned){ S.flags.lowWarned=true;
+    firstTip('lowcoin','Coin is low — but the Pit is free, and an honor bout never kills. Send a fit man down any day for a purse. The Ledger (Gate ▸ Ledger, or press L) shows where every daric goes.', {dom:'[data-a="gate"][data-v="pit"]'}); }
   if(S.darics>=30) S.flags.lowWarned=false;
-  if((S.food<=0||S.water<=0) && !S.flags.starveWarned){ S.flags.starveWarned=true; AU.sfx('warn'); toast('Your men hunger and thirst — buy food & water at the Market (the Gate).'); }
+  if((S.food<=0||S.water<=0) && !S.flags.starveWarned){ S.flags.starveWarned=true; AU.sfx('warn');
+    Alerts.farman({tier:'warn', title:'Empty jars', body:'Your men hunger and thirst: every dawn like this costs them health and heart, and the heartsick may slip away. Buy bread and water at the Market (the Gate).', jump:()=>econJump('market')}); }
   if(S.food>alive.length && S.water>alive.length) S.flags.starveWarned=false;
-  if(S.darics<0){ S.flags.brokeDays=(S.flags.brokeDays||0)+1;
-    if(S.flags.brokeDays===1){ AU.sfx('warn'); toast('The purse is in debt. Three days like this and the deed is forfeit — fight for coin now!'); }
-    if(S.flags.brokeDays>=3) return doEnding('fallen','Creditors took the deed for debts no purse could answer.');
-  } else S.flags.brokeDays=0;
-  if(!S.roster.some(f=>!f.dead) && S.darics<40) return doEnding('fallen','No fighters, no coin, no road back.');
   syncBars();
   save();
 }
 function taxDay(){
   S.taxDue+=B.taxEvery;
-  const tax=Math.round(B.taxBase*(S.diff==='legend'?1.25:S.diff==='story'?.8:1));
-  openModal(`<h2>The Satrap's tax</h2>
-  <div class="story">The clerk arrives with the ledger before the dew dries. Due today: <b>${tax} darics</b>.${S.defaults?'<br><b style="color:#9E1F1F">You have defaulted once. A second default forfeits the deed.</b>':''}</div>
-  <div class="choices">
-    ${S.darics>=tax?`<button class="pixbtn gold" data-a="paytax" data-v="${tax}">Pay the clerk (${tax}d)</button>`:
-    `<button class="pixbtn" disabled>Pay the clerk (${tax}d) — you have ${Math.max(0,Math.floor(S.darics))}</button>
-     <button class="pixbtn red" data-a="defaulttax">Default. Let him write what he writes</button>`}
-  </div>`);
+  Econ.openTaxBill();          // the bill, the modal, arrears & the ultimatum live in js/12-economy.js
 }
 function doEnding(key, note){ S.ending={key,note:note||''}; save(); showEnding(); }

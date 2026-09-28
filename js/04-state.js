@@ -48,8 +48,12 @@ function wound(f, hpLoss){
   if(RT.mode==='ludus') firstTip('wound','A man can get hurt in training. Wounds heal over days — hire the Hakim here to speed it, or pay "Treat" in his sheet.', {canvas:[272,100,50,50]});
 }
 function genCandidate(){
-  const kind=RP(C.recruitKinds);
-  const f=newFighter({base:kind.base, capB:kind.capB, origin:kind.k, cls:kind.cls});
+  // a house of greater rank draws better men: hero chance 10/20/30/40% and a little more raw strength
+  const rank=Econ.houseRank().idx, ec=B.econ||{};
+  const hero=C.recruitKinds.find(k=>k.k==='hero'), others=C.recruitKinds.filter(k=>k.k!=='hero');
+  const hc=ec.heroChance?ec.heroChance[Math.min(rank,ec.heroChance.length-1)]:0.17;
+  const kind=(hero&&RC(hc))||!others.length ? (hero||RP(C.recruitKinds)) : RP(others);
+  const f=newFighter({base:kind.base+rank*(ec.rankRecruitBase||0), capB:kind.capB, origin:kind.k, cls:kind.cls});
   if(kind.k==='gada') f.name='Vikrama';
   return { f, kind:kind.k, kindName:kind.n, price:RI(kind.price[0],kind.price[1]), story:RP(kind.story), hidden: kind.k!=='hero' };
 }
@@ -108,18 +112,20 @@ function refreshCandidates(){
   S.candidates=[]; const n=RI(2,3);
   for(let i=0;i<n;i++) S.candidates.push(genCandidate());
   S.candDay=S.day;
+  Econ.ensureVolunteer(true);     // recruit floor: fewer than 2 fit men → a free volunteer waits (js/12-economy.js)
 }
 function scheduleNextGames(){
-  const day=S.day + RI(B.gamesGapMin,B.gamesGapMax);
+  // never on a tax day or a khan's first day (shifted ±1); opponents follow the gentle hidden "heat"
+  const day=Econ.gamesDayClear(S.day + RI(B.gamesGapMin,B.gamesGapMax));
   if(day>=B.YEAR_DAYS-2){ S.nextGamesDay=0; return; }
   const house=RP(C.rivalHouses);
-  const tier=clamp(1+S.day/16+(S.diff==='legend'?1:0)-(S.diff==='story'?.7:0), 1, 7);
+  const t=Econ.gamesTier(S.day);
   const n = S.day>30&&RC(.4) ? 2 : 1;
   const opps=[];
-  for(let i=0;i<n;i++) opps.push(genOppFighter(tier+(rnd()*.6-.3), RP(house.fighters)+(i?' the Younger':''), house.col));
+  for(let i=0;i<n;i++) opps.push(genOppFighter(t.tier+(R()*.6-.3), RP(house.fighters)+(i?' the Younger':''), house.col));
   S.nextGamesDay=day;
   S.gamesInfo={ day, houseId:house.id, houseName:house.n, boss:house.boss, col:house.col,
-    opps, n, purse:Math.round((30+tier*22)*(S.diff==='story'?1.25:1)), type: RC(.35)&&S.day>15 ? 'blood':'honor' };
+    opps, n, purse:Econ.gamesPurse(t.baseTier), type: RC(.35)&&S.day>15 ? 'blood':'honor' };
 }
 /* ---- gear upgrades (the right-click ritual) ---- */
 function upgradePiece(f, piece){

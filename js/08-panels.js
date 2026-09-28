@@ -202,13 +202,7 @@ function openGatePanel(tab){
     if(!S.candidates.length) html+='<p class="muted">Only mules and rumor today.</p>';
   }
   if(tab==='market'){
-    html+=`<p>Stores: <b>${Math.floor(S.food)}</b> food · <b>${Math.floor(S.water)}</b> water. Each living fighter eats 1 and drinks 1 a day.${S.staff.ashpaz.hired?' The Ashpaz feeds '+S.staff.ashpaz.lvl+' for free.':''}</p>
-    <div class="rowflex" style="margin-top:6px">
-      <button class="pixbtn" data-a="buyfood" data-v="10" ${S.darics<B.foodPrice*10?'disabled':''}>+10 food (${B.foodPrice*10}d)</button>
-      <button class="pixbtn" data-a="buyfood" data-v="30" ${S.darics<B.foodPrice*30?'disabled':''}>+30 food (${B.foodPrice*30}d)</button>
-      <button class="pixbtn" data-a="buywater" data-v="10" ${S.darics<B.waterPrice*10?'disabled':''}>+10 water (${B.waterPrice*10}d)</button>
-      <button class="pixbtn" data-a="buywater" data-v="30" ${S.darics<B.waterPrice*30?'disabled':''}>+30 water (${B.waterPrice*30}d)</button>
-    </div>`;
+    html+=econMarketTab();            // drifting prices, stock-a-week, sell surplus — js/12-economy.js
   }
   if(tab==='bless'){
     if(!S.owned) S.owned=S.blessings.slice();
@@ -225,23 +219,10 @@ function openGatePanel(tab){
     html+=`</div>${hungN>=3?'<p class="muted">Three tilism hang. Take one down to hang another.</p>':''}`;
   }
   if(tab==='pit'){
-    const used=S.pitDay===S.day;
-    html+=`<p>The pits under the old bathhouse. Quick coin, no glory — and you never see the other man until the torches go up. Blood is allowed. <b>Free to enter</b> — this is your reliable purse when times are lean. One fight a day.</p>
-    ${used?'<p class="tag bad">The pit has had its fight today. Come back tomorrow.</p>':
-      `<div class="rowflex">${S.roster.filter(fit).map(f=>`<button class="pixbtn small" data-a="pitpick" data-fid="${f.id}">Send ${esc(f.name)} (${B.classes[f.cls].n})</button>`).join('')||'<span class="muted">No fit fighter — heal someone first (Rest, or the Hakim).</span>'}</div>`}`;
+    html+=econPitTab();               // honor bouts by default, the blood-match toggle, exhibitions — js/12-economy.js
   }
   if(tab==='ledger'){
-    html+=`<p>Day ${S.day} of ${B.YEAR_DAYS} · Farr <b>${Math.floor(S.farr)}</b> (the Grand Tournament admits houses of ${B.finaleFameNeed}+)</p>
-    <p>Satrap's favor ${S.favor.satrap} · Next tax: day ${S.taxDue} · Record ${S.stats.wins}W/${S.stats.losses}L · Mercies ${S.mercies}</p>
-    <h3>The house journal</h3><div style="max-height:170px;overflow-y:auto">${S.log.slice(-30).reverse().map(l=>`<div style="border-bottom:1px solid #B89B5E"><span class="muted">D${l.d}</span> ${esc(l.t)}</div>`).join('')}</div>
-    <h3>Options</h3>
-    <div class="rowflex">
-      <label>Master <input type="range" min="0" max="1" step=".05" value="${AU.vols.master}" data-vol="master"></label>
-      <label>Music <input type="range" min="0" max="1" step=".05" value="${AU.vols.music}" data-vol="music"></label>
-      <label>SFX <input type="range" min="0" max="1" step=".05" value="${AU.vols.sfx}" data-vol="sfx"></label>
-      <label><input type="checkbox" ${AU.vols.mute?'checked':''} data-a="mutetog"> mute</label>
-    </div>
-    <div class="rowflex" style="margin-top:8px"><button class="pixbtn red small" data-a="abandon">Abandon this run</button></div>`;
+    html+=econLedgerTab();            // the Daftar: books, runway, tax, the Sarraf, the Satrap's favor — js/12-economy.js
   }
   openPanel(html);
   document.querySelectorAll('.cport').forEach(el=>{ const cd=S.candidates[+el.dataset.i]; if(cd) el.appendChild(portraitCanvas(cd.f,40)); });
