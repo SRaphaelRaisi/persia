@@ -33,59 +33,91 @@ function resolveEvent(i){
   openModal(`<h2>So it goes</h2><div class="story">${r}</div><button class="pixbtn gold" data-a="closemodal">Continue</button>`);
   RT.evCtx=null; syncBars();
 }
+/* ---- Nowruz: the invitation, two blood bouts, and the year's ending (campaign-owned) ---- */
 function openFinale(){
-  if(S.farr<B.finaleFameNeed){
-    return doEnding('quiet',`Nowruz came, and the Grand Tournament's gates opened for houses of greater Farr (you stood at ${Math.floor(S.farr)} of ${B.finaleFameNeed}). The year ends quietly: the drum still sounds, and there is always another year — for someone.`);
+  if(!S||S.ending) return;
+  const endYear=(typeof Campaign.endYear==='function')? Campaign.endYear : doEnding;
+  const khans=(typeof Campaign.cleared==='function')? Campaign.cleared() : 0;
+  const khanNeed=(B.campaign&&B.campaign.inviteKhans)||4;
+  const invited=(typeof Campaign.invited==='function')? Campaign.invited() : S.farr>=B.finaleFameNeed;
+  if(!invited){
+    return endYear('lamps',`Nowruz came, and the heralds of the Grand Tournament rode past your gate. The invitation went to houses of greater name: you stood at ${Math.floor(S.farr)} Farr of ${B.finaleFameNeed}, with ${khans} of the ${khanNeed} khans that would have opened the lists.`);
   }
   const fitters=S.roster.filter(fit);
-  if(!fitters.length) return doEnding('quiet','Nowruz came with your invitation gilded and ready — and not one fighter fit to stand. The herald moves down his list without pausing.');
+  if(!fitters.length) return endYear('lamps','Nowruz came with your invitation gilded and ready, and not one man fit to stand. The herald moved down his list without pausing.');
   S.finaleStage=1;
+  AU.music('nowruz'); AU.sfx('fanfare');
   openModal(`<h2>NOWRUZ — THE GRAND TOURNAMENT</h2>
-  <div class="story">The summons is gilded and real: your house is called to the great arena before the Satrap of Satraps. Two bouts stand between your champion and the title <b>JAHAN-PAHLEVAN — Champion of the World</b>. Both are blood matches. The whole city is on the stands.</div>
+  <div class="story">The haft-sin is laid in every house in the city, the naqqareh sounds from the gatehouse, and the summons is gilded and real: your house is called to the great arena before the Satrap of Satraps. Two bouts stand between your champion and the title <b>JAHAN-PAHLEVAN — Champion of the World</b>: first <b>Puladvand, champion of the Black Lion</b>, then <b>Tahmtan of Turan, champion of champions</b>. Both are blood matches. The whole city is on the stands.</div>
+  ${khans?`<div class="story muted">The heralds read out the road your house walked this year: ${khans} of the seven khans. The stands answer each one.</div>`:''}
   <div class="story">Choose your champion:</div>
-  <div class="choices">${fitters.map(f=>`<button class="pixbtn" data-a="finalepick" data-fid="${f.id}">${esc(f.name)}${f.epithet?' "'+f.epithet+'"':''} — ${B.classes[f.cls].n}, hp ${Math.floor(f.hp)}/${maxHp(f)}</button>`).join('')}</div>`);
+  <div class="choices">${fitters.map(f=>`<button class="pixbtn" data-a="finalepick" data-fid="${f.id}">${esc(f.name)}${f.epithet?' "'+esc(f.epithet)+'"':''} — ${B.classes[f.cls].n}, hp ${Math.floor(f.hp)}/${maxHp(f)}</button>`).join('')}</div>`);
 }
 function startFinaleRound(fid, round){
   const f=S.roster.find(x=>x.id===fid); if(!f) return;
   S.finaleChampion=fid;
   const tier=5.4+round*1.1+(S.diff==='legend'?.8:0)-(S.diff==='story'?.9:0);
-  const name=round===1?'Puladvand, champion of the Black Lion':'Owlad of Turan, champion of champions';
+  const name=round===1?'Puladvand, champion of the Black Lion':'Tahmtan of Turan, champion of champions';
   const o=genOppFighter(tier,name,'#3A2B22');
   closeModal();
-  beginFight({kind:'finale', type:'blood', purse:round===1?180:400, bet:0, mine:[f], opps:[o], houseName:'the Grand Tournament', round});
+  beginFight({kind:'finale', type:'blood', purse:round===1?180:400, bet:0, mine:[f], opps:[o], houseName:round===1?'Nowruz — the first bout':'Nowruz — the final', round});
 }
 function openFinaleRound2(){
   const f=S.roster.find(x=>x.id===S.finaleChampion);
   if(!f||f.dead||S.lastFinaleLost){ return finishFinale(); }
+  S.finaleStage=2;
+  AU.music('nowruz');
+  const healed=(typeof Campaign.hasRelic==='function') && Campaign.hasRelic('whitediv');
+  if(healed){ f.hp=maxHp(f); f.wound=0; }
   openModal(`<h2>THE FINAL</h2>
-  <div class="story">${esc(f.name)} stands bloodied but standing. Across the sand waits the last name on the list — Owlad of Turan, who has never knelt. The Satrap of Satraps himself leans forward.</div>
+  <div class="story">${esc(f.name)} stands bloodied but standing. Across the sand waits the last name on the list: Tahmtan of Turan, champion of champions, who has never once knelt. The Satrap of Satraps himself leans forward.</div>
+  ${healed?`<div class="story">The Shah's own physicians attend a hero of the Seventh Khan between the bouts: ${esc(f.name)} walks out whole.</div>`:''}
   <div class="choices"><button class="pixbtn gold" data-a="finalego2">Send ${esc(f.name)} out one last time</button>
   <button class="pixbtn red" data-a="finaleforfeit">Forfeit — keep your champion alive</button></div>`);
 }
 function finishFinale(){
   S.finaleStage=0;
+  const endYear=(typeof Campaign.endYear==='function')? Campaign.endYear : doEnding;
   const champ=S.roster.find(x=>x.id===S.finaleChampion);
   if(S.finaleWon){
-    doEnding('jahan',`${champ?champ.name+(champ.epithet?' "'+champ.epithet+'"':''):'Your champion'} kneels before the Satrap of Satraps and rises JAHAN-PAHLEVAN — Champion of the World. The arm-ring is bound on. The word goes out from the city to every road in the world: the ${S.house} has raised the champion of the age. ${S.mercies>S.killsOrdered?'And they tell, too, of a house that spared the beaten — javanmardi, the old code, kept whole.':'They speak of your house with awe, and a little fear.'}`);
+    endYear('jahan',`${champ?champ.name+(champ.epithet?' "'+champ.epithet+'"':''):'Your champion'} kneels before the Satrap of Satraps and rises JAHAN-PAHLEVAN — Champion of the World. The arm-ring is bound on. The word goes out from the city to every road in the world: the ${S.house} has raised the champion of the age. ${S.mercies>S.killsOrdered?'And they tell, too, of a house that spared the beaten: javanmardi, the old code, kept whole.':'They speak of your house with awe, and a little fear.'}`);
   } else {
-    doEnding('quiet',`The Grand Tournament went to another house this year. ${champ&&champ.dead?'Your champion did not leave the sand. The drum plays the long farewell.':'Your champion lives, and that is its own victory.'} The drum still sounds at dawn. There is always another year.`);
+    endYear('lamps',`The Grand Tournament went to another house this year. ${champ&&champ.dead?'Your champion did not leave the sand, and the drum plays the long farewell.':'Your champion lives, and that is its own victory.'}`);
   }
 }
 const ENDINGS={
   jahan:{t:'JAHAN-PAHLEVAN', col:'#E3B93C'},
+  lamps:{t:['','ONE LAMP BURNS','TWO LAMPS BURN','THREE LAMPS BURN','FOUR LAMPS BURN'], col:['','#C9A46A','#2FA7A0','#E3742C','#E3B93C']},
   quiet:{t:'THE YEAR TURNS', col:'#2FA7A0'},
   fallen:{t:'THE DRUM FALLS SILENT', col:'#C0392B'}
 };
 function showEnding(){
   RT.mode='ending';
-  const E=ENDINGS[S.ending.key];
-  AU.music(S.ending.key==='fallen'?'doom':'title'); Rain.set(0); RT.rainWant=-1;
-  $('topbar').hidden=true; $('bottombar').hidden=true;
+  const key=S.ending.key, E=ENDINGS[key]||ENDINGS.quiet;
+  let n=S.ending.lamps|0;
+  if((key==='lamps'||key==='jahan') && !n && typeof Campaign.lamps==='function'){ const L=Campaign.lamps(); n=L.lamps; S.ending.points=L.points; S.ending.parts=L.parts; }
+  if(key==='lamps') n=clamp(n||1,1,4);
+  const title=Array.isArray(E.t)? E.t[n] : E.t, col=Array.isArray(E.col)? E.col[n] : E.col;
+  const showLamps=(key==='lamps'||key==='jahan') && n>0;
+  AU.music(key==='fallen'?'doom':(key==='jahan'||n>=3)?'nowruz':'title'); Rain.set(0); RT.rainWant=-1;
+  if(key==='jahan') AU.sfx('fanfare'); else if(key==='lamps') AU.sfx('zang');
   closePanel();
-  openModal(`<h2 style="color:${E.col}">${E.t}</h2>
+  $('topbar').hidden=true; $('bottombar').hidden=true;
+  if(RT.modal){ RT.modal=null; $('modalwrap').hidden=true; }
+  const parts=Array.isArray(S.ending.parts)? S.ending.parts : [];
+  openModal(`<h2 style="color:${col}">${title}</h2>
+  ${showLamps?`<div class="camp-lamps"><canvas id="endlamps" width="160" height="56"></canvas><div class="muted">${n} of 4 lamps · ${S.ending.points|0} of 21 points</div></div>`:''}
   <div class="story">${esc(S.ending.note)}</div>
+  ${showLamps&&parts.length?`<div class="camp-tally">${parts.map(p=>`<span>${esc(p.l)} <b>${p.p}/${p.max}</b></span>`).join('')}</div>`:''}
   <div class="story muted">Day ${S.day} · ${S.stats.wins} wins, ${S.stats.losses} losses · ${S.mercies} mercies shown · Farr ${Math.floor(S.farr)}</div>
   <button class="pixbtn gold" data-a="newrun">Begin a new year</button>`);
+  const cvL=$('endlamps');
+  if(cvL && typeof Campaign.drawLamps==='function'){
+    const loop=ts=>{ if(RT.mode!=='ending'||!cvL.isConnected||$('modalwrap').hidden) return;
+      try{ Campaign.drawLamps(cvL, n, ts||0); }catch(e){ console.error('lamps:', e); return; }
+      requestAnimationFrame(loop); };
+    loop(0);
+  }
 }
 function showTitle(){
   RT.mode='title'; S=null; Rain.set(0); RT.rainWant=-1;
