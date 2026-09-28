@@ -213,6 +213,7 @@ Object.assign(Econ, {
   canAfford(amt){ return !!S && S.darics>=Math.round(+amt||0); },
   trySpend(cat, amt, note){
     if(!S) return false; amt=Math.round(+amt||0); if(amt<0) return false;
+    if(amt===0) return true;          // nothing to pay (the free volunteer): never refused, even from a purse in the red
     if(S.darics<amt){ AU.sfx('warn'); toast(`Not enough darics (${amt} needed).`); return false; }
     Econ.spend(cat, amt, note); return true;
   },
@@ -340,8 +341,9 @@ Object.assign(Econ, {
     for(const c of F.all) if(c.side==='L' && c.dead) E.deaths.push(S.day);
     E.deaths=E.deaths.filter(d=>d>S.day-30);
     // an honor bout stops at the knockout: the men come to bruised, not bled white
-    if(cfg.hpFloor) for(const c of F.all) if(c.side==='L' && !c.dead){ const f=c.f; f.hp=Math.max(f.hp, Math.round(maxHp(f)*cfg.hpFloor)); }
+    // (the exhibition writes its far-side man's health first, then floors both of yours)
     if(kind==='exhibition') return econSettleExhibition(F, lines);
+    econHpFloor(F);
     const known=kind==='pit'||kind==='games'||kind==='finale';
     const cat=cfg.ledgerCat || (kind==='pit'?'pit':known?'games':'khan');
     const purseMul=(1+F.crowd/150)*(S.blessings.includes('mithra')?1.2:1)*(S.flags.gearMended?1.1:1);
@@ -588,6 +590,16 @@ Object.assign(Econ, {
 });
 
 function econBillTotal(b){ return (b.tax||0)+(b.arrears||0)+(b.loanP||0)+(b.loanI||0); }
+// the honor-bout floor (cfg.hpFloor) for every man of the house in the fight: side L, and in an exhibition
+// between two of your own men the one on the far side too
+function econHpFloor(F){
+  const fl=F.cfg&&F.cfg.hpFloor; if(!fl) return;
+  for(const c of F.all){
+    const f=c.f; if(!f || c.dead || f.dead) continue;
+    if(c.side!=='L' && !S.roster.includes(f)) continue;
+    f.hp=Math.max(f.hp, Math.round(maxHp(f)*fl));
+  }
+}
 function econSilentDefer(){
   const E=econState(), b=E.taxBill; if(!b) return;
   E.arrears=Math.round(econBillTotal(b)*B.econ.arrearsRate); E.taxBill=null; S.defaults=(S.defaults||0)+1;
@@ -717,6 +729,7 @@ function econSettleExhibition(F, lines){
     Object.assign(c.f, {wins:snap.wins, losses:snap.losses, fame:snap.fame}); c.f.stats.del=snap.del;
   }
   if(Rc && !cfg.partner){ const f=Rc.f; f.hp=clamp(Math.round(Rc.hp),1,maxHp(f)); f.wcond=Math.round(clamp(Rc.wcond-RI(2,5),15,100)); }
+  econHpFloor(F);                 // both of your men bow out at the floor, whichever side of the sand they stood on
   const lWon=!!(L&&!L.yielded&&!L.dead);
   const win=lWon?L:Rc, lose=lWon?Rc:L;
   const ours=c=>c && (!cfg.partner || c.side==='L');
@@ -982,6 +995,20 @@ function econWrap(name, cat, note){
 }
 econWrap('upgradePiece', 'gear', (f,p)=>`${f&&f.name?f.name+': ':''}${B.pieceNames[p]||p||'gear'}`);
 econWrap('resolveEvent', 'events', ()=>RT.evCtx&&RT.evCtx.e ? RT.evCtx.e.id : 'a matter at the gate');
+// the Caravanserai greys out every "Sign him" whose price is above the purse — which, with the purse in the
+// red, includes the free volunteer (price 0). A free man can always be signed while there is a bed for him.
+(function(){
+  const orig=window.openGatePanel; if(typeof orig!=='function') return;
+  window.openGatePanel=function(...a){
+    const r=orig.apply(this,a);
+    try{
+      if(S && RT.gateTab==='serai' && econAlive().length<B.rosterCap)
+        document.querySelectorAll('#panel [data-a="recruit"][disabled]').forEach(b=>{
+          const cd=S.candidates[+b.dataset.i]; if(cd && cd.price===0) b.disabled=false; });
+    }catch(e){ console.error('economy serai:', e); }
+    return r;
+  };
+})();
 
 /* ---- persistent alerts (the alerts module draws them) ---- */
 // the alerts module's generic money alerts are superseded by these ledger-aware ones (same facts, one row each)

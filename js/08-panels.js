@@ -329,7 +329,8 @@ function miniIcon(kind){
   return c;
 }
 function syncBars(){
-  if(!S||RT.mode==='title'){ $('topbar').hidden=true; $('bottombar').hidden=true; return; }
+  // the title and the ending screen own the whole stage: nothing (e.g. the finale's fightdone) may bring the bars back
+  if(!S||RT.mode==='title'||RT.mode==='ending'||S.ending){ $('topbar').hidden=true; $('bottombar').hidden=true; return; }
   $('topbar').hidden=false; $('bottombar').hidden=false;
   const tb=$('topbar');
   const alive=S.roster.filter(f=>!f.dead).length;

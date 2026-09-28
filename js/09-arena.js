@@ -218,7 +218,7 @@ function fightStep(F,dt){
   F.ropes=F.ropes.filter(r=>(r.t-=sim)>0);
   F.shoutT-=dt;
   if(F.shoutT<=0){ F.shoutT=2200+rnd()*2600;
-    if(F.crowd>40&&!F.over) fFloat(60+rnd()*360, 56+rnd()*20, rndp(C.shouts.hit), '#E3B93C'); }
+    if(F.crowd>40&&!F.over&&!F.noCrowd) fFloat(60+rnd()*360, 56+rnd()*20, rndp(C.shouts.hit), '#E3B93C'); }
   for(const it of F.items){
     if(it.air){ it.x+=it.vx*sim; it.y+=it.vy*sim; it.vy+=.00045*sim;
       if(it.y>=it.gy){ it.y=it.gy; it.air=false; AU.sfx('thud'); } }
@@ -240,7 +240,7 @@ function fightStep(F,dt){
     c.ft+=sim; if(c.ft>240){ c.ft=0; c.frame++; }
     if(c.kneel||c.yielded) continue;
     // roped or stunned (c.entangled, from a lasso or a boss's blow): an Iron Jaw shakes it off twice as fast
-    if(c.entangled>0){ c.entangled-=sim*(c.ironjaw?1/((B.traits&&B.traits.ironjawMul)||0.5):1); continue; }
+    if(c.entangled>0){ c.entangled=Math.max(0,c.entangled-sim*(c.ironjaw?1/((B.traits&&B.traits.ironjawMul)||0.5):1)); continue; }
     if(firstHook('combatantAI', c, F, sim)) continue;   // e.g. bosses run their own behaviour
     c.sta=clamp(c.sta + sim*0.006*(c.staMul||1)*(S.blessings.includes('rakhsh')&&c.side==='L'?2:1), 0, 100);
     c.cool-=sim;
@@ -430,8 +430,8 @@ function knockAndSeparate(F,sim){
     const dx=b.x-a.x, dy=(b.y-a.y)*1.6, d=Math.hypot(dx,dy);
     if(d>=min) continue;
     const push=(min-d)*k*0.5, nx=d>0.01?dx/d:(i%2?1:-1), ny=d>0.01?dy/d:0;
-    if(!a.boss){ a.x=clamp(a.x-nx*push,70,410); a.y=clamp(a.y-ny*push*0.5,150,245); }
-    if(!b.boss){ b.x=clamp(b.x+nx*push,70,410); b.y=clamp(b.y+ny*push*0.5,150,245); }
+    if(!a.boss&&!a.noPush){ a.x=clamp(a.x-nx*push,70,410); a.y=clamp(a.y-ny*push*0.5,150,245); }
+    if(!b.boss&&!b.noPush){ b.x=clamp(b.x+nx*push,70,410); b.y=clamp(b.y+ny*push*0.5,150,245); }
   }
 }
 function disarm(c){
@@ -767,6 +767,7 @@ function arenaCam(F,dt){
   if(F.aman){ want=zs[0]; cx=F.aman.x; cy=F.aman.y-20; }
   if(fx.killcam>0){ fx.killcam-=dt; want=zs[0]; cx=fx.kx; cy=fx.ky-18; if(fx.killcam<=0) RT.letterWant=0; }
   else if(F.over && F.endT>450){ want=1; RT.letterWant=0; }
+  if(fx.custom) want=1;   // khan trials: every telegraph on the field must stay in view
   let snap=false;
   if(want<cam.z || fx.killcam>0 && want!==cam.z){ cam.z=want; snap=true; cam.hold=0; }
   else if(want>cam.z){ cam.hold+=dt; if(cam.hold>650){ cam.z=want; snap=true; cam.hold=0; } }
@@ -905,8 +906,8 @@ function drawArena(dt){
   const fx=F.fx, now=performance.now();
   arenaCam(F,dt);
   const bg=fx.pit?(ARENA_PIT||(ARENA_PIT=bakePit())):(ARENA_BG||(ARENA_BG=bakeArenaBG()));
-  CTX.drawImage(bg,0,0);
-  drawStands(F,now);
+  fx.custom=!!firstHook('drawArenaBackdrop', F);   // a khan's wilderness replaces the stands and the sand
+  if(!fx.custom){ CTX.drawImage(bg,0,0); drawStands(F,now); }
   CTX.drawImage(fx.decal,0,0);
   for(const c of F.all) if(c.dead){ const age=F.t-(c.deadT||F.t), r=Math.min(13,3+age*0.004);
     pxEllipse(c.x+2,c.y-1,r,Math.max(1,Math.round(r*0.34)),'#5e0c0e'); if(r>4) pxEllipse(c.x+1,c.y-2,r-3,Math.max(1,Math.round(r*0.34)-1),'#861818'); }
@@ -919,7 +920,7 @@ function drawArena(dt){
     else { const R=BLADE_RAMP[clamp(it.tier|0,0,4)]; px(x-5,y-1,9,1,R[2]); px(x-5,y-2,8,1,R[3]); px(x+4,y-2,1,1,R[4]); px(x-7,y-3,1,4,'#E3B93C'); px(x-9,y-1,2,1,'#6e4a2a');
       if(Math.sin(now*0.005+x)>0.9) px(x,y-3,1,1,'#ffffff'); } }
   // drop shadows and team rings
-  for(const c of F.all){ if(c.dead) continue; const rx=c.rad||10;
+  for(const c of F.all){ if(c.dead||c.noRing) continue; const rx=c.rad||10;
     CTX.globalAlpha=0.3; pxEllipse(c.x+2,c.y,rx-1,3,'#2a1406'); CTX.globalAlpha=0.85;
     pxEllipse(c.x,c.y,rx,3,c.side==='L'?'#2fd4c4':'#e0485a',false); CTX.globalAlpha=1; }
   runHooks('drawArenaGround', F);      // ground-level telegraphs, props, markers (under the fighters)
@@ -951,7 +952,7 @@ function drawArena(dt){
   for(const th of fx.throws){ const u=(F.t-th.t0)/th.dur; if(u<0||u>=1) continue;
     const x=lerp(th.x0,th.x1,u), y=lerp(th.y0,th.y1,u)-th.h*4*u*(1-u), sp=Math.floor(u*8)%2;
     if(th.kind==='petal') px(x,y,sp?2:1,sp?1:2,'#f08aa0'); else if(th.kind==='coin') px(x,y,sp?2:1,2,'#E3B93C'); else { px(x-1,y-1,3,3,'#6a7a2a'); px(x,y-1,1,1,'#8a9a3a'); } }
-  if(fx.pit) lightPit(now); else drawFrontRow(F,now);
+  if(fx.pit) lightPit(now); else if(!fx.custom) drawFrontRow(F,now);
   runHooks('drawArenaOverlay', F);     // above the fighters: storms, vision masks, boss HUD
   /* ---- crisp layer: name tags, HP bars with a ghost drain, floating numbers ---- */
   const verdict=F.over && F.endT>250;
@@ -976,9 +977,10 @@ function drawArena(dt){
   }
   /* ---- HUD: fight plaque, crowd meter, the verdict ---- */
   const kind=F.cfg.kind, label=kind==='pit'?'THE PIT':kind==='finale'?'NOWRUZ — ROUND '+(F.cfg.round||1):(F.cfg.houseName||'THE GAMES').toUpperCase();
-  const plaque=RT.letterbox<0.3;
+  const plaque=RT.letterbox<0.3 && !fx.custom, crowdHud=!fx.custom;   // khan trials carry their own HUD and have no stands
   onHud(()=>{ const w=Math.min(220,Math.round(Math.max(FX.measure(label,8),FX.measure('HONOR MATCH',6)))+16);
     if(plaque){ px(4,4,w,19,'#1E1410'); px(5,5,w-2,17,'#2a1c12'); px(5,5,w-2,1,HPAL.gold[2]); px(5,21,w-2,1,HPAL.gold[1]); }
+    if(!crowdHud) return;
     const cw=150, cx=Math.round(240-cw/2), lv=clamp(F.crowd/100,0,1);
     px(cx-2,254,cw+4,12,'#1E1410'); px(cx-1,255,cw+2,10,'#2a1c12'); px(cx+36,258,cw-40,5,'#0e0a08');
     const fillW=Math.round((cw-40)*lv), col=lv>0.6?'#FF9B3B':lv>0.3?'#E3B93C':'#8aa0b8';
@@ -987,7 +989,7 @@ function drawArena(dt){
     if(lv>0.6) for(let i=0;i<3;i++){ const fxp=cx+36+fillW-2-i*5, h=2+((Math.floor(now/90)+i)%3); px(fxp,257-h,2,h,'#FF9B3B'); } });
   if(plaque){ txt(label,12,15,{size:8,col:'#F6ECC9'});
     txt(F.cfg.type==='blood'?'BLOOD MATCH':'HONOR MATCH',12,21,{size:6,col:F.cfg.type==='blood'?'#FF7B6B':'#7DE0D2'}); }
-  txt('CROWD',240-75+4,264,{size:8,col:'#F6ECC9'});
+  if(crowdHud) txt('CROWD',240-75+4,264,{size:8,col:'#F6ECC9'});
   // the opening card: who stands on the sand, then the signal to begin
   if(!F.over && F.t<1700){
     const L=F.all.filter(c=>c.side==='L').map(c=>(c.tag||arenaTag(c.name)).toUpperCase()).join(' & '), R=F.all.filter(c=>c.side==='R').map(c=>(c.tag||arenaTag(c.name)).toUpperCase()).join(' & ');

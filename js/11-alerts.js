@@ -321,7 +321,7 @@ function taxInfo(fc){
 }
 const KHANS=[['lion',8,15,'the Man-eater of the Reeds'],['thirst',19,26,'the Red Sands'],['azhdaha',31,38,'the Azhdaha of the Pass'],
   ['peri',43,50,'the Peri-Witch’s feast'],['owlad',55,62,'Owlad, Marchlord of Mazandaran'],['arzhang',67,74,'Arzhang Div'],['whitediv',79,88,'the White Div']];
-const ROMAN=['I','II','III','IV','V','VI','VII'];
+const KHAN_ORD=['First','Second','Third','Fourth','Fifth','Sixth','Seventh'];   // no Roman numerals in player text
 function khanWindows(){
   let st=null; try{ st=Campaign.state(); }catch(e){ st=null; }
   if(!st||typeof st!=='object') return [];     // no campaign module: no trials to foretell
@@ -346,7 +346,7 @@ function khanWindows(){
     KHANS.forEach((k,i)=>{ const done=Array.isArray(cl)?(cl.includes(k[0])||cl.includes(i)||cl.includes(i+1)):!!(cl&&cl[k[0]]);
       out.push({key:k[0], idx:i, start:k[1], end:k[2], done, missed:false, name:k[3], retryDay:null}); });
   }
-  return out.filter(w=>w.start!==null&&w.end!==null).map(w=>Object.assign(w,{label:'Khan '+(ROMAN[w.idx]||(w.idx+1))}));
+  return out.filter(w=>w.start!==null&&w.end!==null).map(w=>Object.assign(w,{label:(KHAN_ORD[w.idx]||('Trial '+(w.idx+1)))+' Khan'}));
 }
 function staffInfo(fc){
   const st=S.staff||{};
@@ -564,6 +564,9 @@ function detect(){
     if(AL.released[id]) delete AL.released[id];
     else if(!sn.dead.includes(id)) farman({tier:'warn', title:`${nm} is gone`, cat:'house', icon:'man', key:'gone:'+id,
       body:`${esc(nm)}’s bed is empty and his belt is gone from its peg. No one saw him leave; everyone knew he might.`}); }
+  // a release click only counts if the man really left: one the master kept (the confirm was cancelled) is
+  // still here, and his later disappearance is news again
+  for(const id in AL.released) if(ids.includes(id)) delete AL.released[id];
   sn.roster=ids; const names={}; S.roster.forEach(f=>{ if(f) names[f.id]=f.name; }); sn.names=names;
   for(const k in (S.staff||{})){ const h=!!(S.staff[k]&&S.staff[k].hired);
     if(sn.staff[k]&&!h) farman({tier:'warn', title:`${cap1(staffName(k))} has left the house`, cat:'house', icon:'drum', jump:'staff:'+k, key:'staff:'+k+':'+S.day,
@@ -1015,7 +1018,8 @@ document.addEventListener('keydown', e=>{
     if(RT.panel&&RT.gateTab==='journal'&&$('panel')&&$('panel').querySelector('.al-journal')) closePanel(); else openGatePanel('journal'); }
   if(e.key==='Enter'&&AL.summons.length&&!RT.modal&&!RT.panel&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){ e.preventDefault(); answerSummons(); }
 });
-// releasing a man by choice is not news; remember whom the master let go
+// releasing a man by choice is not news; remember whom the master let go (tentatively: the confirm may still
+// be cancelled — detect() forgets the mark as soon as it sees him still on the roster)
 document.addEventListener('click', e=>{ const el=e.target&&e.target.closest&&e.target.closest('[data-a="release"]'); if(el&&el.dataset.fid) AL.released[el.dataset.fid]=1; }, true);
 // after every click (purchases, hires, orders) the alerts answer at once
 window.addEventListener('click', ()=>{ if(S&&RT.mode==='ludus') refresh(); });
