@@ -31,7 +31,8 @@ function fitDisplay(force){
   const dpr=window.devicePixelRatio||1, iw=window.innerWidth||1024, ih=window.innerHeight||768;
   // room for the top & bottom bars: measured while they are shown, remembered while they are hidden (title)
   const tb=$('topbar'), bb=$('bottombar');
-  if(tb && bb && !tb.hidden && !bb.hidden){ const h=(tb.offsetHeight||0)+(bb.offsetHeight||0)+22; if(h>60) GVIEW.bars=Math.ceil(h/4)*4; }
+  if(tb && bb && !tb.hidden && !bb.hidden){ const g=$('game'), st=$('stage');   // everything in #game except the stage: top bar, omen strip, bottom bar, margins
+    const h=(g&&st)? g.offsetHeight-st.offsetHeight+10 : (tb.offsetHeight||0)+(bb.offsetHeight||0)+22; if(h>60) GVIEW.bars=Math.ceil(h/4)*4; }
   const bars=GVIEW.bars||150;
   const key=iw+'x'+ih+'@'+dpr+'/'+bars;
   if(!force && key===GVIEW.key) return;

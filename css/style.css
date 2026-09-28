@@ -83,8 +83,9 @@ b,strong{font-weight:normal;text-shadow:1px 0 0 currentColor;}
 .chip .hpbar i{display:block;height:100%;background:#C0392B;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);}
 .chip .st{color:#3E2F1C;}
 .chip.dead{opacity:.45;}
-#actions{display:flex;flex-direction:column;gap:5px;justify-content:center;}
-#actions .row{display:flex;gap:5px;}
+#actions{display:grid;grid-template-columns:repeat(4,auto);gap:5px;align-content:center;}
+#actions .row{display:contents;}
+#actions .pixbtn{width:100%;}
 #panelwrap{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   z-index:10;padding:10px;line-height:1.25;
