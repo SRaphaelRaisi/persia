@@ -381,10 +381,11 @@ HOOKS.newGame.push(s=>{
   if(typeof Coach!=='undefined'&&Coach.active&&Coach.mode==='tip') Coach.got();
 });
 HOOKS.load.push(s=>{
+  const fromOld=!s.guide;                             // a save from before the guide existed: that player already had every button
   const g=gs();
   if(g.intro==='pending'&&s.day>1) g.intro='';
   G.quiet=true;                                       // a returning save: whatever is already due is simply there, no fanfare
-  try{ for(const k of ['builders','haftkhan']){ if(!g.un[k]&&due(k)) doUnlock(k,true); } }catch(e){ oops('load', e); }
+  try{ for(const k of ['builders','haftkhan']){ if(!g.un[k]&&(fromOld||due(k))) doUnlock(k,true); } }catch(e){ oops('load', e); }
   G.quiet=false;
   G.queue=[]; G.pulse={}; G.pulseWant={};
 });

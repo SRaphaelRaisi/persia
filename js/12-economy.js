@@ -968,7 +968,11 @@ Object.assign(ACTIONS, {
   exhgo(){ econExhGo(); },
   econstock(){ const wk=Econ.stockWeek(); if(wk.cost<=0) return; if(S.darics<wk.cost){ toast(`Not enough darics (${wk.cost} needed).`); return; }
     if(wk.food) Econ.buy('food', wk.food); if(wk.water) Econ.buy('water', wk.water); openGatePanel('market'); },
-  econsell(el,ds){ if(Econ.sell(ds.v==='water'?'water':'food', 10)) openGatePanel('market'); },
+  econsell(el,ds){ const res=ds.v==='water'?'water':'food', sell=()=>{ if(Econ.sell(res, 10)) openGatePanel('market'); };
+    const men=S.roster.filter(f=>!f.dead).length, left=Math.floor(S[res])-10, word=res==='food'?'bread':'water';
+    // selling is at half price and buying back costs full: ask first when it would leave less than three days' worth
+    if(left<men*3 && typeof Guide!=='undefined' && Guide.confirm) Guide.confirm({ title:'Sell 10 '+word+'?', body:'At half the going price. That leaves <b>'+Math.max(0,left)+'</b> '+word+' for '+men+' '+(men===1?'man':'men')+' who need '+men+' a day, and buying it back costs full price.', yes:'Sell anyway', onYes:sell });
+    else sell(); },
   econgift(el,ds){ if(Econ.gift(+ds.v)) openGatePanel('ledger'); },
   econborrow(el,ds){ if(!Econ.borrow(+ds.v)) return;
     if(RT.modal && econState().taxBill) Econ.openTaxModal(); else if(!RT.modal) openGatePanel('ledger'); syncBars(); },

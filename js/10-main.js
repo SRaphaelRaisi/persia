@@ -257,7 +257,7 @@ const Coach={
       case 'arena': return RT.mode==='arena'&&!!RT.fight&&!RT.fight.over&&performance.now()-this.shownAt<20000;
       case 'modal': return RT.mode==='ludus'&&!!RT.modal&&has();
       case 'panel': return RT.mode==='ludus'&&!!RT.panel&&!RT.modal&&has();
-      default: return RT.mode==='ludus';
+      default: return RT.mode==='ludus'&&has();   // a bar or hall tip goes once the thing it points at is gone
     } },
   rectFor(s){ if(!s||!s.target) return null; const t=s.target;
     if(t.canvasFighter){ const sp=RT.sprites&&RT.sprites[0]; return sp? canvasRect(sp.x-14,sp.y-46,28,48):null; }
@@ -413,7 +413,10 @@ window.addEventListener('keydown',e=>{      // capture phase: runs before every 
   const a=document.activeElement;
   if(!a||a===document.body||a===document.documentElement) return;
   // a pixel "button" that is really a div or span (roster chip, alert row, letter, omen day): Enter/Space presses it
-  if(a.tagName!=='BUTTON'&&a.getAttribute&&a.getAttribute('role')==='button'&&a.dataset&&a.dataset.a){ e.preventDefault(); e.stopPropagation(); a.click(); return; }
+  if(a.tagName!=='BUTTON'&&a.getAttribute&&a.getAttribute('role')==='button'&&a.dataset&&a.dataset.a){
+    if(keyboardFocused(a)){ e.preventDefault(); e.stopPropagation(); a.click(); return; }
+    a.blur(); return;   // focused by a mouse click: Space/Enter belong to the game (pause, answer), not to the row clicked earlier
+  }
   // a button the MOUSE left focused must not swallow Space/Enter (a keyboard-focused one keeps them)
   if(a.tagName==='BUTTON'&&!keyboardFocused(a)) a.blur();
 },true);
