@@ -104,13 +104,19 @@ function alertOn(id){ try{ return (Alerts.active&&Alerts.active()||[]).some(a=>a
 function chipOf(f){ return f? q('#chips .chip[data-fid="'+String(f.id).replace(/["\\]/g,'')+'"]') : null; }
 function pitBlood(){ try{ return Econ.pitMode&&Econ.pitMode()==='blood'; }catch(e){ return false; } }
 function fightKind(){ const F=RT.fight; return F&&F.cfg? F.cfg.kind : null; }
-function bossFight(){ const F=RT.fight; if(!F) return false; return fightKind()==='khan' || (F.all||[]).some(c=>c&&(c.boss||(c.f&&c.f.boss))); }
-// the Morshed's calls: mentioned (and pointed at) only if the bosses module has put them on screen
+function bossFight(){ const F=RT.fight; if(!F) return false; return !!F.bs || fightKind()==='khan' || (F.all||[]).some(c=>c&&(c.boss||(c.f&&c.f.boss))); }
+// the Morshed's calls (js/15-bosses.js: buttons in #bosscalls on the action bar, keys Q / W / E): mentioned and
+// pointed at only if the bosses module has put them on screen and the Morshed has calls to give
 function callsEl(){
-  let el=null;
-  try{ if(typeof Bosses.callsEl==='function') el=Bosses.callsEl(); }catch(e){ el=null; }
-  if(!el) el=q('#bosscalls, .boss-calls, .bs-calls, [data-a^="bosscall"], [data-a*="morshedcall"], [data-a="hazar"], [data-a="hala"]');
-  return vis(el)? el : null;
+  const el=q('#bosscalls');
+  if(!vis(el)||!el.querySelector('[data-a="bosscall"]')) return null;
+  let n=1; try{ const bs=Bosses.state&&Bosses.state(); if(bs&&typeof bs.maxCharges==='number') n=bs.maxCharges; }catch(e){ n=1; }
+  return n>0? el : null;
+}
+function bossMsg(){
+  const tell='Before every heavy blow the beast winds up, and a red mark on the sand shows where it will land; a man steps clear only if he reads it.';
+  return callsEl()? `${tell} Call Hazar! (Q) during a wind-up to pull your men out, and Hala! (W) while it recovers for harder strikes.`
+    : `${tell} Nimble men with high Charkh read the tells best, and the beast takes more harm while it recovers.`;
 }
 function coinDays(){ try{ const r=Ledger.runway&&Ledger.runway(); return r&&typeof r.coin==='number'? r.coin : 99; }catch(e){ return 99; } }
 function burn(){ try{ return +Econ.dailyBurn()||0; }catch(e){ return 0; } }
@@ -123,7 +129,7 @@ function teachReady(){
 function loanText(){
   const L=(B.econ&&B.econ.loans)||[{amt:100,owe:120},{amt:200,owe:240}];
   const pct=Math.round((L[0].owe/L[0].amt-1)*100);
-  return `Short for the tax? The Sarraf in the Daftar (L) lends ${L.map(x=>x.amt).join(' or ')} darics, repaid with ${pct}% more at the next tax.`;
+  return `Short for the tax? The Sarraf in the Ledger (L) lends ${L.map(x=>x.amt).join(' or ')} darics, repaid with ${pct}% more at the next tax.`;
 }
 // where a trophy hangs (after the campaign's trophySpots, js/14-campaign.js) — a canvas rect in logical px
 function trophyRect(key){
@@ -142,36 +148,36 @@ const TIPS=[
    msg:'A summons: the day stands still until you answer it. Click here, or press Enter.' },
  { k:'ultimatum', ctx:'hall', when:()=>!!(S.econ&&S.econ.ultimatum),
    el:()=>q('#alertstack .al-row[data-v="econ-ultimatum"]')||q('#actions [data-a="gate"][data-v="ledger"]'),
-   msg:'The Satrap’s ultimatum: pay everything owed within three days, or he takes the deed. Pay from the Daftar (L); the Pit and the Sarraf can help.' },
+   msg:'The Satrap’s ultimatum: pay everything owed within three days, or he takes the deed. Pay from the Ledger (L); the Pit and the Sarraf can help.' },
  { k:'levelup', ctx:'modal', when:()=>!!q('#modal [data-prog-modal]'),
    el:()=>q('#modal [data-prog-modal] .choices')||q('#modal .prog-gains')||q('#modal [data-prog-modal] h2'),
    msg:'A level! His two most-drilled skills rise, and their ceilings with them; every second level he also chooses a perk, now or later from his sheet.' },
  { k:'khanscroll', ctx:'modal', player:1, when:()=>!!q('#modal .khanscroll'), el:()=>q('#modal .ks-check')||q('#modal .khanscroll h2'),
    msg:'A khan scroll: “What it does” names the warning sign before each blow. Tick off Readiness, choose the party below, then Attempt, or come back while the window is open.' },
  { k:'daftar', ctx:'panel', player:1, when:()=>!!q('#panel .daftar'), el:()=>q('#panel .dft-head'),
-   msg:'The Daftar, the house’s books: every daric in and out, how many days your coin, bread and water will last, and the next tax. Press L to open or close it.' },
+   msg:'The Daftar, the house’s ledger: every daric in and out, how many days your coin, bread and water will last, and the next tax. Press L, or the Ledger button, to open or close it.' },
  { k:'blood', ctx:'panel', player:1, when:()=>!!q('#panel .pitmode')&&pitBlood(), el:()=>q('#panel [data-a="pitmode"][data-v="blood"]'),
    msg:'Blood terms nearly double the purse and add Farr, but either man may die on the sand. The pit goes back to honor terms every dawn.' },
  { k:'exhibition', ctx:'arena', player:1, pos:'top', when:()=>fightKind()==='exhibition',
    msg:'An exhibition: both men bow out at three-tenths health, unhurt. The crowd tosses a few coins, and both of them learn from it.' },
- { k:'boss', ctx:'arena', player:1, pos:'top', optional:1, when:()=>bossFight(), el:()=>callsEl(),
-   msg:()=>callsEl()? 'A beast of the old road announces every heavy blow with a wind-up, its tell: watch for it and step clear. The Morshed’s calls here are yours to spend, a warning during a wind-up, a push in the opening after.'
-     : 'A beast of the old road announces every heavy blow with a wind-up, its tell. Watch for it, step clear, and strike in the opening after.' },
+ { k:'boss', ctx:'arena', player:1, pos:'left', optional:1, when:()=>bossFight(), el:()=>callsEl(), msg:bossMsg,
+   // point at Hazar! itself, with the bubble to its left (clear of the beast); no calls on the bar → a bubble at the top
+   target:()=>{ const c=callsEl(); return c? {el:()=>{ const x=callsEl(); return x&&x.querySelector('[data-a="bosscall"]'); }} : null; } },
  { k:'haftkhan', ctx:'hall', when:()=>!!gs().un.haftkhan, el:()=>q('#actions .camp-btn'),
-   msg:'A herald! The Haft Khan, seven trials of the old road, now waits here (or press K). Each opens for a few days and pays a purse, Farr and a relic that lasts.' },
+   msg:'A herald has come: the Haft Khan, seven trials of the old road, now waits here (or press K). Each trial opens for a few days and pays a purse, Farr and a relic that lasts.' },
  { k:'builders', ctx:'hall', when:()=>!!gs().un.builders, el:()=>q('#actions [data-a="gate"][data-v="builders"]'),
    msg:'The master builders have come to the house. What they raise, a Hammam, a cistern, a deeper Gowd, outlives any fighter.' },
  { k:'teachings', ctx:'hall', when:()=>!!gs().un.builders&&teachReady(), el:()=>q('#actions [data-a="progmorshed"]'),
    msg:'The Morshed can teach the whole house a new art, one at a time. Begin with Forutani: your men learn to kneel in time and take half the wounds.' },
  { k:'arrears', ctx:'hall', when:()=>!!(S.econ&&S.econ.arrears>0&&!S.econ.ultimatum),
    el:()=>q('#alertstack .al-row[data-v="econ-arrears"]')||q('#actions [data-a="gate"][data-v="ledger"]'),
-   msg:'Arrears: the tax you put off, with a tenth added. Pay them in the Daftar before the next tax day, or the Satrap sends an ultimatum.' },
+   msg:'Arrears: the tax you put off, with a tenth added. Pay them from the Ledger (L) before the next tax day, or the Satrap sends an ultimatum.' },
  { k:'loan', ctx:'hall', when:()=>!!(S.econ&&!S.econ.loan&&Econ.loanOpen&&Econ.loanOpen()&&(alertOn('econ-taxsoon')||alertOn('econ-taxshort'))),
    el:()=>q('#actions [data-a="gate"][data-v="ledger"]'), msg:loanText },
  { k:'runway', ctx:'hall', when:()=>S.darics<18||(S.day>=2&&burn()>0&&coinDays()<5), el:()=>q('#actions [data-a="gate"][data-v="pit"]'),
    msg:()=>{ const d=Math.max(0,coinDays()); return `${d<=1?'The purse is nearly empty':`Coin for about ${d} more days`}. The Pit is free once a day and an honor bout never kills; an exhibition there adds a little more, with no risk.`; } },
  { k:'alertrow', ctx:'hall', when:()=>true, el:()=>q('#alertstack:not(.al-compact) .al-row:not(.more)'),
-   msg:()=>`The alert stack keeps watch over the house. Hover a row for the facts; ${touchy()?'tap':'click'} it to go straight to the fix.` },
+   msg:()=>`The alert stack keeps watch over the house. ${touchy()?'Tap a row':'Hover a row for the facts; click it'} to go straight to the fix.` },
  { k:'games', ctx:'hall', when:()=>!!(S.nextGamesDay>S.day&&S.gamesInfo), el:()=>q('#omenstrip .al-omen[data-v="'+(S.nextGamesDay|0)+'"]'),
    msg:()=>`A rival house, ${esc(S.gamesInfo.houseName)}, calls you to the Games on day ${S.nextGamesDay}: see it marked on the strip. The purse beats the Pit’s, so rest your best men before then.` },
  { k:'letter', ctx:'hall', when:()=>true, el:()=>q('#alertstack .al-letter'),
@@ -246,7 +252,7 @@ function tick(){
   const t=now();
   if(t-G.lastTick<TICK_MS) return; G.lastTick=t;
   if(t-G.lastDecor>500){ G.lastDecor=t; decorate(); }
-  if(!S||S.ending||(RT.mode!=='ludus'&&RT.mode!=='arena')) return;
+  if(!S||S.ending||(RT.mode!=='ludus'&&RT.mode!=='arena')){ locks(null); return; }
   const g=gs();
   if(RT.mode==='ludus'){
     let ch=false;
@@ -257,9 +263,18 @@ function tick(){
     if(ch&&typeof syncBars==='function') syncBars();
     pulses(t);
   }
+  locks(g);
   if(Coach.active||introBlocking()) return;
   for(const it of TIPS){ if(eligible(it)){ show(it); return; } }
   const qd=pickQueued(); if(qd){ G.queue=G.queue.filter(x=>x.k!==qd.k); show(qd, true); }
+}
+// the other doors to a locked screen stay quiet too (css/16-guide.css): the Builders tab of the Gate, and the Haft Khan's
+// seven pips in the top bar (unless a Nazr vow is showing there). An alert's jump still opens them, and that unlocks them.
+function locks(g){
+  const b=document.body; if(!b) return;
+  const on=!!(g&&S&&!S.ending);
+  b.classList.toggle('gd-lock-builders', on&&!g.un.builders);
+  b.classList.toggle('gd-lock-haftkhan', on&&!g.un.haftkhan);
 }
 function loop(){ try{ tick(); }catch(e){ oops('tick', e); } requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
@@ -297,8 +312,8 @@ function unrelease(fid){ try{ if(Alerts._al&&Alerts._al.released) delete Alerts.
 ACTIONS.guidetips=()=>{ resetTips(); try{ if(Alerts.whisper) Alerts.whisper('The Morshed will point things out again, the first time you meet each one.'); }catch(e){} };
 
 /* ---------------- Settings ▸ Help: the keys ---------------- */
-const KEYS=[ ['Space','pause / play'], ['1 2 3','day speed (in the hall)'], ['J','the Journal'], ['K','the Haft Khan'], ['L','the Daftar'],
-  ['Enter','answer a summons'], ['Esc','close a panel, a letter or a tip'] ];
+const KEYS=[ ['Space','pause / play'], ['1 2 3','day speed (in the hall)'], ['J','the Journal'], ['K','the Haft Khan'], ['L','the Ledger (the Daftar)'],
+  ['Enter','answer a summons'], ['Esc','close a panel, a letter or a tip'], ['Q W E','the Morshed’s calls, in a trial of the Haft Khan'] ];
 function keysHTML(){
   const rows=KEYS.map(([k,w])=>`<span>${String(k).split(' ').map(x=>`<kbd>${esc(x)}</kbd>`).join('')} ${esc(w)}</span>`).join('');
   return `<div class="gd-keys">${rows}</div><div class="muted">Keys wait while you type in a box. On a touch screen, press and hold wherever the game says right-click.</div>`;

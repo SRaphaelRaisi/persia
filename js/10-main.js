@@ -178,20 +178,20 @@ function openSettingsPanel(){
    Only the core loop (drills at the posts, the sheet, the gear doll, the Market, the Pit); everything else is
    explained the first time the player meets it (first-time tips — js/16-guide.js decides when).
    A step: {msg (text or fn), target, ev (wait for Coach.notify(ev)), test (ev only counts when true; a step whose
-   test already holds is passed over), skipIf, run}. ---- */
+   test already holds is passed over), skipIf, run, pos ('left'|'bottom': where the bubble sits)}. ---- */
 function touchScreen(){ try{ return !!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches); }catch(e){ return false; } }
 const INTRO=[
  {msg:"Welcome, master of the house. Let me show you the few things that matter on the first day. Time is paused until we are done.", run:()=>{ if(S){ S.speed=0; syncBars(); } }},
  {msg:"These are your pahlevans, each at his training post. Click one to open his sheet.", target:{canvasFighter:true}, ev:'openFighter'},
- {msg:"Give him a drill: tap any one. He works it at his post every day, and that skill climbs.", target:{el:()=>{ const b=document.querySelector('#panel [data-a="train"]'); return b&&b.parentElement; }}, ev:'train'},
+ {msg:()=>`Give him a drill: ${touchScreen()?'tap':'click'} any one. He works it at his post every day, and that skill climbs.`, target:{el:()=>{ const b=document.querySelector('#panel [data-a="train"]'); return b&&b.parentElement; }}, ev:'train'},
  {msg:()=>`Now his kit: ${touchScreen()?'press and hold':'RIGHT-CLICK'} a piece of him to forge it one tier stronger. Try the helm or the blade.`, target:{dom:'#doll'}, ev:'upgear', skipIf:()=>!S||S.darics<B.gearCost[0]},
  {msg:"Good. Close his sheet with the X.", target:{dom:'#panel .closex'}, ev:'closePanel'},
  {msg:"Coin, bread and water all come in through the Gate, the arch on the right. Open it (the Market button below works too).", target:{canvas:[404,92,66,58]}, ev:'gate'},
  {msg:"Click the Market tab.", target:{dom:'#panel [data-a="gatetab"][data-v="market"]'}, ev:'gate', test:()=>RT.gateTab==='market'},
- {msg:"The Market: every man eats one bread and drinks one water a day, so buy before the jars run dry. Now the Pit tab.", target:{dom:'#panel [data-a="gatetab"][data-v="pit"]'}, ev:'gate', test:()=>RT.gateTab==='pit'},
- {msg:"The Pit is free, one bout a day, and an honor bout never kills: your steady purse. Below it, an exhibition lets your men spar for the crowd. Close the Gate when you are ready.", target:{dom:'#panel .pitmode'}, ev:'closePanel'},
+ {msg:"The Market: every man eats one bread and drinks one water a day, so buy before the jars run dry. Now the Pit tab.", target:{dom:'#panel [data-a="gatetab"][data-v="pit"]'}, ev:'gate', test:()=>RT.gateTab==='pit', pos:'bottom'},
+ {msg:"The Pit is free, one bout a day, and an honor bout never kills: your steady purse. Below it, an exhibition lets your men spar for the crowd. Close the Gate when you are ready.", target:{dom:'#panel .pitmode'}, ev:'closePanel', pos:'bottom'},
  {msg:"This strip foretells the next seven days: the tax, the Games, the trials, the rain. Hover a day to read it.", target:{dom:'#omenstrip .al-omens'}, skipIf:()=>!document.querySelector('#omenstrip .al-omens')},
- {msg:"That is the heart of it. Trouble shows up at the top right of the hall; the Daftar (L), the Journal (J) and the Haft Khan (K) I will show you when you first need them. Press Play!", target:{dom:'#topbar [data-a="speed"][data-v="1"]'}, ev:'resume'}
+ {msg:"That is the heart of it. Trouble shows up at the top right of the hall; the Ledger (L), the Journal (J) and the Haft Khan (K) I will show you when you first need them. Press Play!", target:{dom:'#topbar [data-a="speed"][data-v="1"]'}, ev:'resume', pos:'left'}
 ];
 function startTutorial(force){ if(!force && Store.get('persia_tutdone')) return; closePanel(); Coach.start(INTRO); }
 function canvasRect(x,y,w,h){ const r=cv.getBoundingClientRect(), sx=r.width/480, sy=r.height/270; return {x:r.left+x*sx, y:r.top+y*sy, w:w*sx, h:h*sy}; }
@@ -263,7 +263,12 @@ const Coach={
     if(t.canvasFighter){ const sp=RT.sprites&&RT.sprites[0]; return sp? canvasRect(sp.x-14,sp.y-46,28,48):null; }
     if(t.canvas){ return canvasRect(t.canvas[0],t.canvas[1],t.canvas[2],t.canvas[3]); }
     const el=this.targetEl(s); if(!el) return null;
-    const r=el.getBoundingClientRect(); return (r.width||r.height)? {x:r.left,y:r.top,w:r.width,h:r.height}:null; },
+    const r=el.getBoundingClientRect(); if(r.width||r.height) return {x:r.left,y:r.top,w:r.width,h:r.height};
+    // a box with no box of its own (display:contents — an action-bar row such as the Morshed's calls): frame its children
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const ch of el.children||[]){ const q=ch.getBoundingClientRect(); if(!(q.width||q.height)) continue;
+      x0=Math.min(x0,q.left); y0=Math.min(y0,q.top); x1=Math.max(x1,q.right); y1=Math.max(y1,q.bottom); }
+    return x1>x0? {x:x0,y:y0,w:x1-x0,h:y1-y0} : null; },
   render(){ if(!this.active||!this.box) return;
     if(!S){ this.active=false; this.mode=null; this.tip=null; this.hide(); return; }
     if(this.mode==='tip'&&!this.tipAlive()){ this.got(); return; }
@@ -276,8 +281,15 @@ const Coach={
     const W=window.innerWidth, H=window.innerHeight, bw=Math.min(300, W-16), bh=this.bub.offsetHeight||130;
     this.bub.style.width=bw+'px';
     let bx,by;
-    if(rect){ bx=clamp(rect.x+rect.w/2-bw/2,8,W-bw-8); by=rect.y+rect.h+12; if(by+bh>H-8) by=Math.max(8,rect.y-bh-12); }
-    else if(s&&s.opts&&s.opts.pos==='top'){ const st=$('stage'), r=st?st.getBoundingClientRect():{top:0}; bx=clamp(W/2-bw/2,8,W-bw-8); by=Math.max(8,r.top+10); }
+    // pos (a step's own, or a tip's opts.pos): 'left' of the target, or down at the 'bottom' edge of the screen so the
+    // bubble does not cover what it explains (the Market's jars, the Pit's terms, the alert stack)
+    let pos=s&&(s.pos||(s.opts&&s.opts.pos));
+    if(pos==='left'&&rect&&rect.x-bw-12<8) pos='bottom';           // no room on the left (a phone): the bottom edge instead
+    if(pos==='left'&&!rect) pos='top';
+    if(rect&&pos==='left'){ bx=rect.x-bw-12; by=rect.y; }
+    else if(rect&&pos==='bottom'&&H-bh-8>rect.y+rect.h+4){ bx=clamp(rect.x+rect.w/2-bw/2,8,W-bw-8); by=H-bh-8; }
+    else if(rect){ bx=clamp(rect.x+rect.w/2-bw/2,8,W-bw-8); by=rect.y+rect.h+12; if(by+bh>H-8) by=Math.max(8,rect.y-bh-12); }
+    else if(pos==='top'){ const st=$('stage'), r=st?st.getBoundingClientRect():{top:0}; bx=clamp(W/2-bw/2,8,W-bw-8); by=Math.max(8,r.top+10); }
     else { bx=clamp(W/2-bw/2,8,W-bw-8); by=Math.min(H*0.5, H-bh-8); }
     by=clamp(by, 8, Math.max(8, H-bh-8));        // never off the edge of the screen
     this.bub.style.left=bx+'px'; this.bub.style.top=by+'px';
@@ -393,7 +405,9 @@ const ESC_SAFE='[data-a="closemodal"],[data-a="guideno"],[data-a="camplater"],[d
 window.addEventListener('keydown',e=>{      // capture phase: runs before every module's own key handler
   if(e.ctrlKey||e.metaKey||e.altKey||typingIn(e.target)) return;
   const k=e.key;
-  if(Coach.active&&Coach.mode==='tip'&&(k==='Escape'||k==='Enter'||k===' ')){ e.preventDefault(); e.stopPropagation(); Coach.got(); return; }   // a tip on screen: put it away first
+  if(Coach.active&&Coach.mode==='tip'&&(k==='Escape'||k==='Enter'||k===' ')){           // a tip on screen: put it away first
+    const through=k==='Enter'&&Coach.tip&&Coach.tip.opts&&Coach.tip.opts.key==='summons';  // ...the summons tip says "press Enter": it answers too
+    Coach.got(); if(!through){ e.preventDefault(); e.stopPropagation(); } return; }
   if(Coach.active&&Coach.mode==='guide'&&k==='Enter'){ const s=Coach.steps[Coach.i]; if(s&&!s.ev){ e.preventDefault(); e.stopPropagation(); Coach.next(); return; } }
   if(k!==' '&&k!=='Enter') return;
   const a=document.activeElement;

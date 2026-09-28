@@ -39,3 +39,7 @@
 #panel .camp-node .cn-st{max-width:84px;}
 
 @media (prefers-reduced-motion:reduce){ .gd-pulse{animation:none;outline:3px solid #FFF1A8;outline-offset:2px;} }
+
+/* ---- progressive disclosure: the other doors to a screen that is not unlocked yet (js/16-guide.js locks()) ---- */
+body.gd-lock-builders #panel [data-a="gatetab"][data-v="builders"]:not(.gold){display:none;}
+body.gd-lock-haftkhan #topbar .camp-top:not(:has(.camp-vowtag)){display:none;}
