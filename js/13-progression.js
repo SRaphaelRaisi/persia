@@ -36,7 +36,7 @@ const P = () => B.prog;
 /* ---------------- content ---------------- */
 const DRILLS = ['zur','tab','charkh','fan'];
 const SNAME = { zur:'Zur', tab:'Tab', charkh:'Charkh', fan:'Fan' };
-const ROMAN = ['', 'I', 'II', 'III'];
+const ROMAN = ['', '(tier 1)', '(tier 2)', '(tier 3)'];   // building tiers in player text — digits, never Roman numerals
 const HOUSE_RANKS = ['Unknown', 'Spoken of in the Bazaar', 'Respected', 'Renowned', 'Legendary'];
 const RANKS = [
   { n:'Nowcheh',     g:'the novice',            sash:'white',   col:'#F4F1E6' },
@@ -828,7 +828,7 @@ function buildersHTML(){
       <div class="between"><span class="rowflex">${iconSVG(b.id)}<b>${b.n}</b> <span class="muted">${b.g}</span></span>
         <span class="prog-tiers" title="tier ${t} of 3">${[1, 2, 3].map(i => `<span class="prog-pip ${t >= i ? 'on' : ''}"></span>`).join('')}</span></div>
       <div class="muted">${t ? 'Now: ' + b.eff(t) + '.' : 'Not yet built.'}</div>
-      ${maxed ? '<span class="tag good">COMPLETE</span>' : `<div class="muted">${ROMAN[nt]}: ${b.eff(nt)}.</div>
+      ${maxed ? '<span class="tag good">COMPLETE</span>' : `<div class="muted">Tier ${nt}: ${b.eff(nt)}.</div>
       <div class="rowflex" style="margin-top:3px">${locked ? `<span class="tag" title="Grow the house's Farr">needs a ${HOUSE_RANKS[need]} house</span>` : ''}
       ${building ? '<span class="tag">the builders are here</span>' : `<button class="pixbtn small gold" data-a="progbuild" data-v="${b.id}" ${locked || q || poor ? 'disabled' : ''}>Build ${ROMAN[nt]} — ${cost}d · ${days} days</button>`}</div>`}
     </div>`;

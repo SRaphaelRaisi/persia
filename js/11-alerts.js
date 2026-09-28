@@ -321,7 +321,7 @@ function taxInfo(fc){
 }
 const KHANS=[['lion',8,15,'the Man-eater of the Reeds'],['thirst',19,26,'the Red Sands'],['azhdaha',31,38,'the Azhdaha of the Pass'],
   ['peri',43,50,'the Peri-Witch’s feast'],['owlad',55,62,'Owlad, Marchlord of Mazandaran'],['arzhang',67,74,'Arzhang Div'],['whitediv',79,88,'the White Div']];
-const ROMAN=['I','II','III','IV','V','VI','VII'];
+const KHAN_ORD=['First','Second','Third','Fourth','Fifth','Sixth','Seventh'];   // no Roman numerals in player text
 function khanWindows(){
   let st=null; try{ st=Campaign.state(); }catch(e){ st=null; }
   if(!st||typeof st!=='object') return [];     // no campaign module: no trials to foretell
@@ -346,7 +346,7 @@ function khanWindows(){
     KHANS.forEach((k,i)=>{ const done=Array.isArray(cl)?(cl.includes(k[0])||cl.includes(i)||cl.includes(i+1)):!!(cl&&cl[k[0]]);
       out.push({key:k[0], idx:i, start:k[1], end:k[2], done, missed:false, name:k[3], retryDay:null}); });
   }
-  return out.filter(w=>w.start!==null&&w.end!==null).map(w=>Object.assign(w,{label:'Khan '+(ROMAN[w.idx]||(w.idx+1))}));
+  return out.filter(w=>w.start!==null&&w.end!==null).map(w=>Object.assign(w,{label:(KHAN_ORD[w.idx]||('Trial '+(w.idx+1)))+' Khan'}));
 }
 function staffInfo(fc){
   const st=S.staff||{};
