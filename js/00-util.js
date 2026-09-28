@@ -43,6 +43,8 @@ const HOOKS = {
   fightEnd:[],          // (F, playerWon)              the moment a fight ends
   fightResult:[],       // (F, lines, won)             push extra html lines into the result summary
   drawCombatant:[],     // (c, pose) => true           return true if you drew this combatant yourself
+  staffPanel:[],        // (staffKey) => html          extra sections in a staff member's panel (morshed/hakim/kaveh/ashpaz)
+  settingsPanel:[],     // () => html                  extra sections in the Settings panel
 };
 const ACTIONS = {};     // data-a="name" -> fn(el, dataset)   (handled after the built-in actions)
 const GATE_TABS = [];   // extra Gate tabs: {key, label, render: () => html}
@@ -59,6 +61,7 @@ const FX = {            //                                         owner: graphi
 const Ledger = { add(){}, summary(){ return {income:{},expense:{},net:0,perDay:0}; }, runway(){ return {coin:99,food:99,water:99}; } };  // owner: economy
 const Econ = {          //                                         owner: economy
   dailyBurn(){ return 0; }, forecast(){ return []; },
+  houseRank(){ return {idx:0, name:'Unknown', purseMult:1}; },
   earn(cat,amt,note){ S.darics+=amt; Ledger.add(cat,amt,note); },
   spend(cat,amt,note){ S.darics-=amt; Ledger.add(cat,-amt,note); },
 };
@@ -72,6 +75,10 @@ const Prog = {          //                                         owner: progre
 };
 const Campaign = {      //                                         owner: campaign
   state(){ return null; }, startBossFight(){ return false; },
+};
+const Bosses = {        //                                         owner: bosses
+  defs:{},              // khanKey -> boss definition (see docs/SYSTEMS.md)
+  start(){ return false; },   // (khanKey, partyFighters[], opts) -> true if a boss fight began
 };
 function runHooks(name, ...args){ const out=[]; for(const fn of (HOOKS[name]||[])){ try{ out.push(fn(...args)); }catch(e){ console.error('hook '+name+':', e && e.stack || e); } } return out; }
 function firstHook(name, ...args){ for(const fn of (HOOKS[name]||[])){ try{ const r=fn(...args); if(r) return r; }catch(e){ console.error('hook '+name+':', e && e.stack || e); } } return null; }

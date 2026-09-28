@@ -65,6 +65,8 @@ Register with `HOOKS.<name>.push(fn)`. `runHooks` calls all; `firstHook` returns
 | `fightEnd` | `(F, playerWon)` | the instant a fight ends |
 | `fightResult` | `(F, lines, won)` | push html lines into the result summary (`F.gold`, `F.farrGain` set) |
 | `drawCombatant` | `(c, pose) => true` | return true if you drew this combatant yourself (boss sprites) |
+| `staffPanel` | `(staffKey) => html` | extra sections in a staff panel (e.g. the Morshed's teachings) |
+| `settingsPanel` | `() => html` | extra sections in the Settings panel |
 
 `ACTIONS['name'] = (el, dataset) => {}` handles `data-a="name"` clicks not handled by the core dispatcher.
 `GATE_TABS.push({key, label, render: () => html})` adds a tab to the Gate panel.
@@ -101,8 +103,16 @@ Prefer `FX.text(...)` over `txt(...)`, `Prog.awardXP(...)` over `awardXP(...)`, 
 ### Progression (owner: progression) — `js/13-progression.js`
 - `awardXP(f, amount, reason)`; `rankOf(f)` → `{idx, name}`; `hasPerk(f, id)`; facility levels in `S.build`.
 
-### Campaign & bosses (owner: campaign) — `js/14-campaign.js`, `js/15-bosses.js`
-- `Campaign.state()`; `startBossFight(khanKey)` (used by tests & the snapshot tool).
+### Campaign (owner: campaign) — `js/14-campaign.js`
+- `Campaign.state()`; `Campaign.startBossFight(khanKey)` picks the best party and starts the boss (tests & snapshot tool use it).
+
+### Bosses (owner: bosses) — `js/15-bosses.js`
+- `Bosses.defs[khanKey]` definitions; `Bosses.start(khanKey, party, opts)` → true if a boss fight began. Khan keys: `lion, thirst, azhdaha, peri, owlad, arzhang, whitediv`.
+
+### Economy extra
+- `Econ.houseRank()` → `{idx, name, purseMult}`.
+
+Full numbers for economy, progression, campaign, bosses and alerts: **docs/SYSTEMS.md**.
 
 ## Test harness (outside the repo)
 `<SCRATCH>/harness/` — `node smoke.js <gameDir> [runs]` (must print `SMOKE: PASS`),

@@ -169,7 +169,9 @@ function openStaffPanel(k){
   if(k==='morshed'&&S.flags.humbleName) html+='<p class="muted">“A humble name,” he said of the house, and smiled. His drum lands a hair ahead of the beat, eager.</p>';
   if(k==='kaveh'&&st.hired) html+=`<p class="muted">“Banners are cut from aprons, child. Keep the steel honest.”</p>
     <button class="pixbtn small" data-a="repairall" ${S.darics<B.repairCost*2?'disabled':''}>Repair every weapon now (${B.repairCost*2}d)</button>`;
+  html+=runHooks('staffPanel', k).filter(Boolean).join('');
   openPanel(html);
+  RT.staffPanel=k;
 }
 function openGatePanel(tab){
   tab=tab||RT.gateTab||'serai'; RT.gateTab=tab; Coach.notify('gate');

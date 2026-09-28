@@ -128,6 +128,7 @@ function openSettingsPanel(){
       <li>Earn darics by winning <b>Games</b> (scheduled — watch the banner) or <b>free Pit fights</b> (the Gate, any day). The Pit is your safety net — it never costs to enter.</li>
       <li><b>If darics stay below zero for 3 days you lose the house.</b> Keep food &amp; water above your fighter count.</li>
     </ul></div>
+  ${runHooks('settingsPanel').filter(Boolean).join('')}
   <h3>Run</h3>
   <div class="rowflex"><button class="pixbtn red small" data-a="abandon">Abandon this run</button></div>`);
 }
